@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Case Desk",
+  "productName": "Vazhi",
   "version": "0.1.0",
   "identifier": "local.casedesk.app",
   "build": { "frontendDist": "starting" },

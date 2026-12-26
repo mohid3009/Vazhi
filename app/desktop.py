@@ -32,7 +32,7 @@ def main() -> None:
     try:
         db.start(a.data or (demo.FOLDER if a.demo else None))
     except db.AlreadyOpen:
-        return say("வழக்கு மேசை ஏற்கனவே திறந்துள்ளது.", "Case Desk is already open.")
+        return say("வழி செயலி ஏற்கனவே திறந்துள்ளது.", "Vazhi is already open.")
     try:
         if a.demo:
             demo.prepare()

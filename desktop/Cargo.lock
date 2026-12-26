@@ -425,15 +425,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "case-desk"
-version = "0.1.0"
-dependencies = [
- "rfd",
- "tauri",
- "tauri-build",
-]
-
-[[package]]
 name = "cc"
 version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3724,6 +3715,15 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "vazhi"
+version = "0.1.0"
+dependencies = [
+ "rfd",
+ "tauri",
+ "tauri-build",
 ]
 
 [[package]]

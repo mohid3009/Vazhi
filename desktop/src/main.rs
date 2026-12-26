@@ -1,7 +1,7 @@
-//! The Case Desk window. Shows a starting page while the Python app starts, then the app's own page.
+//! The Vazhi window. Shows a starting page while the Python app starts, then the app's own page.
 //! Closing the window stops Python and the database.
 //!
-//! case-desk.exe [--demo] [--data FOLDER]
+//! vazhi.exe [--demo] [--data FOLDER]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{BufRead, BufReader};
@@ -36,8 +36,8 @@ fn root() -> Option<PathBuf> {
 /// Starts Python and waits for its first line: the address, or a message for the officer.
 /// `running` gets the process at once, so closing the window early still stops it.
 fn start(running: &Mutex<Option<Child>>) -> Result<tauri::Url, String> {
-    const FAILED: &str = "Case Desk could not start.";
-    let root = root().ok_or("The Case Desk files were not found next to this program.")?;
+    const FAILED: &str = "Vazhi could not start.";
+    let root = root().ok_or("The Vazhi files were not found next to this program.")?;
     let mut child = Command::new(root.join(".venv/Scripts/python.exe"))
         .args(["-X", "utf8", "-m", "app.desktop", "--window"])
         .args(std::env::args_os().skip(1))
@@ -62,7 +62,7 @@ fn start(running: &Mutex<Option<Child>>) -> Result<tauri::Url, String> {
 }
 
 fn say(text: &str) {
-    rfd::MessageDialog::new().set_title("Case Desk").set_description(text).show();
+    rfd::MessageDialog::new().set_title("Vazhi").set_description(text).show();
 }
 
 fn main() {
@@ -74,7 +74,7 @@ fn main() {
             let home: Arc<OnceLock<tauri::Url>> = Arc::default();
             let allowed = home.clone();
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title(if std::env::args().any(|a| a == "--demo") { "Case Desk demo" } else { "Case Desk" })
+                .title(if std::env::args().any(|a| a == "--demo") { "Vazhi demo" } else { "Vazhi" })
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(960.0, 640.0)
                 .incognito(true) // no case data in a browser profile

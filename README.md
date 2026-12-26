@@ -1,4 +1,4 @@
-# Case Desk
+# Vazhi
 
 An offline desktop app for cybercrime investigators. It reads call records, IP records, subscriber forms and bank
 statements from one case folder, then answers questions about them in Tamil, English or Tamil typed in English letters.
@@ -47,7 +47,7 @@ After that, no internet connection is needed.
 ## Run
 
 ```powershell
-.\desktop\target\release\case-desk.exe
+.\desktop\target\release\vazhi.exe
 ```
 
 The window starts the Python app and stops it on closing. It must stay inside this folder; make a shortcut to it if you
@@ -65,7 +65,7 @@ To try it without real records, make two sample cases and choose one as a case f
 ### Demo
 
 ```powershell
-.\desktop\target\release\case-desk.exe --demo
+.\desktop\target\release\vazhi.exe --demo
 ```
 
 Or choose **Try the demo** on the sign-in page. It opens a second window with two made-up cases and no passwords. The demo

@@ -1,6 +1,6 @@
 // Every word on screen, as [English, Tamil]. A fluent Tamil speaker still has to check this file.
 const S = {
-  app: ["Case Desk", "வழக்கு மேசை"],
+  app: ["Vazhi", "வழி"],
   signIn: ["Sign in", "உள்நுழை"],
   signOut: ["Sign out", "வெளியேறு"],
   username: ["Username", "பயனர் பெயர்"],
@@ -23,7 +23,7 @@ const S = {
   helpLock: ["The app locks after {n} minutes without activity.", "{n} நிமிடங்கள் செயல்பாடு இல்லாவிட்டால் செயலி பூட்டப்படும்."],
   helpLog: ["Sign-ins and work on cases are recorded in the audit log.", "உள்நுழைவுகளும் வழக்குப் பணிகளும் தணிக்கைப் பதிவில் பதிவாகும்."],
   demoTag: ["Demo: made-up records", "மாதிரி: கற்பனைப் பதிவுகள்"], demoOpen: ["Try the demo", "மாதிரியைப் பார்"],
-  demoTitle: ["Try Case Desk", "வழக்கு மேசையைப் பயன்படுத்திப் பாருங்கள்"],
+  demoTitle: ["Try Vazhi", "வழி செயலியைப் பயன்படுத்திப் பாருங்கள்"],
   demoText: ["Two made-up cases are ready to open. Nobody in them is real. Do not add real records here, because the demo has no password.", "இரண்டு கற்பனை வழக்குகள் தயாராக உள்ளன. அவற்றில் யாரும் உண்மையானவர்கள் அல்ல. மாதிரிக்குக் கடவுச்சொல் இல்லாததால் உண்மையான பதிவுகளை இங்கே சேர்க்க வேண்டாம்."],
   demoIO: ["Enter as officer", "அதிகாரியாக நுழை"], demoADMIN: ["Enter as administrator", "நிர்வாகியாக நுழை"],
   signInText: ["Use the username and password you were given.", "உங்களுக்குக் கொடுக்கப்பட்ட பயனர் பெயரையும் கடவுச்சொல்லையும் பயன்படுத்தவும்."],

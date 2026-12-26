@@ -1,4 +1,4 @@
-"""A whole case in one password-locked file, to move it to Case Desk on another computer.
+"""A whole case in one password-locked file, to move it to Vazhi on another computer.
 
 Layout: MAGIC, salt, nonce, then AES-256-GCM over a zip of case.json, evidence/ and documents/.
 The key comes from the password with scrypt. A changed byte or wrong password opens nothing.
@@ -16,7 +16,7 @@ from psycopg import sql
 
 from app import db, intake
 
-MAGIC = b"CASEDESK1\n"
+MAGIC = b"CASEDESK1\n"          # the app's first name; changing it would lock out files already shared
 LIMIT = 1_500_000_000       # ponytail: built in memory; stream it if a case ever gets near this
 # source_files first, because the rest point at its rows
 TABLES = ("source_files", "calls", "accounts", "transactions", "ip_sessions", "subscribers", "rejected_rows", "messages", "turns", "documents")
