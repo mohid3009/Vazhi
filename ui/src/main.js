@@ -12,7 +12,7 @@ const main = document.getElementById("main"), side = document.getElementById("si
 const VIEWS = { cases: casesView, files: filesView, ask: askView, trail: trailView, graph: graphView, matches: matchesView, documents: documentsView, users: usersView, audit: auditView, settings: settingsView, model: modelView };
 const IN_CASE = ["files", "ask", "trail", "graph", "matches", "documents"], ADMIN = ["users", "audit", "settings", "model"];
 const LABEL = { users: "officers" };
-let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0;
+let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, lockMinutes = 30;
 
 const app = {
   case: null,
@@ -64,7 +64,11 @@ function switchTheme() {
   document.startViewTransition && !still() ? document.startViewTransition(swap) : swap();       // one soft fade, not a flash
 }
 
-function gate(title, text, fields, button, submit) {
+const ABOUT = { aboutAsk: "ask", aboutTrail: "trail", aboutGraph: "graph", aboutSafe: "lock" };
+const about = () => h("section", { class: "about" }, h("p", { class: "about-name" }, t("app")), h("p", { class: "about-title" }, t("aboutTitle")),
+  h("ul", { class: "about-list" }, Object.entries(ABOUT).map(([k, i]) => h("li", {}, icon(i), h("div", {}, h("p", { class: "title-4" }, t(k)), h("p", { class: "about-text" }, t(k + "Text")))))));
+
+function gate(title, text, fields, button, submit, help = []) {
   leave.forEach((fn) => fn());
   leave = [];
   turn++;
@@ -72,17 +76,19 @@ function gate(title, text, fields, button, submit) {
   user = null; app.case = null;
   drawSide();
   const f = form(fields, button, submit, [h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, t("otherLanguage"))]);
-  main.replaceChildren(h("div", { class: "gate" }, h("div", { class: "gate-box card" }, h("p", { class: "title-3" }, t("app")), h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f)));
+  main.replaceChildren(h("div", { class: "gate" }, about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));
   f.querySelector("input").focus();
 }
 const account = (fresh) => [field(t("username"), input("username", { required: true, autocomplete: "username" })), fresh && field(t("fullName"), input("full_name")),
   field(t("password"), input("password", { type: "password", required: true, minlength: fresh ? "10" : null, autocomplete: fresh ? "new-password" : "current-password" }), fresh && t("passwordHint"))].filter(Boolean);
 
 function signIn(text = t("signInText")) {
-  gate(t("signIn"), text, account(false), t("signIn"), async (v) => { await api("/login", { body: v }); await begin(); });
+  gate(t("signIn"), text, account(false), t("signIn"), async (v) => { await api("/login", { body: v }); await begin(); },
+    [t("helpAccount"), t("helpTries"), t("helpLock", { n: lockMinutes }), t("helpLog")]);
 }
 async function begin() {
   const s = await api("/state");
+  lockMinutes = s.lock_minutes;
   if (s.setup) return gate(t("setupTitle"), t("setupText"), account(true), t("create"), async (v) => { await api("/setup", { body: v }); await api("/login", { body: v }); await begin(); });
   if (!s.user) return signIn();
   if (s.user.must_change) {
