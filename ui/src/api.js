@@ -20,6 +20,8 @@ export async function api(path, { body, method, background, form } = {}) {
 
 export const errorText = (e) => said(e.data?.reason) ?? (has("e." + e.message) ? t("e." + e.message) : t("e.other", { code: e.data?.code ?? e.status ?? e.message }));
 
+export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;        // Windows: animation effects off
+
 let toastTimer;
 export function toast(text) {
   const el = document.getElementById("toast");

@@ -43,6 +43,12 @@ function finish(g, byId, ids, links) {
 }
 
 // Fixed places for the money trail: one column for each hop, earliest at the top.
+/** The order the money moved, for playing the trail: left to right, then by time. */
+export function playOrder({ nodes, links }) {
+  const x = new Map(nodes.map((n) => [n.id, n.x ?? n.fx])), key = (l) => `${l.date ?? ""} ${l.time ?? ""}`;
+  return [...links].sort((a, b) => x.get(a.source) - x.get(b.source) || key(a).localeCompare(key(b)));
+}
+
 export function trailLayout(trail) {
   const arrived = new Map();
   for (const e of trail.edges) {

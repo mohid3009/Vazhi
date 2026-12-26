@@ -107,7 +107,7 @@ export async function filesView(main, app) {
     if (gone) return;
     const old = shown;
     shown = new Map(files.map((f) => { const text = JSON.stringify(f), had = old.get(f.id); return [f.id, had?.text === text ? had : { text, el: row(f) }]; }));
-    if (old.size && files.every((f) => old.has(f.id))) for (const [id, r] of shown) { if (r !== old.get(id)) old.get(id).el.replaceWith(r.el); }
+    if (old.size && files.every((f) => old.has(f.id))) for (const [id, r] of shown) { if (r !== old.get(id)) { r.el.classList.add("changed"); old.get(id).el.replaceWith(r.el); } }
     else body.replaceChildren(h("p", { class: "lead" }, t("importHint")), table(["", t("file"), t("recordType"), t("status"), t("rows"), t("rejected")], [...shown.values()].map((r) => r.el), t("files")), h("div", { class: "page-end" }, change));
     tally();
     clearTimeout(next);
@@ -128,15 +128,15 @@ export async function askView(main, app) {
   // A new reply is in the language of the question. Saved ones follow the view.
   const bubble = (m, fresh = false) => {
     const other = !fresh && m.other?.lang === lang;
-    if (m.role === "officer") return h("div", { class: "msg mine" }, BUTTONS.includes(m.text) ? t("t." + m.text) : m.text);
+    if (m.role === "officer") return h("div", { class: `msg mine${fresh ? " fresh" : ""}` }, BUTTONS.includes(m.text) ? t("t." + m.text) : m.text);
     const next = FOLLOW[m.tool];
-    return h("div", { class: "msg card" }, h("p", { class: "answer" }, other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
+    return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, h("p", { class: "answer" }, other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
       m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
       next && m.sources.length > 0 && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };
   const put = (...ms) => { log.querySelector(".empty")?.remove(); log.append(...ms); log.scrollTop = log.scrollHeight; };
   async function send(shown, path, body) {
-    const mine = bubble({ role: "officer", text: shown }), wait = h("div", { class: "msg card muted" }, t("working"));
+    const mine = bubble({ role: "officer", text: shown }, true), wait = h("div", { class: "msg card muted busy fresh" }, t("working"));
     put(mine, wait);
     try {
       const [, answer] = await api(base + path, { body });

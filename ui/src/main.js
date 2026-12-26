@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/noto-sans-tamil";
 import "./style.css";
-import { act, api, errorText, field, form, h, hidePanel, input, toast, whenSignedOut } from "./api.js";
+import { act, api, errorText, field, form, h, hidePanel, input, still, toast, whenSignedOut } from "./api.js";
 import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { lang, setLang, t } from "./strings.js";
@@ -25,7 +25,7 @@ const app = {
     view = name; viewArgs = args;
     const mine = ++turn;
     drawSide();
-    const page = h("div", { class: "view" }, h("p", { class: "empty muted" }, t("loading")));
+    const page = h("div", { class: "view" }, h("p", { class: "empty muted busy" }, t("loading")));
     main.replaceChildren(page);
     try { await VIEWS[name](page, app, args); }
     catch (e) { if (mine === turn && e.status !== 401) page.replaceChildren(h("p", { class: "empty warn" }, errorText(e))); }
@@ -37,6 +37,7 @@ const app = {
 };
 
 function drawSide() {
+  const was = side.querySelector("[aria-current]")?.offsetTop;
   side.hidden = !user;
   if (!user) return;
   const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
@@ -47,11 +48,20 @@ function drawSide() {
       tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
       tool("theme", t("theme"), switchTheme),
       tool("out", t("signOut"), (e) => act(e.currentTarget, async () => { await api("/logout", { method: "POST" }); await begin(); }))));
+  // The marker slides from the last page to this one.
+  const now = side.querySelector("[aria-current]");
+  if (was == null || !now || was === now.offsetTop || still()) return;
+  const move = { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
+  now.animate([{ transform: `translateY(${was - now.offsetTop}px)` }, { transform: "none" }], { ...move, pseudoElement: "::before" });
+  now.animate([{ color: "var(--nav-muted)" }, { color: "var(--nav)" }], move);
 }
 
 function switchTheme() {
-  localStorage.theme = document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  themed.forEach((fn) => fn());
+  const swap = () => {
+    localStorage.theme = document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    themed.forEach((fn) => fn());
+  };
+  document.startViewTransition && !still() ? document.startViewTransition(swap) : swap();       // one soft fade, not a flash
 }
 
 function gate(title, text, fields, button, submit) {

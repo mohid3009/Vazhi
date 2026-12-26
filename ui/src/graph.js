@@ -2,6 +2,8 @@
 // Used for the case graph (free layout) and the money trail (fixed layout, arrows, amounts).
 import ForceGraph from "force-graph";
 import { forceX, forceY } from "d3-force-3d";
+import { still } from "./api.js";
+import { playOrder } from "./graphdata.js";
 
 const withAlpha = (hex, a) => {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
@@ -21,7 +23,7 @@ function outline(ctx, kind, x, y, r) {
 }
 
 export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => [n.label], linkLabel = () => "" }) {
-  let colors = {}, font = "sans-serif", hover = null, focusId = null, adj = new Map(), fitted = false;
+  let colors = {}, font = "sans-serif", hover = null, focusId = null, adj = new Map(), fitted = false, playing;
   const radius = (n) => (fixed ? 11 : Math.sqrt(1 + Math.min(n.degree, 60) * 0.8) * 2.4 + 2);
 
   const refreshTheme = () => {
@@ -35,6 +37,31 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
 
   const measure = () => fg.width(el.clientWidth).height(el.clientHeight);
   const fit = () => { measure(); fg.zoomToFit(0, 56); if (fg.zoom() > 1.6) fg.zoom(1.6); };
+  // The same fit, but the camera glides there.
+  const glide = () => {
+    if (still()) return fit();
+    const z = fg.zoom(), c = fg.centerAt();
+    fit();
+    const to = fg.zoom(), at = fg.centerAt();
+    fg.zoom(z).centerAt(c.x, c.y);
+    fg.zoom(to, 400).centerAt(at.x, at.y, 400);
+  };
+  // Shows the trail one payment at a time, with a dot travelling along each as it appears.
+  function play(data) {
+    clearInterval(playing);
+    const order = playOrder(data), shown = new Set(), seen = new Set();
+    const into = new Set(order.map((l) => idOf(l.target)));
+    for (const n of data.nodes) if (!into.has(n.id)) seen.add(n.id);
+    const show = () => fg.linkVisibility((l) => shown.has(l)).nodeVisibility((n) => seen.has(n.id));
+    show();
+    playing = setInterval(() => {
+      const l = order.shift();
+      if (!l) { clearInterval(playing); return fg.linkVisibility(true).nodeVisibility(true); }
+      shown.add(l); seen.add(idOf(l.source)); seen.add(idOf(l.target));
+      show();
+      fg.emitParticle(l);
+    }, Math.min(260, 2000 / order.length));       // two seconds at most, however long the trail
+  }
   const lit = (id) => !hover || id === hover.id || adj.get(hover.id)?.has(id);
   const touches = (l) => hover && (idOf(l.source) === hover.id || idOf(l.target) === hover.id);
   const dashed = (l) => l.possible || l.match === "unknown";
@@ -48,9 +75,10 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
     .linkCurvature((l) => l.curve ?? 0)
     .linkHoverPrecision(8)
     .linkDirectionalArrowLength(fixed ? 9 : 0).linkDirectionalArrowRelPos(0.82)
+    .linkDirectionalParticleWidth(7).linkDirectionalParticleSpeed(0.035).linkDirectionalParticleColor(() => colors.imei)
     .warmupTicks(fixed ? 0 : 80).cooldownTicks(fixed ? 1 : 120)
     .enableNodeDrag(!fixed)
-    .onEngineStop(() => { if (!fitted) { fitted = true; fit(); } })
+    .onEngineStop(() => { if (!fitted) { fitted = true; fixed ? fit() : glide(); } })
     .onNodeHover((n) => { hover = n; el.style.cursor = n ? "pointer" : ""; })
     .onLinkHover((l) => { if (!hover) el.style.cursor = l ? "pointer" : ""; })
     .onNodeClick((n) => onOpen(n))
@@ -120,12 +148,13 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       }
       if (refit) fitted = false;
       measure();
+      if (fixed && !still()) play(data);        // first: drawing replaces the ids in the links with the items themselves
       fg.graphData(data);
       if (refit) setTimeout(fit, 60);         // a first look at once, then a final fit when the layout settles
     },
     focus(id) { focusId = id; },
     refreshTheme,
     zoomToFit: fit,
-    destroy() { ro.disconnect(); fg._destructor?.(); },
+    destroy() { clearInterval(playing); ro.disconnect(); fg._destructor?.(); },
   };
 }

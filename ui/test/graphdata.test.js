@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTACTS_EACH, graphData, trailLayout } from "../src/graphdata.js";
+import { CONTACTS_EACH, graphData, playOrder, trailLayout } from "../src/graphdata.js";
 
 const node = (id, extra = {}) => ({ id, kind: id.split(":")[0], value: id.split(":")[1], label: id, name: null, service: false, held: true, ...extra });
 const link = (source, target, count = 1, kind = "called") => ({ id: `${kind}|${source}|${target}`, kind, source, target, count });
@@ -39,4 +39,10 @@ test("trail columns follow the hops, earliest first, and nothing overlaps", () =
   assert.ok(at.early.fy < at.late.fy && at.a.fx < at.early.fx);
   assert.notEqual(d.links[1].curve, d.links[2].curve);
   assert.ok(d.links[3].curve > 0);
+});
+
+test("the trail plays outward from the victim, even when a statement gives no times", () => {
+  const nodes = [{ id: "a", x: 0 }, { id: "b", x: 1 }, { id: "c", x: 2 }];
+  const links = [{ id: 3, source: "b", target: "c", date: "2026-11-12", time: null }, { id: 2, source: "a", target: "b", date: "2026-11-12", time: "14:05" }, { id: 1, source: "a", target: "b", date: "2026-11-12", time: "14:02" }];
+  assert.deepEqual(playOrder({ nodes, links }).map((l) => l.id), [1, 2, 3]);
 });
