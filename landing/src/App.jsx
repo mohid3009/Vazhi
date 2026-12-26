@@ -68,7 +68,7 @@ function Count({ to }) {
 function GetBox({ t }) {
   const repo = <><Icon svg={github} /><span>{t("repo")}</span>{!LINKS.github && <small>{t("soon")}</small>}</>;
   return (
-    <div className="getbox night">
+    <div className="getbox">
       {LINKS.github ? <a className="field" href={LINKS.github} rel="noreferrer">{repo}</a> : <p className="field">{repo}</p>}
       <p className="hint">{t("repoHint")}</p>
       <div className="getrow">
