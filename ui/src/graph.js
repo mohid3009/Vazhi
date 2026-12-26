@@ -27,7 +27,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
   const refreshTheme = () => {
     const s = getComputedStyle(document.documentElement);
     const v = (n) => s.getPropertyValue(n).trim();
-    colors = Object.fromEntries(["fg", "muted", "line", "accent", "bg", "phone", "imei", "account", "case", "danger"].map((k) => [k, v("--" + k)]));
+    colors = Object.fromEntries(["fg", "muted", "line", "accent", "card", "phone", "imei", "account", "case", "danger"].map((k) => [k, v("--" + k)]));
     colors.edge = withAlpha(colors.muted, 0.7);
     font = getComputedStyle(document.body).fontFamily || font;
   };
@@ -60,7 +60,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       ctx.globalAlpha = lit(n.id) ? 1 : 0.2;
       outline(ctx, n.kind, n.x, n.y, r);
       if (n.held === false || n.kind === "unknown") {        // we know of it, but hold no record of its own
-        ctx.fillStyle = colors.bg; ctx.fill();
+        ctx.fillStyle = colors.card; ctx.fill();
         ctx.setLineDash([3, 2]); ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
       } else {
         ctx.fillStyle = colors[n.kind] ?? colors.muted; ctx.fill();
@@ -73,7 +73,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
         label(n).filter(Boolean).forEach((line, i) => {
           ctx.font = `${i ? 400 : 600} ${size}px ${font}`;
           const text = line.length > 32 ? line.slice(0, 30) + "…" : line, y = n.y + r * 1.25 + size * (0.3 + i * 1.25);
-          ctx.strokeStyle = colors.bg; ctx.lineWidth = size / 3; ctx.lineJoin = "round"; ctx.strokeText(text, n.x, y);
+          ctx.strokeStyle = colors.card; ctx.lineWidth = size / 3; ctx.lineJoin = "round"; ctx.strokeText(text, n.x, y);
           ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(text, n.x, y);
         });
       }
@@ -91,7 +91,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       ctx.font = `600 9px ${font}`;
       const w = Math.max(...lines.map((x) => ctx.measureText(x).width)) + 6;
       ctx.globalAlpha = !hover || touches(l) ? 1 : 0.2;
-      ctx.fillStyle = colors.bg; ctx.fillRect(mx - w / 2, my - 11, w, 22);
+      ctx.fillStyle = colors.card; ctx.fillRect(mx - w / 2, my - 11, w, 22);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       lines.forEach((x, i) => { ctx.font = `${i ? 400 : 600} 9px ${font}`; ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(x, mx, my - 5 + i * 10); });
       ctx.globalAlpha = 1;
