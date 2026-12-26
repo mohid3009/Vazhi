@@ -42,7 +42,7 @@ function drawSide() {
   if (!user) return;
   const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
   const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
-  side.replaceChildren(h("p", { class: "brand title-3" }, t("app")),
+  side.replaceChildren(h("p", { class: "brand title-3" }, icon("logo"), t("app")),
     h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),
     h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
       tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
@@ -65,7 +65,7 @@ function switchTheme() {
 }
 
 const ABOUT = { aboutAsk: "ask", aboutTrail: "trail", aboutGraph: "graph", aboutSafe: "lock" };
-const about = () => h("section", { class: "about" }, h("p", { class: "about-name" }, t("app")), h("p", { class: "about-title" }, t("aboutTitle")),
+const about = () => h("section", { class: "about" }, h("p", { class: "about-name" }, icon("logo"), t("app")), h("p", { class: "about-title" }, t("aboutTitle")),
   h("ul", { class: "about-list" }, Object.entries(ABOUT).map(([k, i]) => h("li", {}, icon(i), h("div", {}, h("p", { class: "title-4" }, t(k)), h("p", { class: "about-text" }, t(k + "Text")))))));
 
 function gate(title, text, fields, button, submit, help = []) {
