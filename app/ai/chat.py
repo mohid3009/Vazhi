@@ -91,7 +91,7 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
             result = tool.call(case_id, subject=subject, other=other, period=period_range(r.period, dates=dates),
                                limit=r.limit, hours=q.hours, lang=lang)
             if result.facts:        # always say whose data this is
-                result = replace(result, searched_for=", ".join(i.value for i in (subject, other) if i) or None)
+                result = replace(result, searched_for=", ".join(str(i) for i in (subject, other) if i) or None)
     except MissingArgument as e:
         answer = Answer(message(_ASK_WHICH.get(str(e), str(e)), lang), [])
     except WrongKind:

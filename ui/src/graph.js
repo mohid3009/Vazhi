@@ -33,7 +33,8 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
   };
   refreshTheme();
 
-  const fit = () => { fg.zoomToFit(300, 48); setTimeout(() => { if (fg.zoom() > 1.6) fg.zoom(1.6, 200); }, 350); };
+  const measure = () => fg.width(el.clientWidth).height(el.clientHeight);
+  const fit = () => { measure(); fg.zoomToFit(0, 56); if (fg.zoom() > 1.6) fg.zoom(1.6); };
   const lit = (id) => !hover || id === hover.id || adj.get(hover.id)?.has(id);
   const touches = (l) => hover && (idOf(l.source) === hover.id || idOf(l.target) === hover.id);
   const dashed = (l) => l.match === "possible" || l.match === "unknown";
@@ -46,7 +47,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
     .linkLineDash((l) => (dashed(l) ? [5, 4] : null))
     .linkCurvature((l) => l.curve ?? 0)
     .linkHoverPrecision(8)
-    .linkDirectionalArrowLength(fixed ? 7 : 0).linkDirectionalArrowRelPos(0.82)
+    .linkDirectionalArrowLength(fixed ? 9 : 0).linkDirectionalArrowRelPos(0.82)
     .warmupTicks(fixed ? 0 : 80).cooldownTicks(fixed ? 1 : 120)
     .enableNodeDrag(!fixed)
     .onEngineStop(() => { if (!fitted) { fitted = true; fit(); } })
@@ -65,13 +66,15 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
         ctx.fillStyle = colors[n.kind] ?? colors.muted; ctx.fill();
       }
       if (n.id === focusId) { ctx.strokeStyle = colors.fg; ctx.lineWidth = 2.5 / scale; ctx.stroke(); }
-      if (fixed || scale > 1.3 || n.id === focusId || (hover && lit(n.id)) || n.degree >= 6) {
+      const leaf = n.held === false && n.degree < 2;        // a contact seen once around the edge: named on zoom or hover
+      if (fixed || scale > (leaf ? 2 : 1) || n.id === focusId || (hover && lit(n.id)) || n.degree >= 6) {
         const size = fixed ? 10 : 12 / scale;
         ctx.textAlign = "center"; ctx.textBaseline = "top";
         label(n).filter(Boolean).forEach((line, i) => {
           ctx.font = `${i ? 400 : 600} ${size}px ${font}`;
-          ctx.fillStyle = i ? colors.muted : colors.fg;
-          ctx.fillText(line.length > 32 ? line.slice(0, 30) + "…" : line, n.x, n.y + r * 1.25 + size * (0.3 + i * 1.25));
+          const text = line.length > 32 ? line.slice(0, 30) + "…" : line, y = n.y + r * 1.25 + size * (0.3 + i * 1.25);
+          ctx.strokeStyle = colors.bg; ctx.lineWidth = size / 3; ctx.lineJoin = "round"; ctx.strokeText(text, n.x, y);
+          ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(text, n.x, y);
         });
       }
       ctx.globalAlpha = 1;
@@ -95,11 +98,15 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
     });
   } else {
     fg.d3Force("x", forceX(0).strength(0.06)).d3Force("y", forceY(0).strength(0.06));
-    fg.d3Force("charge").strength(-140);
-    fg.d3Force("link").distance(52);
+    fg.d3Force("charge").strength(-220);
+    fg.d3Force("link").distance(70);
   }
 
-  const ro = new ResizeObserver(() => fg.width(el.clientWidth).height(el.clientHeight));
+  const ro = new ResizeObserver(() => {
+    if (!el.clientWidth) return;                       // hidden behind the table view
+    measure();
+    if (fixed && fitted) fit();                        // the whole trail stays visible when the side panel opens
+  });
   ro.observe(el);
 
   return {
@@ -112,7 +119,9 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
         (adj.get(d) ?? adj.set(d, new Set()).get(d)).add(s);
       }
       if (refit) fitted = false;
+      measure();
       fg.graphData(data);
+      if (refit) setTimeout(fit, 60);         // a first look at once, then a final fit when the layout settles
     },
     focus(id) { focusId = id; },
     refreshTheme,

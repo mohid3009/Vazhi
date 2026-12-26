@@ -6,6 +6,7 @@ The queries are in app/analysis.py, which connects them when the app starts.
 import calendar
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Callable
 
 
@@ -29,11 +30,25 @@ class Source:
             raise ValueError("a source needs a row or a page")
 
 
+def rupees(amount) -> str:
+    whole, _, part = f"{abs(amount):.2f}".partition(".")
+    head, tail = whole[:-3], whole[-3:]
+    groups = []
+    while head:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    return ("-" if amount < 0 else "") + "₹" + ",".join([*groups, tail]) + ("" if part == "00" else "." + part)
+
+
 @dataclass(frozen=True)
 class Item:
     """Something from the question. kind is the tag letter: P A I N M D H."""
     kind: str
     value: str
+
+    def __str__(self):
+        sign = self.value[:1] if self.value[:1] in "≥≤" else ""
+        return f"{sign} {rupees(Decimal(self.value.lstrip('≥≤')))}".strip() if self.kind == "M" else self.value
 
 
 @dataclass(frozen=True)

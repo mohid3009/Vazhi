@@ -1,25 +1,16 @@
 """The database queries behind the assistant's 16 tools. Every fact carries the rows it came from."""
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from app import db, graph
 from app.ai.answer import checked_provisions
-from app.ai.tools import REGISTRY, Fact, Item, MissingArgument, Source, ToolResult
+from app.ai.tools import REGISTRY, Fact, Item, MissingArgument, Source, ToolResult, rupees
 from app.trail import Book, trail
 
 MAX_SOURCES = 50            # rows cited for one fact. The case screens show the rest.
 MIN_CONTACT = 5             # calls that make a contact "frequent"
 _CALLS = "SELECT t.case_id, f.path AS file, t.row_no, t.page, t.subject, t.other, t.at, t.forwarded_to FROM call t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s"
-
-
-def rupees(amount) -> str:
-    whole, _, part = f"{abs(amount):.2f}".partition(".")
-    head, tail = whole[:-3], whole[-3:]
-    groups = []
-    while head:
-        groups.insert(0, head[-2:])
-        head = head[:-2]
-    return ("-" if amount < 0 else "") + "₹" + ",".join([*groups, tail]) + ("" if part == "00" else "." + part)
 
 
 def day(d: date) -> str:
@@ -77,7 +68,7 @@ def _side(case_id: int, phone: str) -> tuple[str, str]:
 
 
 def _result(tool, facts, subject=None, period=None, hours=None):
-    return ToolResult(tool, list(facts), period=period, searched_for=subject.value if subject else None, hours=hours)
+    return ToolResult(tool, list(facts), period=period, searched_for=str(subject) if subject else None, hours=hours)
 
 
 # ---------- calls ----------
@@ -190,7 +181,7 @@ def calls_near_payments(case_id, *, subject=None, period=None, hours=None, limit
     book, phones, seen = Book(case_id), None, set()
     txs = [t for t in book.rows.values() if t["time"]]
     if subject and subject.kind == "M":
-        txs = [t for t in txs if rupee_equal(t, subject.value)]
+        txs = [t for t in txs if amount_fits(t, subject.value)]
     elif subject and subject.kind == "A":
         txs = [t for t in txs if t["account"] == subject.value]
     elif subject and subject.kind in "PH":
@@ -212,8 +203,11 @@ def calls_near_payments(case_id, *, subject=None, period=None, hours=None, limit
 
 # ---------- money ----------
 
-def rupee_equal(t: dict, value: str) -> bool:
-    return any(t[k] is not None and float(t[k]) == float(value) for k in ("debit", "credit"))
+def amount_fits(t: dict, value: str) -> bool:
+    """value is a plain amount, or one with a sign in front: "≥200000" for "2 lakh and above"."""
+    n = Decimal(value.lstrip("≥≤"))
+    given = [t[k] for k in ("debit", "credit") if t[k]]
+    return any(a >= n if value[0] == "≥" else a <= n if value[0] == "≤" else a == n for a in given)
 
 
 def _start(case_id: int, book: Book, subject: Item | None, period) -> dict | None:
@@ -222,7 +216,7 @@ def _start(case_id: int, book: Book, subject: Item | None, period) -> dict | Non
     if not subject:
         return next(filter(inside, book.roots()), None)
     if subject.kind == "M":
-        rows = [t for t in book.rows.values() if rupee_equal(t, subject.value)]
+        rows = [t for t in book.rows.values() if amount_fits(t, subject.value)]
         rows.sort(key=lambda t: (t["debit"] is None, t["date"], t["time"] or datetime.min.time(), t["id"]))
         return next(filter(inside, rows), None)
     rows = [t for a in _accounts(case_id, subject) for t in book.accounts.get(a, []) if inside(t)]
@@ -247,6 +241,8 @@ def _trail_facts(f: _Facts, t: dict, most: int = 20) -> None:
 
 
 def money_trail(case_id, *, subject=None, period=None, **_):
+    if subject and subject.value[0] in "≥≤":        # several payments fit, so list them all rather than follow one
+        return find_transactions(case_id, subject=subject, period=period)
     f, book = _Facts(), Book(case_id)
     start = _start(case_id, book, subject, period)
     if start:
@@ -258,7 +254,7 @@ def find_transactions(case_id, *, subject=None, period=None, hours=None, limit=1
     f, book = _Facts(), Book(case_id)
     rows = list(book.rows.values())
     if subject and subject.kind == "M":
-        rows = [t for t in rows if rupee_equal(t, subject.value)]
+        rows = [t for t in rows if amount_fits(t, subject.value)]
     elif subject:
         accounts = _accounts(case_id, subject)
         rows = [t for t in rows if t["account"] in accounts or t["party_account"] in accounts or (subject.kind == "H" and (t["party"] or "").upper() == subject.value.upper())]

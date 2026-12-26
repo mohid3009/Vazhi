@@ -96,7 +96,7 @@ export async function graphView(main, app, { start = null } = {}) {
     h("label", { class: "slider caption-2" }, sliderText, slider),
     h("label", { class: "check caption-2" }, h("input", { type: "checkbox", onchange: (e) => { view.services = e.target.checked; draw(); } }), t("services")),
     btn(t("wholeCase"), () => { view.start = view.path = null; draw(); }));
-  const key = h("ul", { class: "key caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape " + k }), t("k." + k))), h("li", {}, t("keyGhost")));
+  const key = h("ul", { class: "key caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape is-" + k }), t("k." + k))), h("li", {}, t("keyGhost")));
 
   main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = i === 1; list.hidden = i === 0; })), bar,
     h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key, count)));

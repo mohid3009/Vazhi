@@ -165,3 +165,14 @@ def test_reading_stays_fast_on_long_input():
     for piece in ("1,", "5 ", "1 to ", "account 1 ", "1.1-", "₹1 "):
         tag((piece * 500)[:500], ["Murugan S"])
     assert time.perf_counter() - start < 1
+
+
+@pytest.mark.parametrize("text,value", [
+    ("Show transactions above 2 lakh", "≥200000"), ("payments of more than Rs 50,000", "≥50000"), ("at least 10000 rupees", "≥10000"),
+    ("2 lakh and above", "≥200000"), ("2 lakh ku mela panam", "≥200000"), ("2 லட்சத்துக்கு மேல் பணம்", "≥200000"), ("₹50,000-க்கும் அதிகமான பணம்", "≥50000"),
+    ("transactions below 5000 rupees", "≤5000"), ("not more than 2 lakh", "≤200000"), ("no less than 2 lakh", "≥200000"),
+    ("5000 rupees ku keezha", "≤5000"), ("₹5,000-க்குக் குறைவான", "≤5000"), ("up to 1 lakh", "≤100000"),
+    ("payment of 2 lakh", "200000"), ("2 lakh sent over phone", "200000"),
+])
+def test_above_and_below_are_never_read_as_the_exact_amount(text, value):
+    assert list(tag(text).values.values()) == [value]

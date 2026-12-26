@@ -2,7 +2,7 @@
 import { act, api, btn, h, heading, input, recordCard, rupees, showPanel, sourceChips, table, tabs, tr, when } from "./api.js";
 import { createGraph } from "./graph.js";
 import { trailLayout } from "./graphdata.js";
-import { has, t } from "./strings.js";
+import { t } from "./strings.js";
 
 const short = (n) => (/^\d{9,}$/.test(n) ? "··" + n.slice(-4) : n);
 const nodeName = (n) => n.number ?? t("k." + n.kind);
@@ -37,7 +37,7 @@ export async function trailView(main, app, { transaction } = {}) {
   }
 
   const graph = createGraph(picture, {
-    fixed: true, onOpen: openNode, onLink: openEdge,
+    fixed: true, onOpen: openNode, onLink: (l) => openEdge(data.edges.find((e) => e.id === l.id)),
     label: (n) => [n.number ? short(n.number) : t("k." + n.kind), n.holder],
     linkLabel: (l) => [rupees(l.amount), l.time ? l.time.slice(0, 5) : when(l.date)],
   });
@@ -83,4 +83,3 @@ function pickPayment(app, base) {
   box.focus();
   return load();
 }
-export { has };

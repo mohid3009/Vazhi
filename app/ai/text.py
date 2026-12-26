@@ -76,6 +76,14 @@ _FOUND = re.compile(rf"""
   | (?P<long>(?<!\d)\d{{11,18}}(?!\d))
 """, re.I | re.X)
 
+# "above 2 lakh" is not "2 lakh". The amount keeps the sign, so a search never leaves out the larger ones.
+_LESS = re.compile(
+    r"\b(?<!no )(?<!not )(?:below|under|less than|lower than|smaller than|(?:no|not) (?:more|greater|higher) than|at ?most|up ?to|within|max(?:imum)?(?: of)?)\s+(M\d+)"
+    r"|(M\d+)\s*(?:-?k?ku|-?(?:க்கு|க்கும்|க்குக்))?\s*(?:(?:and|or)\s+)?(?:below|under|less|keezha|kee?zh?e|kizha|kila|kammi|kuraiv|கீழ்|கீழே|குறைவ|குறைந்த|உட்பட்ட)", re.I)
+_MORE = re.compile(
+    r"\b(?:above|over|beyond|exceed(?:s|ing)?|(?:more|greater|higher|larger|bigger) than|(?:no|not) (?:less|lower) than|at ?least|min(?:imum)?(?: of)?)\s+(M\d+)"
+    r"|(M\d+)\s*(?:-?k?ku|-?(?:க்கு|க்கும்))?\s*(?:(?:and|or)\s+)?(?:above|more|plus\b|\+|mela|mel\b|a[dt]h?igam|மேல்|மேலே|மேலான|மேற்பட்ட|அதிக)", re.I)
+
 # What is left after tagging that still looks like something the officer meant.
 _UNREAD_DATE = re.compile(
     rf"\d\s*/\s*\d|\d[.-]\d{{1,2}}[.-]\d|{_DAY}\s*{_MONTH}|{_MONTH}\s*\d|(?<!\d)(?:19|20)\d\d(?!\d)", re.I)
@@ -223,4 +231,8 @@ def tag(text: str, known_names: Iterable[str] = ()) -> Tagged:
         return m.group() if value is None else lead + give(letter, value)
 
     out = _FOUND.sub(swap, out)
+    for sign, pattern in (("≥", _MORE), ("≤", _LESS)):      # less last: "not more than" holds "more than"
+        for m in pattern.finditer(out):
+            t = m[1] or m[2]
+            values[t] = sign + values[t].lstrip("≥≤")
     return Tagged(out, values, hours, unclear[0] if unclear else _unread(_hours(out)[1], names))

@@ -1,11 +1,13 @@
 """Starts the app in its own window:  python -m app.desktop
 
-    --browser   no window; prints the address instead (for development)
+    --browser       no window; prints the address instead (for development)
+    --data FOLDER   keep the database and documents somewhere else
 """
 import argparse
 import socket
 import threading
 import time
+from pathlib import Path
 
 import uvicorn
 
@@ -26,8 +28,9 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--browser", action="store_true")
     p.add_argument("--port", type=int, default=0)
+    p.add_argument("--data", type=Path)
     a = p.parse_args()
-    db.start()
+    db.start(a.data)
     try:
         from app import main as web
         web.startup()

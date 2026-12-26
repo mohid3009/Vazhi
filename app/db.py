@@ -33,7 +33,7 @@ def _run(*args: str) -> int:
 
 def start(data: Path | None = None) -> None:
     global DATA, _pool
-    DATA = Path(data or DATA)
+    DATA = Path(data or DATA).resolve()
     cluster, secret = DATA / "pg", DATA / "secret.json"
     DATA.mkdir(parents=True, exist_ok=True)
     if not (cluster / "PG_VERSION").exists():

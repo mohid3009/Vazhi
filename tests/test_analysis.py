@@ -1,4 +1,5 @@
 """The sample cases have known answers. These are they."""
+import re
 from datetime import date
 
 import pytest
@@ -199,3 +200,13 @@ def test_every_fact_can_be_worded_in_both_languages(one):
         for lang in ("en", "ta"):
             assert render(tool.call(one, **kw), lang).text
     assert VICTIM
+
+
+def test_an_amount_with_above_or_below_finds_every_such_payment(one):
+    def amounts(v):
+        return {int(re.sub(r"\D", "", value)) for label, value, _ in facts("find_transactions", one, subject=Item("M", v), limit=50) if label.startswith("tx_")}
+    everything, above = amounts("≥0"), amounts("≥200000")
+    assert above == {n for n in everything if n >= 200000} and {200000, 250000, 480000} <= above
+    assert amounts("≤10000") == {n for n in everything if n <= 10000} != set()
+    assert amounts("200000") == {200000}
+    assert facts("money_trail", one, subject=Item("M", "≥200000")) == facts("find_transactions", one, subject=Item("M", "≥200000"))      # all of them, not one
