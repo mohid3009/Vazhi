@@ -107,3 +107,8 @@ def test_an_outage_is_not_a_correct_refusal():
 def test_routes_are_scored_by_kind():
     s = score([result(), result(q={"kind": "followup"}, turn=None)])["en"]
     assert s["route_by_kind"] == {"followup": 0, "normal": 1}
+
+
+def test_a_date_given_as_second_item_is_not_a_route_error(fake_model):
+    q = {**Q, "question": "who called 5000000001 on 12/11/2026", "history": [], "period": "dates_in_question"}
+    assert score(run([q], fake_model(tool="top_contacts", subject="P1", other="D1")))["en"]["route_accuracy"] == 1

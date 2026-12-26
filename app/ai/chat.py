@@ -3,6 +3,7 @@
 `store` keeps history and the audit trail, always by case and officer. It provides
 known_names, turns, save_turn, save_message and audit.
 """
+import re
 from dataclasses import replace
 from datetime import date
 
@@ -16,6 +17,12 @@ WRITTEN_TOOLS = {"case_summary", "next_steps", "draft_document"}
 MAX_QUESTION = 500          # characters; keeps the prompt inside the model's 4,096 tokens
 _ASK_WHICH = {"subject": "which", "other": "which_other", "date": "which_date"}
 _NO_ITEMS = {"legal", "clarify", "unsupported"}         # these answer without looking anything up
+
+# Words that point back to an earlier question. Models often miss them, and would answer for the whole case.
+_REFERS = re.compile(
+    r"\b(it|its|same|he|him|his|she|her|they|them|their|(that|this) (number|phone|account|person|sim|handset|money))\b"
+    r"|\b(a[dt]he|adhu|athu|avan|avar|avaru|avanga|a(n|nd|nt)ha (number|account|panam|phone|aal|sim))\b"
+    r"|அதே|அது|அவர்|அவன்|அந்தக?ப?்? ?(எண்|கணக்க|பண|நபர்|போன்)", re.I)
 
 
 def ask(case_id: int, user_id: int, question: str, store, model) -> Answer:
@@ -62,6 +69,8 @@ def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item |
         if len(unused) > 1 or subject not in (None, "same"):
             raise MissingArgument("not_used")
         subject = unused[0]         # overlooked by the model, or swapped for an earlier one
+    if not subject and tool.kinds and _REFERS.search(q.text):
+        subject = "same"
     if subject and not tool.kinds:
         raise MissingArgument("whole_case")
     return _item("subject", subject, q, recent), _item("other", other, q, recent)

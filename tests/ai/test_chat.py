@@ -197,3 +197,18 @@ def test_damaged_manifest_does_not_break_buttons(store, tmp_path):
     (tmp_path / "m.json").write_text("{}")
     assert press(1, 1, "top_contacts", "en", store, ModelServer(tmp_path / "m.json"), subject=P1).sources
     assert len(store.audits) == 1
+
+
+@pytest.mark.parametrize("question", ["Where did the money from it go?", "money trail of the same account", "அந்தப் பணம் எங்கே சென்றது?",
+                                      "அதே கணக்கு பணம்?", "andha panam enga pochu?", "adhe account panam enga?"])
+def test_it_means_the_earlier_item_even_if_the_model_misses_it(store, fake_model, question):
+    m = fake_model(tool="money_trail")
+    assert "Which number" in ask(2, 1, question, store, m).text or "எந்த எண்" in ask(2, 1, question, store, m).text
+    ask(1, 1, "transactions of account 001234567890123", store, fake_model(tool="find_transactions", subject="A1"))
+    a = ask(1, 1, question, store, m)
+    assert ("About: 001234567890123" in a.text) or ("விவரம்: 001234567890123" in a.text)
+
+
+@pytest.mark.parametrize("question", ["Trace the victim's money", "பணம் எங்கே சென்றது?", "panam enga pochu?"])
+def test_whole_case_questions_still_cover_the_case(store, fake_model, question):
+    assert ask(1, 1, question, store, fake_model(tool="money_trail")).sources

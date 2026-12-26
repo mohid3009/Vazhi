@@ -56,7 +56,7 @@ def run(questions: list[dict], model) -> list[dict]:
         seconds = time.perf_counter() - start
         other = store.saved.route.other if store.saved else None
         results.append({"q": q, "turn": store.saved, "answer": answer, "seconds": seconds,
-                        "other": tag(q["question"], KNOWN_NAMES).values.get(other)})
+                        "other": None if not other or other[0] == "D" else tag(q["question"], KNOWN_NAMES).values.get(other)})
     return results
 
 
