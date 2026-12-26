@@ -80,7 +80,8 @@ def _parse(raw: str, schema: dict) -> Route | None:
     if not isinstance(o, dict):
         return None
     for name, rule in schema["properties"].items():
-        if "enum" in rule and o.get(name) not in rule["enum"]:
+        # "same" with no earlier item is understood, not malformed: ask() then asks which one.
+        if "enum" in rule and o.get(name) not in rule["enum"] and not (name in ("subject", "other") and o.get(name) == "same"):
             return None
     limit = o.get("limit")
     if type(limit) is not int or not 1 <= limit <= 50:
@@ -91,7 +92,7 @@ def _parse(raw: str, schema: dict) -> Route | None:
 
 def route(q: Tagged, recent: list[Turn], model) -> Route:
     schema = route_schema(q, recent)
-    history = "".join(f"Earlier: {_TAGS.sub('it', t.question_tagged)} -> {t.route.tool}\n" for t in recent[-RECENT_TURNS:])
+    history = "".join(f"Earlier: {_TAGS.sub('it', t.question_tagged)[:200]} -> {t.route.tool}\n" for t in recent[-RECENT_TURNS:])
     for _ in range(2):
         r = _parse(model.complete(SYSTEM, f"{history}Question: {q.text}", schema, 80), schema)
         if r:

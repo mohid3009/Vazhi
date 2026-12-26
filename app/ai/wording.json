@@ -97,6 +97,7 @@
       "which_other": "Which two numbers should be compared? Please type both.",
       "which_date": "Which date do you mean? Please type it as day/month/year.",
       "wrong_kind": "That question does not fit the item you gave. Please check it and ask again.",
+      "too_long": "The question is too long. Please ask one short question at a time.",
       "model_down": "Typed questions are not available right now. You can still use the menu buttons."
     },
     "ta": {
@@ -106,6 +107,7 @@
       "which_other": "எந்த இரண்டு எண்களை ஒப்பிட வேண்டும்? இரண்டையும் தட்டச்சு செய்யவும்.",
       "which_date": "எந்தத் தேதி? நாள்/மாதம்/ஆண்டு என்று தட்டச்சு செய்யவும்.",
       "wrong_kind": "நீங்கள் கொடுத்த விவரத்திற்கு இந்தக் கேள்வி பொருந்தவில்லை. சரிபார்த்து மீண்டும் கேட்கவும்.",
+      "too_long": "கேள்வி மிக நீளமாக உள்ளது. ஒரு நேரத்தில் ஒரு சிறிய கேள்வியைக் கேட்கவும்.",
       "model_down": "இப்போது தட்டச்சு செய்த கேள்விகளுக்குப் பதில் தர முடியவில்லை. Menu பொத்தான்களைப் பயன்படுத்தலாம்."
     }
   }
