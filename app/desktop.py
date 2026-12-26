@@ -38,18 +38,17 @@ def main() -> None:
             demo.prepare()
         from app import main as web
         web.startup()
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", a.port))
-            port = s.getsockname()[1]
+        # Listening before the address is given out: the window goes there at once, and would show "can't reach this page".
+        listening = socket.create_server(("127.0.0.1", a.port))
         # No access log and no error text: both could contain case data.
-        server = uvicorn.Server(uvicorn.Config(web.app, host="127.0.0.1", port=port, access_log=False, log_level="critical", timeout_graceful_shutdown=3))
+        server = uvicorn.Server(uvicorn.Config(web.app, access_log=False, log_level="critical", timeout_graceful_shutdown=3))
         if a.window:
             def wait_for_close():
                 sys.stdin.buffer.read()
                 server.should_exit = True
             threading.Thread(target=wait_for_close, daemon=True).start()
-        print(f"http://127.0.0.1:{port}", flush=True)
-        server.run()
+        print(f"http://127.0.0.1:{listening.getsockname()[1]}", flush=True)
+        server.run(sockets=[listening])
         web.model.stop()
     except demo.RealData:
         say("இந்தத் தரவுக் கோப்புறையில் உண்மையான கணக்குகள் உள்ளன. மாதிரிப் பயன்முறையில் திறக்க முடியாது.", "This data folder has real accounts, so it cannot be opened as a demo.")
