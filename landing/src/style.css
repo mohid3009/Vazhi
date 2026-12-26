@@ -151,6 +151,14 @@ a.field:hover { background: var(--paper-sunk); }
 .getrow .btn { flex: 1 1 320px; border-radius: 22px; }
 .getrow .btn small { white-space: nowrap; }
 
+.getbox.night { background: var(--night); border-color: var(--night-rule); }
+.getbox.night::after { border-radius: inherit; }
+.night .field { background: var(--night-raised); border-color: var(--night-rule); color: var(--night-ink); }
+.night a.field:hover { background: #222225; }
+.night .field small, .night .hint { color: var(--night-muted); }
+.hero .buttons .btn { background: var(--spark); border: 1px solid var(--spark); color: var(--ink); }
+.hero .buttons .btn:hover:not(:disabled) { background: var(--ember); }
+
 /* ---------- numbers and file strip ---------- */
 .stats { padding-top: 32px; padding-bottom: 48px; }
 .night.stats dl > div { border-color: var(--night-rule); }

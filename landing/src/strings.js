@@ -8,7 +8,7 @@ export default {
   installer: ["Download installer", "நிறுவியைப் பதிவிறக்கு"],
   get: ["Start here", "தொடங்குக"],
   github: ["GitHub", "GitHub"],
-  youtube: ["Watch on YouTube", "YouTube-இல் பாருங்கள்"],
+  youtube: ["Demo video", "செயல்விளக்கக் காணொளி"],
   soon: ["coming soon", "விரைவில்"],
 
   badge: ["Works without the internet", "இணையம் இல்லாமல் இயங்கும்"],
