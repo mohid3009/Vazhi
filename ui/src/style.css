@@ -105,6 +105,7 @@ input[type="checkbox"] { width: 20px; height: 20px; border-radius: var(--r-full)
 .scroll > h2 { margin-top: var(--s-300); }
 .lead { max-width: 68ch; margin-bottom: var(--s-200); }
 .empty { padding: var(--s-400) var(--s-300); max-width: 60ch; }
+.empty .btn { margin-top: var(--s-200); }
 .page-end { margin-top: var(--s-300); }
 
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-200); max-width: 520px; }
@@ -124,7 +125,7 @@ input[type="checkbox"] { width: 20px; height: 20px; border-radius: var(--r-full)
 .about-text { color: var(--nav-muted); }
 .gate-box { width: min(440px, 100%); min-width: 0; display: grid; gap: var(--s-200); padding: var(--s-400); }
 
-/* ---------- registers: tables and the case list ---------- */
+/* ---------- registers: tables and case cards ---------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { padding: var(--s-100); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -135,12 +136,14 @@ tbody tr:hover { background: var(--raised); }
 td > span:not(.tag, .chips) { display: block; }
 .clip { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.case-list { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); overflow: hidden; }
-.case-list li + li { border-top: 1px solid var(--line); }
-.case { width: 100%; display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: var(--s-200); padding: var(--s-200); border: 0; border-radius: 0; text-align: left; cursor: pointer; color: var(--fg); }
-.case:hover { background: var(--accent-soft); }
-.case:focus-visible { outline-offset: -2px; }
-.case-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-100); font-variant-numeric: tabular-nums; }
+.case-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-100); padding: var(--s-200) var(--s-300) 0; }
+.case-filters .text-input { flex: 1 1 220px; width: auto; max-width: 340px; }
+.case-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--s-200); }
+.case { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: stretch; gap: var(--s-75); padding: var(--s-200) var(--s-300); text-align: left; overflow-wrap: anywhere; cursor: pointer; color: var(--fg); }
+.case:hover { border-color: var(--accent); }
+.case-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.case-facts { display: grid; gap: var(--s-25); margin-top: auto; padding-top: var(--s-100); }
+.case-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-100); font-variant-numeric: tabular-nums; }
 
 .tag { display: inline-block; justify-self: start; padding: 2px var(--s-100); border-radius: var(--r-full); background: var(--amber-soft); color: var(--amber); font-size: 0.76rem; font-weight: 600; }
 .s-imported, .s-open { background: var(--ok-soft); color: var(--ok); }
@@ -242,7 +245,6 @@ td details summary { min-height: 28px; font-size: 0.8rem; }
   #sidebar { width: 216px; }
   #record { position: fixed; inset: 0 0 0 auto; z-index: 20; box-shadow: 0 0 32px rgb(0 0 0 / 0.25); }
   .side { width: 240px; }
-  .case { grid-template-columns: 1fr 1fr; }
 }
 /* ---------- motion: short, and only where something opened, arrived or changed ---------- */
 .btn, .btn-icon, .nav-item, .chip, .case, .seg, .act-item, .text-input, select, tbody tr { transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, transform 0.15s var(--ease); }

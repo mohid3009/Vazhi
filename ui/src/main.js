@@ -73,7 +73,7 @@ function gate(title, text, fields, button, submit, help = [], extra = []) {
   leave = [];
   turn++;
   hidePanel();
-  user = null; app.case = null;
+  user = null; app.case = null; app.caseFilter = null;
   drawSide();
   const f = form(fields, button, submit, [...extra, h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, t("otherLanguage"))]);
   main.replaceChildren(h("div", { class: "gate" }, about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));

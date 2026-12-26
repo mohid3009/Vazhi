@@ -405,7 +405,9 @@ class NewCase(BaseModel):
 
 @app.get("/api/cases")
 def cases(user: dict = Depends(io)):
-    return db.query("SELECT id, crime_no, incident_date, station, district, description, status, folder, last_activity FROM cases WHERE owner = %s ORDER BY last_activity DESC", user["id"])
+    return db.query("SELECT id, crime_no, incident_date, station, district, description, status, folder, last_activity,"
+                    " (SELECT count(*) FROM source_files f WHERE f.case_id = cases.id AND f.status = 'imported') AS files"
+                    " FROM cases WHERE owner = %s ORDER BY last_activity DESC", user["id"])
 
 
 @app.post("/api/cases")

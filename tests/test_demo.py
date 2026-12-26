@@ -19,6 +19,7 @@ def test_the_demo_is_ready_and_stays_apart_from_real_accounts(database):
         assert "session" not in c.cookies           # or entering the demo would sign the officer out of the real window
         cases = c.get("/api/cases").json()
         assert [x["crime_no"] for x in cases] == ["101/2026", "102/2026"]
+        assert cases[0]["files"] > cases[1]["files"] == 1
         assert c.get(f"/api/cases/{cases[0]['id']}/trail").json()["edges"]
         assert c.get("/api/users").status_code == 403
         assert client().post("/api/demo/ADMIN").status_code == 200 and client().post("/api/demo/OTHER").status_code == 422

@@ -1,5 +1,6 @@
 // Cases, files, chat, shared records, documents, and the administrator's screens.
-import { act, api, btn, details, errorText, field, fileInput, form, h, heading, hidePanel, input, inWindow, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
+import { act, api, btn, details, errorText, field, fileInput, form, h, heading, hidePanel, input, inWindow, recordCard, select, showPanel, sourceChips, table, tabs, toast, tr, when } from "./api.js";
+import { NO_FILTER, pickCases } from "./casefilter.js";
 import { has, lang, said, t } from "./strings.js";
 
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
@@ -38,6 +39,11 @@ function receiveCase(app) {
 }
 
 // ---------- cases ----------
+const caseCard = (c, app) => h("li", {}, h("button", { type: "button", class: "case card", onclick: (e) => act(e.currentTarget, () => app.openCase(c.id)) },
+  h("span", { class: "case-top" }, h("span", { class: "heading-6" }, c.crime_no), h("span", { class: `tag s-${c.status}` }, t(c.status))),
+  h("span", { class: "muted" }, `${c.station}, ${c.district}`), c.description && h("span", { class: "case-text" }, c.description),
+  h("span", { class: "case-facts caption-2 muted" }, h("span", {}, `${t("incidentDate")}: ${when(c.incident_date)}`), h("span", {}, c.files ? t("filesIn", { n: c.files }) : t("noFilesIn")), h("span", {}, `${t("activity")}: ${when(c.last_activity)}`))));
+
 export async function casesView(main, app) {
   const cases = await api("/cases");
   const add = btn(t("newCase"), () => {
@@ -48,10 +54,27 @@ export async function casesView(main, app) {
     ], t("create"), async (v) => { const c = await api("/cases", { body: v }); await app.openCase(c.id); }));
     document.querySelector("#record input").focus();
   }, { kind: "btn-primary", icon: "plus" });
-  main.replaceChildren(heading(t("cases"), btn(t("receiveCase"), () => receiveCase(app), { icon: "receive" }), add), h("div", { class: "scroll" }, cases.length ? h("ul", { class: "case-list" }, cases.map((c) => h("li", {},
-    h("button", { type: "button", class: "case card", onclick: (e) => act(e.currentTarget, () => app.openCase(c.id)) },
-      h("span", { class: "case-top" }, h("span", { class: "title-2" }, c.crime_no), h("span", { class: `tag s-${c.status}` }, t(c.status))), h("span", { class: "muted" }, `${c.station}, ${c.district}`), h("span", {}, c.description),
-      h("span", { class: "caption-2 muted" }, `${t("activity")}: ${when(c.last_activity)}`))))) : empty(t("noCases"))));
+  const head = heading(t("cases"), btn(t("receiveCase"), () => receiveCase(app), { icon: "receive" }), add);
+  if (!cases.length) return main.replaceChildren(head, h("div", { class: "scroll" }, empty(t("noCases"))));
+
+  const stations = [...new Set(cases.map((c) => c.station))].sort((a, b) => a.localeCompare(b)), STATUS = ["", "open", "closed"];
+  const f = app.caseFilter ??= { ...NO_FILTER };          // kept while a case is open, forgotten at sign-out
+  if (!stations.includes(f.station)) f.station = "";
+  const list = h("ul", { class: "case-list" }), count = h("p", { class: "caption-2 muted", role: "status" }), none = h("div", { class: "empty" }, h("p", { class: "muted" }, t("noMatches")), btn(t("clearFilters"), () => { app.caseFilter = null; return casesView(main, app); }));
+  const draw = () => {
+    const left = pickCases(cases, f);
+    list.replaceChildren(...left.map((c) => caseCard(c, app)));
+    count.textContent = t("casesShown", { n: left.length, all: cases.length });
+    none.hidden = left.length > 0;
+  };
+  const pick = (name, label, options) => { const s = select(name, options, { "aria-label": label, onchange: (e) => { f[name] = e.target.value; draw(); } }); s.value = f[name]; return s; };
+  const find = input("text", { type: "search", placeholder: t("findCase"), "aria-label": t("findCase"), oninput: (e) => { f.text = e.target.value; draw(); } });
+  find.value = f.text;
+  main.replaceChildren(head, h("div", { class: "case-filters", role: "search" }, find,
+    tabs(STATUS.map((x) => t(x || "allCases")), (i) => { f.status = STATUS[i]; draw(); }, STATUS.indexOf(f.status)),
+    stations.length > 1 && pick("station", t("station"), [["", t("allStations")], ...stations.map((x) => [x, x])]),
+    pick("order", t("orderBy"), ["activity", "newest", "oldest"].map((x) => [x, t("order." + x)])), count), h("div", { class: "scroll" }, list, none));
+  draw();
 }
 
 // ---------- files ----------
