@@ -187,6 +187,11 @@ td > span:not(.tag, .chips) { display: block; }
 .composer { display: flex; gap: var(--s-75); }
 .composer .text-input { flex: 1; min-height: 46px; font-size: 0.95rem; }
 .composer .btn { min-width: 96px; }
+.composer .mic { flex: none; width: 46px; min-width: 46px; height: 46px; padding: 0; border: 1px solid var(--edge); background: var(--card); color: var(--fg); }
+.composer .mic:hover { background: var(--accent-soft); border-color: var(--accent); }
+.composer .mic.on { background: var(--danger); border-color: var(--danger); color: var(--card); animation: listening 1.4s ease-in-out infinite; }
+.composer .mic:disabled { opacity: 0.55; }
+@keyframes listening { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 22%, transparent); } }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .quick .btn { min-height: 36px; gap: 6px; padding-inline: 10px; border-color: var(--line); white-space: normal; text-align: left; }
 .quick .btn:hover { border-color: var(--accent); }

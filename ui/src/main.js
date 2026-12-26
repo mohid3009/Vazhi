@@ -16,6 +16,7 @@ let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, 
 
 const app = {
   case: null,
+  speech: false,
   onLeave: (fn) => leave.push(fn),
   onTheme: (fn) => themed.push(fn),
   async go(name, args = {}) {
@@ -96,7 +97,7 @@ function signIn(text = t("signInText")) {
 }
 async function begin() {
   const s = await api("/state");
-  lockMinutes = s.lock_minutes; demo = s.demo;
+  lockMinutes = s.lock_minutes; demo = s.demo; app.speech = s.speech;
   if (s.setup) return gate(t("setupTitle"), t("setupText"), account(true), t("create"), async (v) => { await api("/setup", { body: v }); await api("/login", { body: v }); await begin(); }, [], tryDemo());
   if (!s.user) return signIn();
   if (s.user.must_change) {

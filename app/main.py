@@ -25,7 +25,7 @@ from app import analysis, anonymise, db, demo, docask, docs, graph, intake, shar
 from app.ai import chat, memory
 from app.ai.answer import Answer, message
 from app.ai.route import RECENT_TURNS, Route, Turn, warm
-from app.ai.server import ModelServer, ModelUnavailable
+from app.ai.server import ModelServer, ModelUnavailable, NotHeard
 from app.ai.tools import REGISTRY, Item
 from app.trail import Book, trail
 
@@ -159,7 +159,7 @@ def state(request: Request):
         user = current(request)
     except HTTPException:
         user = None
-    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "demo": demo.on}
+    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "speech": model.hears, "demo": demo.on}
 
 
 @app.post("/api/setup")
@@ -564,6 +564,17 @@ def messages(case: dict = Depends(own_case)):
 
 def _last(case: dict) -> list[dict]:
     return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources, other FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 2) m ORDER BY id", case["id"], case["user"]["id"])
+
+
+@app.post("/api/cases/{case_id}/speech")
+def speech(lang: Literal["en", "ta"] = Form(), file: UploadFile = File(), case: dict = Depends(own_case)):
+    """Speech to text for the question box. The recording is neither saved nor asked: the officer reads the words first."""
+    try:
+        return {"text": model.transcribe(file.file.read(1_100_000), lang)}
+    except NotHeard:
+        refuse(422, "not_heard")
+    except ModelUnavailable:
+        refuse(503, "speech")
 
 
 @app.post("/api/cases/{case_id}/ask")

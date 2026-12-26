@@ -6,5 +6,6 @@
   "source": "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF @ 66a399f68ddd113b06dff02fca9523e55465d11d",
   "file": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
   "sha256": "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889",
+  "speech": {"file": "mmproj-F16.gguf", "sha256": "13c8966d1635d02e6727f27402880614906fa291850c07feda18dbcddf2291b6"},
   "runtime": "../runtime/llama-server.exe"
 }

@@ -15,11 +15,11 @@ _HERE = Path(__file__).parent
 WORDING = json.loads((_HERE / "wording.json").read_text(encoding="utf-8"))
 LEGAL_LABEL = {
     "en": "Advisory. Not yet checked. Subject to verification by the Legal Cell.",
-    "ta": "ஆலோசனை மட்டுமே. இன்னும் சரிபார்க்கப்படவில்லை. சட்டப் பிரிவு அலுவலகம் சரிபார்க்க வேண்டும்.",
+    "ta": "ஆலோசனை மட்டுமே. இன்னும் சரிபார்க்கவில்லை. சட்டப் பிரிவு அலுவலகம் சரிபார்க்க வேண்டும்.",
 }
 WRITTEN_LABEL = {
     "en": "Written by AI. Check before use.",
-    "ta": "செயற்கை நுண்ணறிவு எழுதியது. பயன்படுத்தும் முன் சரிபார்க்கவும்.",
+    "ta": "ஏஐ எழுதியது. பயன்படுத்தும் முன் சரிபார்க்கவும்.",
 }
 _MONTHS = {
     "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),

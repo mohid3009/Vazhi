@@ -1,12 +1,15 @@
 import hashlib
+import io
 import json
+import struct
 import sys
 import threading
 import time
+import wave
 
 import pytest
 
-from app.ai.server import ModelServer, ModelUnavailable
+from app.ai.server import ModelServer, ModelUnavailable, NotHeard
 
 # A stand-in for llama-server, run as a real process. MODE: ok | hangs | dies | dies_once
 FAKE = r"""
@@ -140,6 +143,57 @@ def test_stop_during_a_question_is_model_unavailable(fake_server):
     threading.Timer(0.5, s.stop).start()
     with pytest.raises(ModelUnavailable):
         s.complete("s", "u", None, 5)
+
+
+def sound(seconds=1.0, level=8000, rate=16000):
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setparams((1, 2, rate, 0, "NONE", ""))
+        w.writeframes(b"".join(struct.pack("<h", level if i % 40 < 20 else -level) for i in range(int(seconds * rate))))
+    return out.getvalue()
+
+
+@pytest.fixture
+def hearing(fake_server, manifest, tmp_path):
+    (tmp_path / "ear.gguf").write_bytes(b"ear")
+    m = json.loads(manifest.read_text()) | {"speech": {"file": "ear.gguf", "sha256": hashlib.sha256(b"ear").hexdigest()}}
+    manifest.write_text(json.dumps(m))
+    return fake_server("ok")
+
+
+def test_speech_part_is_loaded_only_when_somebody_speaks(hearing, manifest, monkeypatch):
+    s = ModelServer(manifest)
+    assert "--mmproj" not in s.command(1) and s.hears
+    s._speech = True
+    assert s.command(1)[-2:] == ["--mmproj", str(manifest.parent / "ear.gguf")]
+    hearing.start()
+    first = hearing._process
+    monkeypatch.setattr(hearing, "complete", lambda system, user, schema, n: " Where did \n the money go? ")
+    assert hearing.transcribe(sound(), "en") == "Where did the money go?" and hearing._process is not first and hearing.ready()
+    second = hearing._process
+    hearing.transcribe(sound(), "ta")
+    assert hearing._process is second
+
+
+@pytest.mark.parametrize("bad", [b"", b"RIFFxxxx", sound(0.1), sound(level=20), sound(32), sound(rate=8000)])
+def test_silence_and_wrong_sound_never_reach_the_model(hearing, bad):
+    with pytest.raises(NotHeard):
+        hearing.transcribe(bad, "en")
+    assert hearing._process is None
+
+
+@pytest.mark.parametrize("text", ["", "...", "How is 5" + "0" * 40, "the call " * 20])
+def test_a_model_that_runs_on_is_not_believed(hearing, monkeypatch, text):
+    monkeypatch.setattr(hearing, "complete", lambda *a: text)
+    with pytest.raises(NotHeard):
+        hearing.transcribe(sound(), "en")
+
+
+def test_typed_questions_go_on_when_the_speech_file_is_damaged(hearing, tmp_path):
+    (tmp_path / "ear.gguf").write_bytes(b"other")
+    with pytest.raises(ModelUnavailable):
+        hearing.transcribe(sound(), "en")
+    assert hearing.complete("s", "u", None, 5)
 
 
 def test_info(manifest):

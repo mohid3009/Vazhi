@@ -83,7 +83,7 @@ def main() -> None:
     files([p for p in (ROOT / "runtime").iterdir() if p.name in ("llama-server.exe", "llama-server-impl.dll", "llama-common.dll", "llama.dll", "mtmd.dll", "libomp.dll") or p.name.startswith(("ggml", "LICENSE")) and p.suffix != ".exe"], "runtime")
     for folder in ("python", "runtime", "runtime/pgsql/bin"):
         files([SYSTEM / n for n in CPP], folder)
-    files([ROOT / "models/manifest.json", ROOT / "models" / model["file"]], "models")
+    files([ROOT / "models/manifest.json", ROOT / "models" / model["file"], ROOT / "models" / model["speech"]["file"]], "models")
 
     (OUT / "Start here.txt").write_text(START, encoding="utf-8-sig")
     sums = []
@@ -91,8 +91,8 @@ def main() -> None:
         with p.open("rb") as f:
             sums.append(f"{hashlib.file_digest(f, 'sha256').hexdigest()}  {p.relative_to(OUT).as_posix()}")
     (OUT / "SHA256.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
-    if f"{model['sha256']}  models/{model['file']}" not in sums:
-        sys.exit("The model file does not match models/manifest.json.")
+    if any(f"{m['sha256']}  models/{m['file']}" not in sums for m in (model, model["speech"])):
+        sys.exit("A model file does not match models/manifest.json.")
     print(f"{OUT}: {len(sums)} files, {sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) / 1e9:.2f} GB")
 
 

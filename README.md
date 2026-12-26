@@ -16,7 +16,7 @@ All data in this repository is synthetic.
 
 The language model does one job: it turns a question into one of 17 fixed searches. Ordinary code runs the search, does
 the arithmetic, and fills in every number, name and date. The model can also order and join sentences in summaries, and
-that text is checked before it is shown. So a wrong model choice can give the wrong search, but not an invented value.
+that text is checked before it is shown. The same model writes down spoken questions. So a wrong model choice can give the wrong search, but not an invented value.
 
 | Part | Where |
 |---|---|
@@ -41,7 +41,7 @@ cd ui; npm install; npm run build; cd ..
 cd desktop; cargo build --release; cd ..
 ```
 
-Put the llama.cpp Windows CPU build in `runtime/` and the model file named in `models/manifest.json` in `models/`.
+Put the llama.cpp Windows CPU build in `runtime/` and the two files named in `models/manifest.json` (the model and its speech part) in `models/`.
 After that, no internet connection is needed.
 
 ## Run
@@ -79,10 +79,10 @@ keeps its data in `data-demo/`; delete that folder to start it afresh. It refuse
 .venv\Scripts\python desktop\package.py
 ```
 
-This makes `dist/Vazhi` (about 2.9 GB) with its own Python, PostgreSQL and model. Copy the folder and open `vazhi.exe`:
+This makes `dist/Vazhi` (about 3.9 GB) with its own Python, PostgreSQL and model. Copy the folder and open `vazhi.exe`:
 nothing else is installed and no internet is needed. `SHA256.txt` in it lists every file.
 
-**Minimum computer:** 64-bit Windows 10 or 11, 4 processor cores, 8 GB of memory, 6 GB of free disk space on an SSD, plus room
+**Minimum computer:** 64-bit Windows 10 or 11, 4 processor cores, 8 GB of memory, 8 GB of free disk space on an SSD, plus room
 for the case files. Windows 10 also needs the Microsoft Edge WebView2 Runtime. The [measurements](docs/MODEL.md#on-four-cores)
 behind this limited a fast laptop to four slower cores. The 8 GB figure is an estimate and has not been tried on such a computer.
 

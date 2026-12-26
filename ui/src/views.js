@@ -3,6 +3,7 @@ import { act, api, btn, details, empty, errorText, field, fileInput, form, h, he
 import { icon } from "./icons.js";
 import { NO_FILTER, pickCases } from "./casefilter.js";
 import { has, lang, said, t } from "./strings.js";
+import { voiceButton } from "./voice.js";
 
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
 const size = (n) => (n < 1024 ? t("u.B", { n }) : n < 1048576 ? t("u.KB", { n: Math.round(n / 1024) }) : t("u.MB", { n: (n / 1048576).toFixed(1) }));
@@ -206,9 +207,10 @@ export async function askView(main, app) {
   }
   const box = h("input", { name: "text", class: "text-input", maxlength: "500", placeholder: t("askPlaceholder"), "aria-label": t("askPlaceholder"), autocomplete: "off" });
   const go = h("button", { class: "btn btn-primary button-sm", type: "submit" }, t("send"));
-  const composer = h("form", { class: "composer" }, box, go);
-  composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; act(go, () => send(text, "/ask", { text, lang })).then(() => { if (!log.contains(document.activeElement)) box.focus(); }); });
-  main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
+  const voice = app.speech && navigator.mediaDevices ? voiceButton(base, box, app) : null;
+  const composer = h("form", { class: "composer" }, box, voice?.button, go);
+  composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; voice?.clear(); act(go, () => send(text, "/ask", { text, lang })).then(() => { if (!log.contains(document.activeElement)) box.focus(); }); });
+  main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, voice?.note, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
   const old = await api(`${base}/messages`);
   if (old.length) { put(...old.map((m) => bubble(m))); toQuestion([...log.querySelectorAll(".mine")].at(-1)); } else log.append(empty(t("askEmpty")));
   box.focus();

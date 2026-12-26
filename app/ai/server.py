@@ -3,11 +3,15 @@
 It listens on this computer only, on a random port with a random key, and never
 goes online. Every failure becomes ModelUnavailable, so callers handle one thing.
 """
+import array
 import atexit
+import base64
 import hashlib
 import http.client
+import io
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -15,15 +19,21 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import wave
 from dataclasses import dataclass
 from pathlib import Path
 
 START_SECONDS = 90
+SPEECH_SECONDS = 30         # the model hears no more than this at once
 RETRY_SECONDS = 300         # after a failed start, do not make every question wait again
 
 
 class ModelUnavailable(Exception):
     pass
+
+
+class NotHeard(Exception):
+    """The recording holds no usable speech."""
 
 
 @dataclass(frozen=True)
@@ -47,7 +57,7 @@ class ModelServer:
     def __init__(self, manifest_path: Path):
         self._path = Path(manifest_path)
         self._process: subprocess.Popen | None = None
-        self._verified = False
+        self._verified = self._speech = False       # _speech: started with the part that understands sound
         self._retry_at = 0.0
         self._url = self._key = ""
         self._lock = threading.RLock()      # one question at a time
@@ -59,7 +69,7 @@ class ModelServer:
     def manifest(self) -> dict:
         try:
             m = json.loads(self._path.read_text(encoding="utf-8"))
-            return {k: m[k] for k in ("name", "version", "sha256", "file", "runtime")}
+            return {k: m[k] for k in ("name", "version", "sha256", "file", "runtime")} | {"speech": m.get("speech")}
         except (OSError, ValueError, KeyError, TypeError) as e:
             raise ModelUnavailable("model manifest is missing or damaged") from e
 
@@ -67,6 +77,15 @@ class ModelServer:
     def info(self) -> ModelInfo:
         m = self.manifest
         return ModelInfo(m["name"], m["version"], m["sha256"])
+
+    @property
+    def hears(self) -> bool:
+        """Whether this model came with the file for speech."""
+        try:
+            speech = self.manifest["speech"]
+            return bool(speech) and (self._path.parent / speech["file"]).is_file()
+        except ModelUnavailable:
+            return False
 
     def command(self, port: int) -> list[str]:
         m, root = self.manifest, self._path.parent
@@ -78,17 +97,16 @@ class ModelServer:
             "--reasoning", "off",
             "--reasoning-budget", "0",      # "off" alone lets Gemma think now and then, which uses up the reply and returns nothing
             "--sleep-idle-seconds", "300",
+            *(["--mmproj", str(root / m["speech"]["file"])] if self._speech else []),
         ]
 
-    def _verify(self) -> None:
-        m = self.manifest
+    def _verify(self, m: dict) -> None:
         file = self._path.parent / m["file"]
         if not file.is_file():
             raise ModelUnavailable("model file is missing")
         with file.open("rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != m["sha256"]:
                 raise ModelUnavailable("model file does not match its recorded hash")
-        self._verified = True
 
     def _alive(self) -> bool:
         process = self._process
@@ -101,7 +119,8 @@ class ModelServer:
             if time.monotonic() < self._retry_at:
                 raise ModelUnavailable("model failed to start recently")
             if not self._verified:
-                self._verify()
+                self._verify(self.manifest)
+                self._verified = True
             port = _free_port()
             self._url, self._key = f"http://127.0.0.1:{port}", secrets.token_urlsafe(32)
             try:
@@ -135,11 +154,11 @@ class ModelServer:
             p.kill()
             p.wait(timeout=10)
 
-    def complete(self, system: str, user: str, schema: dict | None, max_tokens: int, timeout: float = 60) -> str:
+    def complete(self, system: str, user: str | list, schema: dict | None, max_tokens: int, timeout: float = 60) -> str:
         # The first question after a start or a long pause also reads the instructions: 15 seconds on four slow cores.
         body: dict = {
             "temperature": 0, "max_tokens": max_tokens,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": [*([{"role": "system", "content": system}] if system else []), {"role": "user", "content": user}],
         }
         if schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "out", "strict": True, "schema": schema}}
@@ -152,6 +171,29 @@ class ModelServer:
                     if last_try or not self._just_died():
                         raise ModelUnavailable("model did not answer") from e
         raise AssertionError("unreachable")
+
+    def transcribe(self, sound: bytes, lang: str) -> str:
+        """The words in a short recording. The recording is not kept."""
+        check_sound(sound)
+        name = {"en": "English", "ta": "Tamil"}[lang]
+        ask = f"Transcribe the following speech segment in {name} into {name} text. Only output the transcription, with no newlines. When transcribing numbers, write the digits."
+        with self._lock:
+            if not self._speech:        # 1.2 GB more memory, so only from the first time somebody speaks
+                if not self.hears:
+                    raise ModelUnavailable("this model has no speech file")
+                self._verify(self.manifest["speech"])
+                self.stop()
+                self._speech = True
+                try:
+                    self.start()
+                except ModelUnavailable:
+                    self._speech, self._retry_at = False, 0.0       # typed questions must go on working
+                    raise
+            text = self.complete("", [{"type": "text", "text": ask}, {"type": "input_audio", "input_audio": {"data": base64.b64encode(sound).decode(), "format": "wav"}}], None, 160)
+        text = " ".join(text.split())[:500]
+        if not re.search(r"\w", text) or re.search(r"\d{20}|([^\d]{2,12}?)\1{7}", text):       # nothing, or the model repeating itself
+            raise NotHeard
+        return text
 
     def _just_died(self) -> bool:
         process = self._process
@@ -169,3 +211,15 @@ class ModelServer:
             {"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"})
         with _http.open(req, timeout=timeout) as r:
             return json.load(r)["choices"][0]["message"]["content"]
+
+
+def check_sound(sound: bytes) -> None:
+    """Only a short 16 kHz mono recording that is not silent: asked to write down silence, the model invents words."""
+    try:
+        with wave.open(io.BytesIO(sound)) as w:
+            right = (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 16000) and w.getnframes() <= (SPEECH_SECONDS + 1) * 16000
+            samples = array.array("h", w.readframes(w.getnframes())) if right else []
+    except (wave.Error, EOFError, ValueError) as e:
+        raise NotHeard from e
+    if len(samples) < 16000 * 0.3 or max(map(abs, samples)) < 500:
+        raise NotHeard

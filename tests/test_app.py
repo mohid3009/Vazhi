@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import db, docs, main
-from app.ai.server import ModelInfo, ModelUnavailable
+from app.ai.server import ModelInfo, ModelUnavailable, NotHeard
 from sample.generate import A_4471, A_7750, S1
 
 PASSWORD = "test-only-password"
@@ -20,11 +20,18 @@ PASSWORD = "test-only-password"
 class Model:
     """Stands in for the language model. Always picks `line`."""
     info = ModelInfo("fake", "1", "0" * 64)
-    line, up = "case_summary none none all 10", True
+    line, up, hears = "case_summary none none all 10", True, True
 
     def ready(self): return self.up
     def start(self): pass
     def stop(self): pass
+
+    def transcribe(self, sound, lang):
+        if not self.up:
+            raise ModelUnavailable("down")
+        if not sound:
+            raise NotHeard
+        return f"{lang} {len(sound)}"
 
     def complete(self, system, user, schema, *a, **k):
         if not self.up:
@@ -156,6 +163,20 @@ def test_chat_says_when_there_is_no_record(people):
     main.model.line = "number_profile P1 none all 10"
     a = people["me"].post(people["url"] + "/ask", json={"text": "who owns 5999999999"}).json()[1]
     assert "not in this case's records" in a["text"] and a["sources"] == []
+
+
+def test_speech_becomes_text_and_is_not_asked_or_kept(people):
+    before = people["me"].get(people["url"] + "/messages").json()
+    say = lambda who, data, lang="ta": who.post(people["url"] + "/speech", data={"lang": lang}, files={"file": ("speech.wav", data)})
+    assert say(people["me"], b"12345").json() == {"text": "ta 5"} and people["me"].get("/api/state").json()["speech"]
+    assert say(people["me"], b"").json()["error"] == "not_heard" and say(people["me"], b"1", "fr").status_code == 422
+    assert say(people["other"], b"12345").status_code == 403
+    main.model.up = False
+    try:
+        assert say(people["me"], b"1").status_code == 503
+    finally:
+        main.model.up = True
+    assert people["me"].get(people["url"] + "/messages").json() == before
 
 
 def test_buttons_work_without_the_model(people):

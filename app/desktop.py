@@ -51,7 +51,7 @@ def main() -> None:
         server.run(sockets=[listening])
         web.model.stop()
     except demo.RealData:
-        say("இந்தத் தரவுக் கோப்புறையில் உண்மையான கணக்குகள் உள்ளன. மாதிரிப் பயன்முறையில் திறக்க முடியாது.", "This data folder has real accounts, so it cannot be opened as a demo.")
+        say("இந்தக் கோப்புறையில் உண்மையான கணக்குகள் உள்ளன. டெமோவில் திறக்க முடியாது.", "This data folder has real accounts, so it cannot be opened as a demo.")
     finally:
         db.stop()
 

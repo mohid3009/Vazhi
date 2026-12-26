@@ -103,3 +103,17 @@ Half of the practice questions (35) were asked again with a summary of older que
 3. Choose **Use this**. Earlier models stay installed, so you can switch back.
 
 Score it before use: `python -m eval.run --model models/manifest.json --split final`.
+
+## Speech
+
+The microphone button in the chat turns speech into text on this computer, with the same model and one more file, `mmproj-F16.gguf` (986 MB).
+A recording is at most 30 seconds, is never saved, and only fills the question box. The officer reads the text and presses Ask.
+
+Measured on 27 December 2026 with 10 English questions read by two synthetic Indian English voices:
+
+- Of the 14 recordings without a long number or date, 12 came back word for word. One name and one verb were misheard ("Morgan" for Murugan).
+- "12 November" became "12th November", which means the same.
+- **All 4 recordings with a long number came back with wrong digits**, so the app selects the number and asks the officer to check it.
+- 1 to 3 seconds each. The first use after a start took 13 seconds, because the speech part is loaded only then. It adds about 1.2 GB of memory.
+
+Not measured: Tamil, mixed Tamil and English, real voices, noisy rooms, and a computer with 8 GB of memory.

@@ -3,140 +3,140 @@
   "tools": {
     "number_profile": {
       "en": {"found": "What the records show about this number:", "not_found": "The records loaded so far have nothing about this."},
-      "ta": {"found": "இந்த எண் பற்றி பதிவுகளில் உள்ளவை:", "not_found": "இதுவரை ஏற்றப்பட்ட பதிவுகளில் இது பற்றி எதுவும் இல்லை."}
+      "ta": {"found": "இந்த எண் பற்றி பதிவுகளில்:", "not_found": "இது பற்றி பதிவுகளில் எதுவும் இல்லை."}
     },
     "top_contacts": {
       "en": {"found": "Most frequent contacts:", "not_found": "No calls were found for this."},
-      "ta": {"found": "அதிகம் தொடர்பு கொண்ட எண்கள்:", "not_found": "இதற்கான அழைப்பு எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "அதிகம் பேசிய எண்கள்:", "not_found": "அழைப்பு எதுவும் இல்லை."}
     },
     "call_activity": {
       "en": {"found": "Call activity:", "not_found": "No calls were found for this."},
-      "ta": {"found": "அழைப்பு விவரங்கள்:", "not_found": "இதற்கான அழைப்பு எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "அழைப்பு விவரங்கள்:", "not_found": "அழைப்பு எதுவும் இல்லை."}
     },
     "calls_between": {
       "en": {"found": "Calls between these numbers:", "not_found": "No calls between these numbers were found."},
-      "ta": {"found": "இந்த எண்களுக்கு இடையேயான அழைப்பு:", "not_found": "இந்த எண்களுக்கு இடையே அழைப்பு எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "இந்த எண்களுக்கு இடையே அழைப்புகள்:", "not_found": "இந்த எண்களுக்கு இடையே அழைப்பு இல்லை."}
     },
     "call_patterns": {
       "en": {"found": "Indicator to verify:", "not_found": "No unusual call pattern was found."},
-      "ta": {"found": "சரிபார்க்க வேண்டிய குறிப்பு:", "not_found": "வழக்கத்திற்கு மாறான அழைப்பு முறை எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "சரிபார்க்கவும்:", "not_found": "வித்தியாசமான அழைப்பு எதுவும் இல்லை."}
     },
     "calls_near_payments": {
       "en": {"found": "Indicator to verify. Calls close in time to payments:", "not_found": "No calls close to a payment were found."},
-      "ta": {"found": "சரிபார்க்க வேண்டிய குறிப்பு. பணப் பரிமாற்றத்திற்கு அருகில் நடந்த அழைப்பு:", "not_found": "பணப் பரிமாற்றத்திற்கு அருகில் அழைப்பு எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "சரிபார்க்கவும். பணம் அனுப்பிய நேரத்தில் நடந்த அழைப்புகள்:", "not_found": "பணம் அனுப்பிய நேரத்தில் அழைப்பு எதுவும் இல்லை."}
     },
     "money_trail": {
       "en": {"found": "Where the money went, according to the statements loaded:", "not_found": "The bank statements in this case do not show where the money went. If none are loaded yet, add them on the Files page."},
-      "ta": {"found": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:", "not_found": "இந்த வழக்கில் உள்ள வங்கி அறிக்கைகள் பணம் எங்கே சென்றது என்பதைக் காட்டவில்லை. இன்னும் எதுவும் ஏற்றவில்லை என்றால், கோப்புகள் பக்கத்தில் சேர்க்கவும்."}
+      "ta": {"found": "ஸ்டேட்மென்ட்படி பணம் போன வழி:", "not_found": "பணம் எங்கே போனது என்று இந்த வழக்கின் ஸ்டேட்மென்ட்களில் இல்லை. ஸ்டேட்மென்ட் ஏற்றவில்லை என்றால், கோப்புகள் பக்கத்தில் சேர்க்கவும்."}
     },
     "find_transactions": {
       "en": {"found": "Matching transactions:", "not_found": "No matching transaction was found."},
-      "ta": {"found": "பொருந்தும் பரிவர்த்தனைகள்:", "not_found": "பொருந்தும் பரிவர்த்தனை எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "கிடைத்த பணப் பரிமாற்றங்கள்:", "not_found": "பணப் பரிமாற்றம் எதுவும் கிடைக்கவில்லை."}
     },
     "ip_sessions": {
       "en": {"found": "Internet sessions:", "not_found": "No internet session records were found for this."},
-      "ta": {"found": "இணைய இணைப்புப் பதிவுகள்:", "not_found": "இதற்கான இணைய இணைப்புப் பதிவு எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "இணையப் பயன்பாடு:", "not_found": "இணையப் பயன்பாடு எதுவும் இல்லை."}
     },
     "locations": {
       "en": {"found": "The records place this phone only near these towers. A tower covers an area, not an exact spot:", "not_found": "The records have no tower locations for this phone."},
-      "ta": {"found": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:", "not_found": "இந்த எண்ணுக்கான கோபுர இடம் எதுவும் பதிவுகளில் இல்லை."}
+      "ta": {"found": "இந்த எண் இந்த டவர்களின் அருகில் இருந்தது. டவர் ஒரு பகுதியைத்தான் காட்டும், சரியான இடத்தை அல்ல:", "not_found": "இந்த எண்ணுக்கு டவர் விவரம் இல்லை."}
     },
     "connections": {
       "en": {"found": "Connections found in the records:", "not_found": "No connection was found in the records."},
-      "ta": {"found": "பதிவுகளில் கிடைத்த தொடர்புகள்:", "not_found": "பதிவுகளில் தொடர்பு எதுவும் கிடைக்கவில்லை."}
+      "ta": {"found": "கிடைத்த தொடர்புகள்:", "not_found": "தொடர்பு எதுவும் கிடைக்கவில்லை."}
     },
     "next_steps": {
       "en": {"found": "Suggested next steps:", "not_found": "The records in this case do not suggest a next step yet. Adding more files, such as bank statements, may help."},
-      "ta": {"found": "பரிந்துரைக்கப்படும் அடுத்த நடவடிக்கைகள்:", "not_found": "இந்த வழக்கில் உள்ள பதிவுகள் இன்னும் அடுத்த நடவடிக்கை எதையும் காட்டவில்லை. வங்கி அறிக்கை போன்ற கூடுதல் கோப்புகளைச் சேர்த்தால் உதவலாம்."}
+      "ta": {"found": "அடுத்து செய்யலாம்:", "not_found": "அடுத்து என்ன செய்வது என்று பதிவுகளில் இன்னும் தெரியவில்லை. ஸ்டேட்மென்ட் போன்ற கோப்புகளைச் சேர்த்தால் உதவும்."}
     },
     "case_summary": {
       "en": {"found": "Evidence gathered so far:", "not_found": "No records have been loaded for this case yet."},
-      "ta": {"found": "இதுவரை சேகரிக்கப்பட்ட ஆதாரங்கள்:", "not_found": "இந்த வழக்கிற்கு இன்னும் பதிவுகள் எதுவும் ஏற்றப்படவில்லை."}
+      "ta": {"found": "இதுவரை கிடைத்த ஆதாரங்கள்:", "not_found": "இந்த வழக்கில் இன்னும் பதிவுகள் ஏற்றவில்லை."}
     },
     "legal": {
       "en": {"found": "Provisions that may apply:", "not_found": "The records in this case do not point to a provision yet. Please ask the Legal Cell."},
-      "ta": {"found": "பொருந்தக்கூடிய சட்டப் பிரிவுகள்:", "not_found": "இந்த வழக்கின் பதிவுகள் இன்னும் எந்தச் சட்டப் பிரிவையும் காட்டவில்லை. சட்டப் பிரிவு அலுவலகத்தைக் கேட்கவும்."}
+      "ta": {"found": "பொருந்தக்கூடிய சட்டப் பிரிவுகள்:", "not_found": "எந்தச் சட்டப் பிரிவு பொருந்தும் என்று பதிவுகளில் இன்னும் தெரியவில்லை. சட்டப் பிரிவு அலுவலகத்தைக் கேட்கவும்."}
     },
     "draft_document": {
       "en": {"found": "Facts for the document:", "not_found": "There are no facts in the records to put in this document yet."},
-      "ta": {"found": "ஆவணத்திற்கான விவரங்கள்:", "not_found": "இந்த ஆவணத்தில் சேர்க்கப் பதிவுகளில் இன்னும் விவரங்கள் இல்லை."}
+      "ta": {"found": "ஆவணத்திற்கான விவரங்கள்:", "not_found": "இந்த ஆவணத்திற்கான விவரங்கள் பதிவுகளில் இன்னும் இல்லை."}
     },
     "clarify": {
       "en": {"found": "Please give a little more detail.", "not_found": "Please ask about the records in this case. For example:\n• Where did the money go?\n• Are there any unusual calls?\n• What should I do next?\nTo ask about a phone or account, type its number in the question."},
-      "ta": {"found": "இன்னும் கொஞ்சம் விவரம் தரவும்.", "not_found": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேட்கவும். உதாரணமாக:\n• பணம் எங்கே சென்றது?\n• வழக்கத்திற்கு மாறான அழைப்புகள் உள்ளனவா?\n• அடுத்து என்ன செய்ய வேண்டும்?\nஒரு தொலைபேசி அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணைக் கேள்வியில் தட்டச்சு செய்யவும்."}
+      "ta": {"found": "இன்னும் கொஞ்சம் விவரம் தரவும்.", "not_found": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேளுங்கள். உதாரணமாக:\n• பணம் எங்கே போனது?\n• வித்தியாசமான அழைப்புகள் உள்ளதா?\n• அடுத்து என்ன செய்யலாம்?\nஒரு போன் அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணை எழுதவும்."}
     },
     "unsupported": {
       "en": {"found": "This cannot be answered from the case records.", "not_found": "The case records do not show this. They hold calls, towers, internet sessions, subscriber details and bank transactions. They do not hold what was said, messages, photos or opinions."},
-      "ta": {"found": "வழக்குப் பதிவுகளில் இருந்து இதற்குப் பதில் சொல்ல முடியாது.", "not_found": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை."}
+      "ta": {"found": "வழக்குப் பதிவுகளை வைத்து இதற்குப் பதில் சொல்ல முடியாது.", "not_found": "வழக்குப் பதிவுகளில் இது இல்லை. அழைப்புகள், டவர், இணையப் பயன்பாடு, சிம் உரிமையாளர், வங்கிப் பரிமாற்றம் மட்டுமே உள்ளன. பேசிய விஷயம், மெசேஜ், படங்கள் இல்லை."}
     }
   },
   "labels": {
     "tower_calls": {"en": "{value} calls through {about}", "ta": "{about} வழியாக {value} அழைப்பு", "describe": "how many calls went through one tower"},
-    "more_towers": {"en": "{value} more towers are not listed here", "ta": "இங்கே காட்டப்படாத கோபுரங்கள்: {value}", "describe": "how many towers are not listed"},
-    "holder": {"en": "{about} is registered to {value}", "ta": "{about} பதிவு செய்யப்பட்ட பெயர்: {value}", "describe": "who a phone number is registered to"},
+    "more_towers": {"en": "{value} more towers are not listed here", "ta": "காட்டாத டவர்கள்: {value}", "describe": "how many towers are not listed"},
+    "holder": {"en": "{about} is registered to {value}", "ta": "{about} பதிவில் உள்ள பெயர்: {value}", "describe": "who a phone number is registered to"},
     "call_total": {"en": "{value} calls in total for {about}", "ta": "{about} எண்ணின் மொத்த அழைப்பு: {value}", "describe": "total number of calls for a phone number"},
-    "handset": {"en": "{about} was used in handset {value}", "ta": "{about} பயன்படுத்தப்பட்ட கைபேசி: {value}", "describe": "the handset a phone number was used in"},
+    "handset": {"en": "{about} was used in handset {value}", "ta": "{about} இருந்த கைபேசி: {value}", "describe": "the handset a phone number was used in"},
     "calls_with": {"en": "{value} calls with {about}", "ta": "{about} எண்ணுடன் {value} அழைப்பு", "describe": "how many calls with one contact"},
-    "busiest_day": {"en": "busiest day {about}, with {value} calls", "ta": "அதிக அழைப்பு நடந்த நாள் {about}, {value} அழைப்பு", "describe": "the busiest day and its number of calls"},
+    "busiest_day": {"en": "busiest day {about}, with {value} calls", "ta": "அதிக அழைப்பு: {about}, {value} அழைப்பு", "describe": "the busiest day and its number of calls"},
     "first_call": {"en": "first call on {about} at {value}", "ta": "{about} அன்று முதல் அழைப்பு: {value}", "describe": "time of the first call on a day"},
     "last_call": {"en": "last call on {about} at {value}", "ta": "{about} அன்று கடைசி அழைப்பு: {value}", "describe": "time of the last call on a day"},
-    "night_calls": {"en": "{value} night calls for {about}", "ta": "{about} எண்ணின் இரவு நேர அழைப்பு: {value}", "describe": "how many calls at night"},
-    "call_spike": {"en": "a rise to {value} calls on {about}", "ta": "{about} அன்று அழைப்பு எண்ணிக்கை {value} ஆக உயர்ந்தது", "describe": "a sudden rise in calls on one day"},
+    "night_calls": {"en": "{value} night calls for {about}", "ta": "{about} எண்ணின் இரவு அழைப்பு: {value}", "describe": "how many calls at night"},
+    "call_spike": {"en": "a rise to {value} calls on {about}", "ta": "{about} அன்று அழைப்புகள் {value} ஆகக் கூடியது", "describe": "a sudden rise in calls on one day"},
     "call_near_payment": {"en": "a call with {about} at {value}", "ta": "{about} எண்ணுடன் {value} மணிக்கு அழைப்பு", "describe": "a call close in time to a payment"},
-    "payment": {"en": "a payment of {value} to account {about}", "ta": "{about} கணக்கிற்கு {value} பணம் சென்றது", "describe": "a payment and the account that received it"},
-    "last_balance": {"en": "last known balance of {value} in account {about}", "ta": "{about} கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: {value}", "describe": "the last known balance of an account"},
-    "ip_session": {"en": "{value} internet sessions using {about}", "ta": "{about} பயன்படுத்திய இணைய இணைப்புகள்: {value}", "describe": "how many internet sessions used an IP address"},
-    "shared_handset": {"en": "{about} and {value} were used in the same handset", "ta": "{about}, {value} இரண்டும் ஒரே கைபேசியில் பயன்படுத்தப்பட்டன", "describe": "two phone numbers used in the same handset"},
-    "step_call_records": {"en": "request the call records of {about}, because the records show {value} calls with it", "ta": "{about} எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: பதிவுகளில் இதனுடன் {value} அழைப்பு உள்ளது", "describe": "request call records of a frequent contact, with the reason"},
-    "step_statement": {"en": "request the statement of account {about}, because it received {value} and no statement is loaded", "ta": "{about} கணக்கின் வங்கி அறிக்கையைக் கேட்கவும். காரணம்: இது {value} பெற்றுள்ளது, வங்கி அறிக்கை ஏற்றப்படவில்லை", "describe": "request a bank statement for an account that received money, with the reason"},
+    "payment": {"en": "a payment of {value} to account {about}", "ta": "{about} கணக்கிற்கு {value} போனது", "describe": "a payment and the account that received it"},
+    "last_balance": {"en": "last known balance of {value} in account {about}", "ta": "{about} கணக்கின் கடைசி இருப்பு: {value}", "describe": "the last known balance of an account"},
+    "ip_session": {"en": "{value} internet sessions using {about}", "ta": "{about} இணையப் பயன்பாடு: {value}", "describe": "how many internet sessions used an IP address"},
+    "shared_handset": {"en": "{about} and {value} were used in the same handset", "ta": "{about}, {value} இரண்டும் ஒரே கைபேசியில் இருந்தன", "describe": "two phone numbers used in the same handset"},
+    "step_call_records": {"en": "request the call records of {about}, because the records show {value} calls with it", "ta": "{about} எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: இதனுடன் {value} அழைப்பு உள்ளது", "describe": "request call records of a frequent contact, with the reason"},
+    "step_statement": {"en": "request the statement of account {about}, because it received {value} and no statement is loaded", "ta": "{about} கணக்கின் ஸ்டேட்மென்ட் கேட்கவும். காரணம்: {value} வந்துள்ளது, ஸ்டேட்மென்ட் இல்லை", "describe": "request a bank statement for an account that received money, with the reason"},
     "provision": {"en": "{about}: {value}", "ta": "{about}: {value}", "describe": "a law provision"},
     "address": {"en": "address on record for {about}: {value}", "ta": "{about} பதிவில் உள்ள முகவரி: {value}", "describe": "the address on record for a phone number"},
-    "registered_account": {"en": "{about} is the registered phone of account {value}", "ta": "{about} எண் {value} கணக்கில் பதிவு செய்யப்பட்டுள்ளது", "describe": "the bank account a phone number is registered with"},
-    "forwarded": {"en": "calls to {about} were forwarded to {value}", "ta": "{about} எண்ணுக்கு வந்த அழைப்பு {value} எண்ணுக்கு திருப்பி அனுப்பப்பட்டது", "describe": "call forwarding from one number to another"},
-    "one_time": {"en": "{value} of {about} contacts appear only once", "ta": "{about} தொடர்புகளில் {value} எண்கள் ஒரு முறை மட்டுமே உள்ளன", "describe": "how many contacts appear only once"},
+    "registered_account": {"en": "{about} is the registered phone of account {value}", "ta": "{about} எண் {value} கணக்கில் பதிவாகியுள்ளது", "describe": "the bank account a phone number is registered with"},
+    "forwarded": {"en": "calls to {about} were forwarded to {value}", "ta": "{about} எண்ணுக்கு வந்த அழைப்பு {value} எண்ணுக்குத் திருப்பப்பட்டது", "describe": "call forwarding from one number to another"},
+    "one_time": {"en": "{value} of {about} contacts appear only once", "ta": "{about} தொடர்புகளில் {value} எண்களுடன் ஒரு முறை மட்டுமே பேசியது", "describe": "how many contacts appear only once"},
     "tx_in": {"en": "{value} received in account {about}", "ta": "{value} வந்தது: கணக்கு {about}", "describe": "money received in an account"},
-    "tx_out": {"en": "{value} paid from account {about}", "ta": "{value} சென்றது: கணக்கு {about}", "describe": "money paid from an account"},
-    "more_rows": {"en": "{value} more transactions are not listed here", "ta": "மேலும் {value} பரிவர்த்தனைகள் இங்கே காட்டப்படவில்லை", "describe": "how many more transactions exist"},
+    "tx_out": {"en": "{value} paid from account {about}", "ta": "{value} போனது: கணக்கு {about}", "describe": "money paid from an account"},
+    "more_rows": {"en": "{value} more transactions are not listed here", "ta": "காட்டாத பரிமாற்றங்கள்: {value}", "describe": "how many more transactions exist"},
     "payment_possible": {"en": "possible match, verify: {value} to account {about}", "ta": "இருக்கலாம், சரிபார்க்கவும்: {about} கணக்கிற்கு {value}", "describe": "a payment that may have gone to an account, to be verified"},
-    "payment_missing": {"en": "{value} sent to account {about}, but not found in the receiving statement", "ta": "{about} கணக்கிற்கு {value} அனுப்பப்பட்டது, ஆனால் பெற்ற கணக்கு வங்கி அறிக்கையில் இல்லை", "describe": "a payment missing from the receiving statement"},
-    "payment_unknown": {"en": "{value} paid from account {about} to an unknown recipient", "ta": "{value} சென்றது: கணக்கு {about}, பெற்றவர் தெரியவில்லை", "describe": "a payment whose recipient is unknown"},
-    "payment_ends": {"en": "{value} left as {about}", "ta": "{value} {about} மூலம் எடுக்கப்பட்டது", "describe": "money that left as cash, cheque or a shop payment"},
-    "rapid": {"en": "indicator to verify: money left account {value} soon after it arrived", "ta": "சரிபார்க்க வேண்டிய குறிப்பு: {value} கணக்கிற்கு வந்த பணம் விரைவில் வெளியேறியது", "describe": "money that left an account soon after it arrived, to be verified"},
+    "payment_missing": {"en": "{value} sent to account {about}, but not found in the receiving statement", "ta": "{about} கணக்கிற்கு {value} அனுப்பியது, ஆனால் பெற்றவர் ஸ்டேட்மென்டில் இல்லை", "describe": "a payment missing from the receiving statement"},
+    "payment_unknown": {"en": "{value} paid from account {about} to an unknown recipient", "ta": "{value} போனது: கணக்கு {about}, யாருக்கு என்று தெரியவில்லை", "describe": "a payment whose recipient is unknown"},
+    "payment_ends": {"en": "{value} left as {about}", "ta": "{value} {about} மூலம் எடுத்தது", "describe": "money that left as cash, cheque or a shop payment"},
+    "rapid": {"en": "indicator to verify: money left account {value} soon after it arrived", "ta": "சரிபார்க்கவும்: {value} கணக்கிற்கு வந்த பணம் உடனே வெளியே போனது", "describe": "money that left an account soon after it arrived, to be verified"},
     "call_before": {"en": "call {about}, before the payment of {value}", "ta": "{about} அழைப்பு, {value} பணப் பரிமாற்றத்திற்கு முன்", "describe": "a call shortly before a payment"},
     "call_after": {"en": "call {about}, after the payment of {value}", "ta": "{about} அழைப்பு, {value} பணப் பரிமாற்றத்திற்குப் பின்", "describe": "a call shortly after a payment"},
     "ip_used_by": {"en": "{about} was used by {value}", "ta": "{about} பயன்படுத்திய எண்: {value}", "describe": "which phone number used an IP address"},
     "also_in_case": {"en": "{about} also appears in your case {value}", "ta": "{about} உங்கள் {value} வழக்கிலும் உள்ளது", "describe": "an item that also appears in another case"},
     "maybe_in_case": {"en": "possible match, verify: {about} also appears in your case {value}", "ta": "இருக்கலாம், சரிபார்க்கவும்: {about} உங்கள் {value} வழக்கிலும் உள்ளது", "describe": "a name or address that may be the same in another case, to be verified"},
     "linked_calls": {"en": "{value} calls between {about}", "ta": "{about} இடையே {value} அழைப்பு", "describe": "how many calls between two numbers"},
-    "trail_start": {"en": "this follows {value} in account {about}", "ta": "பின்தொடரப்படுவது: {value}, கணக்கு {about}", "describe": "the payment a trail follows"},
-    "trail_others": {"en": "{value} other payments also fit the question and are not followed here", "ta": "கேள்விக்குப் பொருந்தும் வேறு {value} பரிமாற்றங்கள் இங்கே பின்தொடரப்படவில்லை", "describe": "how many other payments fit"},
-    "more_steps": {"en": "{value} more payments in this trail are not listed here", "ta": "இந்தத் தடத்தில் மேலும் {value} பரிமாற்றங்கள் இங்கே காட்டப்படவில்லை", "describe": "how many more payments the trail has"},
-    "payment_after_possible": {"en": "verify, reached only through a possible match: {value} left account {about}", "ta": "சரிபார்க்கவும், உறுதியாகாத பொருத்தம் வழியாக மட்டுமே வந்தது: {value} சென்றது, கணக்கு {about}", "describe": "a payment that may not be part of the trail, to be verified"},
-    "last_balance_possible": {"en": "possible match, verify: account {about}, last known balance {value}", "ta": "இருக்கலாம், சரிபார்க்கவும்: கணக்கு {about}, கடைசியாகத் தெரிந்த இருப்பு {value}", "describe": "the last known balance of an account that may be involved, to be verified"},
-    "no_time": {"en": "{value} payments have no time in the records, so they could not be checked against the hours", "ta": "{value} பரிமாற்றங்களுக்குப் பதிவில் நேரம் இல்லை, அதனால் நேரத்தை வைத்துச் சரிபார்க்க முடியவில்லை", "describe": "how many payments have no time"},
-    "step_trace": {"en": "ask the bank who received {value} from account {about}, because the statement does not say", "ta": "{about} கணக்கில் இருந்து சென்ற {value} யாருக்குச் சென்றது என்று வங்கியைக் கேட்கவும். காரணம்: வங்கி அறிக்கையில் அது இல்லை", "describe": "ask a bank who received a payment, with the reason"},
-    "step_verify": {"en": "verify whether {value} went to account {about}, because only the amount and time match", "ta": "{value} {about} கணக்கிற்குச் சென்றதா என்று சரிபார்க்கவும். காரணம்: தொகையும் நேரமும் மட்டுமே பொருந்துகின்றன", "describe": "verify a possible payment match, with the reason"},
-    "step_missing": {"en": "ask the bank about {value} sent to account {about}, because the receiving statement does not show it", "ta": "{about} கணக்கிற்கு அனுப்பிய {value} பற்றி வங்கியைக் கேட்கவும். காரணம்: பெற்ற வங்கி அறிக்கையில் அது இல்லை", "describe": "ask a bank about a payment missing from the receiving statement, with the reason"},
+    "trail_start": {"en": "this follows {value} in account {about}", "ta": "தொடக்கம்: {value}, கணக்கு {about}", "describe": "the payment a trail follows"},
+    "trail_others": {"en": "{value} other payments also fit the question and are not followed here", "ta": "பொருந்தும் வேறு {value} பரிமாற்றங்களை இங்கே பின்தொடரவில்லை", "describe": "how many other payments fit"},
+    "more_steps": {"en": "{value} more payments in this trail are not listed here", "ta": "இந்த வழியில் காட்டாத பரிமாற்றங்கள்: {value}", "describe": "how many more payments the trail has"},
+    "payment_after_possible": {"en": "verify, reached only through a possible match: {value} left account {about}", "ta": "சரிபார்க்கவும், உறுதியாகாத பொருத்தம் வழியாக மட்டுமே வந்தது: {value} போனது, கணக்கு {about}", "describe": "a payment that may not be part of the trail, to be verified"},
+    "last_balance_possible": {"en": "possible match, verify: account {about}, last known balance {value}", "ta": "இருக்கலாம், சரிபார்க்கவும்: கணக்கு {about}, கடைசி இருப்பு {value}", "describe": "the last known balance of an account that may be involved, to be verified"},
+    "no_time": {"en": "{value} payments have no time in the records, so they could not be checked against the hours", "ta": "{value} பரிமாற்றங்களுக்கு நேரம் இல்லை, அதனால் நேரத்தை வைத்துச் சரிபார்க்க முடியவில்லை", "describe": "how many payments have no time"},
+    "step_trace": {"en": "ask the bank who received {value} from account {about}, because the statement does not say", "ta": "{about} கணக்கில் இருந்து {value} யாருக்குப் போனது என்று வங்கியைக் கேட்கவும். காரணம்: ஸ்டேட்மென்டில் இல்லை", "describe": "ask a bank who received a payment, with the reason"},
+    "step_verify": {"en": "verify whether {value} went to account {about}, because only the amount and time match", "ta": "{value} {about} கணக்கிற்குப் போனதா என்று சரிபார்க்கவும். காரணம்: தொகையும் நேரமும் மட்டுமே பொருந்துகிறது", "describe": "verify a possible payment match, with the reason"},
+    "step_missing": {"en": "ask the bank about {value} sent to account {about}, because the receiving statement does not show it", "ta": "{about} கணக்கிற்கு அனுப்பிய {value} பற்றி வங்கியைக் கேட்கவும். காரணம்: பெற்றவர் ஸ்டேட்மென்டில் இல்லை", "describe": "ask a bank about a payment missing from the receiving statement, with the reason"},
     "step_address": {"en": "verify the address of {about}, given in the subscriber form as {value}", "ta": "{about} முகவரியைச் சரிபார்க்கவும். படிவத்தில் உள்ளது: {value}", "describe": "verify a subscriber address, with the address on the form"}
   },
   "linking": {"en": ["Please verify each point against its source."], "ta": ["ஒவ்வொரு விவரத்தையும் அதன் ஆதாரத்துடன் சரிபார்க்கவும்."]},
   "linking_words": {"en": "a an the this these there it they is are was were has have had in on at of to with and also records record show shows evidence case summary so far loaded according based as follows following including suggested steps step facts report letter statement statements request below here further addition additionally along please", "ta": "பதிவுகளில் பதிவுகளின்படி பதிவுகள் பதிவில் உள்ளவை உள்ளது உள்ளன இந்த இந்தப் மேலும் மற்றும் அத்துடன் கூடுதலாக வழக்கில் வழக்கின் வழக்கு ஆதாரங்கள் ஆதாரங்களின் சுருக்கம் இதுவரை கிடைத்த கிடைத்தவை விவரங்கள் விவரம் பின்வருமாறு இவை இது இதில் ஆகியவை ஆகும் காட்டுகின்றன காட்டுகிறது தெரிகிறது தெரிகின்றன அடுத்த நடவடிக்கைகள் நடவடிக்கை பரிந்துரைக்கப்படும் அறிக்கை கடிதம் ஏற்றப்பட்ட என்று என"},
   "topics": {
     "number_profile": {"en": "details of the number", "ta": "எண்ணின் விவரம்"},
-    "top_contacts": {"en": "frequent contacts", "ta": "அடிக்கடி தொடர்புகள்"},
+    "top_contacts": {"en": "frequent contacts", "ta": "அதிகம் பேசிய எண்கள்"},
     "call_activity": {"en": "call activity", "ta": "அழைப்பு நேரங்கள்"},
-    "calls_between": {"en": "calls between two numbers", "ta": "இரு எண்களுக்கு இடையேயான அழைப்புகள்"},
-    "call_patterns": {"en": "unusual calls", "ta": "வழக்கத்திற்கு மாறான அழைப்புகள்"},
-    "calls_near_payments": {"en": "calls near payments", "ta": "பணப் பரிமாற்ற நேர அழைப்புகள்"},
-    "money_trail": {"en": "money trail", "ta": "பணத் தடம்"},
-    "find_transactions": {"en": "bank transactions", "ta": "வங்கிப் பரிவர்த்தனைகள்"},
-    "ip_sessions": {"en": "internet sessions", "ta": "இணைய இணைப்புகள்"},
+    "calls_between": {"en": "calls between two numbers", "ta": "இரு எண்களுக்கு இடையே அழைப்புகள்"},
+    "call_patterns": {"en": "unusual calls", "ta": "வித்தியாசமான அழைப்புகள்"},
+    "calls_near_payments": {"en": "calls near payments", "ta": "பணம் அனுப்பிய நேர அழைப்புகள்"},
+    "money_trail": {"en": "money trail", "ta": "பணம் போன வழி"},
+    "find_transactions": {"en": "bank transactions", "ta": "வங்கிப் பரிமாற்றங்கள்"},
+    "ip_sessions": {"en": "internet sessions", "ta": "இணையப் பயன்பாடு"},
     "locations": {"en": "places", "ta": "இருந்த இடங்கள்"},
     "connections": {"en": "connections", "ta": "தொடர்புகள்"},
-    "next_steps": {"en": "next steps", "ta": "அடுத்த நடவடிக்கைகள்"},
+    "next_steps": {"en": "next steps", "ta": "அடுத்து என்ன"},
     "case_summary": {"en": "case summary", "ta": "வழக்குச் சுருக்கம்"},
     "legal": {"en": "law sections", "ta": "சட்டப் பிரிவுகள்"},
-    "draft_document": {"en": "letters and reports", "ta": "கடிதங்களும் அறிக்கைகளும்"}
+    "draft_document": {"en": "letters and reports", "ta": "கடிதம், அறிக்கை"}
   },
   "messages": {
     "en": {
@@ -171,35 +171,35 @@
       "which_phone": "More than one phone number is recorded under this name, and they may be different people. Please type the number you mean."
     },
     "ta": {
-      "nothing_asked": "இந்த வழக்கில் நீங்கள் இதுவரை எதுவும் கேட்கவில்லை.",
-      "provision": "{title}. {when}, இது பொருந்தலாம். பதிவுகளில் உள்ளது: {fact}.",
-      "asked_so_far": "இந்த வழக்கில் நீங்கள் கேட்ட கேள்விகள்: {n}. அவை எதைப் பற்றியவை, அண்மையது முதலில்:",
+      "nothing_asked": "இந்த வழக்கில் நீங்கள் இன்னும் எதுவும் கேட்கவில்லை.",
+      "provision": "{title}. {when}, பொருந்தலாம். பதிவுகளில்: {fact}.",
+      "asked_so_far": "நீங்கள் கேட்ட கேள்விகள்: {n}. எதைப் பற்றி, புதியது முதலில்:",
       "whole_case_topic": "முழு வழக்கு",
-      "more_topics": "இங்கே காட்டப்படாதவை: {n}",
-      "searched": "{item} பற்றி நீங்கள் கேட்டது இந்த வழக்கின் பதிவுகளில் இல்லை.",
+      "more_topics": "காட்டாதவை: {n}",
+      "searched": "{item} இந்த வழக்கின் பதிவுகளில் இல்லை.",
       "period": "காலம்: {start} முதல் {end} வரை",
       "about": "விவரம்: {item}",
       "hours": "நேரம்: {start}:00 முதல் {end}:00 வரை",
-      "which_dates": "தொடக்கத் தேதி, முடிவுத் தேதி இரண்டையும் நாள்/மாதம்/ஆண்டு என்று தட்டச்சு செய்யவும்.",
-      "which_number": "எண் அல்லது தொகையின் ஒரு பகுதியைப் படிக்க முடியவில்லை. இடைவெளி இல்லாமல் முழுமையாகத் தட்டச்சு செய்யவும்.",
-      "which_kind": "அது கணக்கு எண்ணா அல்லது கைபேசி எண்ணா? எண்ணுக்கு முன் அந்தச் சொல்லைத் தட்டச்சு செய்யவும்.",
-      "which_time": "நேரத்தை 02:00 - 04:00 என்பது போலத் தட்டச்சு செய்யவும்.",
-      "which_name": "யாரைப் பற்றிக் கேட்கிறீர்கள்? பதிவுகளில் உள்ளபடி முழுப் பெயரைத் தட்டச்சு செய்யவும்.",
-      "not_used": "இந்தக் கேள்வியில் ஒரே நேரத்தில் பயன்படுத்தக்கூடியதை விட அதிக எண்கள், பெயர்கள் அல்லது தொகைகள் உள்ளன. ஒவ்வொன்றாகக் கேட்கவும்.",
-      "cannot_limit": "இந்தப் பதிலை நீங்கள் தட்டச்சு செய்த தேதி அல்லது நேரத்துக்கு மட்டும் தர முடியாது. அவை இல்லாமல் மீண்டும் கேட்கவும், அல்லது அந்தத் தேதிகளின் அழைப்பு அல்லது பரிமாற்றங்களைப் பற்றிக் கேட்கவும்.",
-      "which_amount": "தொகையை எண்களில் தட்டச்சு செய்யவும்: சரியான தொகை, ஒரு தொகைக்கு மேல் அல்லது கீழ், அல்லது இரண்டு தொகைகளுக்கு இடையில்.",
-      "whole_case": "இது முழு வழக்கையும் பற்றியது. ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேரடியாகக் கேட்கவும், அல்லது எண் இல்லாமல் கேட்கவும்.",
-      "which": "எந்த எண், கணக்கு அல்லது பொருள் பற்றிக் கேட்கிறீர்கள்? அதைத் தட்டச்சு செய்யவும்.",
-      "which_other": "எந்த இரண்டு எண்களை ஒப்பிட வேண்டும்? இரண்டையும் தட்டச்சு செய்யவும்.",
-      "which_date": "எந்தத் தேதி? நாள்/மாதம்/ஆண்டு என்று தட்டச்சு செய்யவும்.",
-      "wrong_kind": "நீங்கள் கொடுத்த விவரத்திற்கு இந்தக் கேள்வி பொருந்தவில்லை. சரிபார்த்து மீண்டும் கேட்கவும்.",
-      "too_long": "கேள்வி மிக நீளமாக உள்ளது. ஒரு நேரத்தில் ஒரு சிறிய கேள்வியைக் கேட்கவும்.",
-      "model_down": "இப்போது தட்டச்சு செய்த கேள்விகளுக்குப் பதில் தர முடியவில்லை. கீழே உள்ள பொத்தான்களைப் பயன்படுத்தலாம்.",
-      "round_only": "முழுத் தொகைகள் மட்டும்: {amount} அல்லது அதற்கு மேல், ஆயிரங்களில். சரிபார்க்க வேண்டிய குறிப்பு.",
-      "doc_form": "கீழே உள்ள விவரங்களைச் சரிபார்த்து, விடுபட்டவற்றை நிரப்பி, உருவாக்கு என்பதைத் தேர்ந்தெடுக்கவும். எதுவும் அனுப்பப்படாது.",
-      "doc_ready": "இந்த ஆவணத்துக்குத் தேவையான எல்லா விவரங்களும் பதிவுகளில் உள்ளன.",
-      "doc_made": "ஆவணம் தயார்: பதிப்பு {version}. அது ஆவணங்கள் பகுதியில் சேமிக்கப்பட்டுள்ளது. எதுவும் அனுப்பப்படவில்லை.",
-      "which_phone": "இந்தப் பெயரில் ஒன்றுக்கு மேற்பட்ட எண்கள் உள்ளன. அவை வெவ்வேறு நபர்களாக இருக்கலாம். எந்த எண் என்று தட்டச்சு செய்யவும்."
+      "which_dates": "தொடக்கத் தேதி, முடிவுத் தேதி இரண்டையும் நாள்/மாதம்/ஆண்டு என்று எழுதவும்.",
+      "which_number": "எண்ணை அல்லது தொகையைச் சரியாகப் படிக்க முடியவில்லை. இடைவெளி இல்லாமல் முழுதாக எழுதவும்.",
+      "which_kind": "இது கணக்கு எண்ணா, கைபேசி எண்ணா? எண்ணுக்கு முன் அந்தச் சொல்லையும் எழுதவும்.",
+      "which_time": "நேரத்தை 02:00 - 04:00 போல எழுதவும்.",
+      "which_name": "யாரைப் பற்றி? பதிவுகளில் உள்ள முழுப் பெயரை எழுதவும்.",
+      "not_used": "ஒரே கேள்வியில் நிறைய எண்கள், பெயர்கள் அல்லது தொகைகள் உள்ளன. ஒவ்வொன்றாகக் கேளுங்கள்.",
+      "cannot_limit": "இந்தப் பதிலை அந்தத் தேதி அல்லது நேரத்துக்கு மட்டும் தர முடியாது. தேதி இல்லாமல் கேளுங்கள், அல்லது அந்த நாட்களின் அழைப்பு, பணப் பரிமாற்றம் பற்றிக் கேளுங்கள்.",
+      "which_amount": "தொகையை எண்ணில் எழுதவும்: சரியான தொகை, அதற்கு மேல் அல்லது கீழ், அல்லது இரண்டு தொகைக்கு இடையில்.",
+      "whole_case": "இது முழு வழக்கைப் பற்றியது, ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேராகக் கேளுங்கள், அல்லது எண் இல்லாமல் கேளுங்கள்.",
+      "which": "எந்த எண் அல்லது கணக்கு? அதை எழுதவும்.",
+      "which_other": "எந்த இரண்டு எண்களை ஒப்பிட வேண்டும்? இரண்டையும் எழுதவும்.",
+      "which_date": "எந்தத் தேதி? நாள்/மாதம்/ஆண்டு என்று எழுதவும்.",
+      "wrong_kind": "இந்த விவரத்திற்கு இந்தக் கேள்வி பொருந்தவில்லை. சரிபார்த்து மீண்டும் கேளுங்கள்.",
+      "too_long": "கேள்வி மிக நீளம். ஒரு நேரத்தில் ஒரு சின்னக் கேள்வி கேளுங்கள்.",
+      "model_down": "எழுதிய கேள்விகளுக்கு இப்போது பதில் தர முடியவில்லை. கீழே உள்ள பொத்தான்களைப் பயன்படுத்துங்கள்.",
+      "round_only": "முழுத் தொகைகள் மட்டும்: {amount} அல்லது மேல், ஆயிரங்களில். சரிபார்க்கவும்.",
+      "doc_form": "கீழே உள்ள விவரங்களைச் சரிபார்த்து, மீதியை நிரப்பி, உருவாக்கு என்பதை அழுத்தவும். எதுவும் அனுப்பப்படாது.",
+      "doc_ready": "தேவையான எல்லா விவரங்களும் பதிவுகளில் உள்ளன.",
+      "doc_made": "ஆவணம் தயார்: பதிப்பு {version}. ஆவணங்கள் பக்கத்தில் உள்ளது. எதுவும் அனுப்பவில்லை.",
+      "which_phone": "இந்தப் பெயரில் பல எண்கள் உள்ளன. வெவ்வேறு ஆட்களாக இருக்கலாம். எந்த எண் என்று எழுதவும்."
     }
   }
 }
