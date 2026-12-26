@@ -8,7 +8,7 @@ Two screens go beyond question and answer:
 
 - **Money trail** follows a payment from account to account. Solid lines are in the records, dashed lines need checking.
   It lists the accounts to act on first, by last known balance, and the accounts whose statements are still missing.
-- **Case graph** links phones, handsets, accounts and other cases. Click any link to see the rows behind it.
+- **Case graph** links phones, handsets, accounts and other cases. Click an item to open the document it is in, or a link to see the rows behind it.
 
 All data in this repository is synthetic.
 

@@ -1,7 +1,11 @@
 // Canvas graph on force-graph, adapted from the abyss project.
 // Used for the case graph (free layout) and the money trail (fixed layout, arrows, amounts).
 import ForceGraph from "force-graph";
-import { forceX, forceY } from "d3-force-3d";
+import { forceCollide, forceX, forceY } from "d3-force-3d";
+import phone from "@phosphor-icons/core/assets/fill/phone-fill.svg?raw";
+import imei from "@phosphor-icons/core/assets/fill/device-mobile-fill.svg?raw";
+import account from "@phosphor-icons/core/assets/fill/bank-fill.svg?raw";
+import other from "@phosphor-icons/core/assets/fill/folder-fill.svg?raw";
 import { still } from "./api.js";
 import { playOrder } from "./graphdata.js";
 
@@ -9,6 +13,9 @@ const withAlpha = (hex, a) => {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
   return m ? `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${a})` : hex;
 };
+const path = (svg) => new Path2D([...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(" "));
+const GLYPH = { phone: path(phone), imei: path(imei), account: path(account), case: path(other) };       // drawn in a 256 square
+const LINE = { called: "phone", handset: "imei", registered: "account", case: "case" };       // a line takes the colour of what it leads to
 const idOf = (x) => (typeof x === "object" ? x.id : x);
 
 // The shape says what an item is, so nothing depends on colour.
@@ -22,15 +29,16 @@ function outline(ctx, kind, x, y, r) {
   ctx.closePath();
 }
 
-export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => [n.label], linkLabel = () => "" }) {
+export function createGraph(el, { onOpen, onLink, onClear, fixed = false, label = (n) => [n.label], linkLabel = () => "" }) {
   let colors = {}, font = "sans-serif", hover = null, focusId = null, adj = new Map(), fitted = false, playing, drawn = () => true;
-  const radius = (n) => (fixed ? 11 : Math.sqrt(1 + Math.min(n.degree, 60) * 0.8) * 2.4 + 2);
+  const radius = (n) => (fixed ? 11 : 11 + Math.sqrt(Math.min(n.degree, 60)) * 1.7);
 
   const refreshTheme = () => {
     const s = getComputedStyle(document.documentElement);
     const v = (n) => s.getPropertyValue(n).trim();
     colors = Object.fromEntries(["fg", "muted", "line", "accent", "card", "phone", "imei", "account", "case", "danger"].map((k) => [k, v("--" + k)]));
     colors.edge = withAlpha(colors.muted, 0.7);
+    colors.line = Object.fromEntries(Object.entries(LINE).map(([k, c]) => [k, [withAlpha(colors[c], 0.5), colors[c], withAlpha(colors[c], 0.1)]]));      // at rest, chosen, dimmed
     font = getComputedStyle(document.body).fontFamily || font;
   };
   refreshTheme();
@@ -38,7 +46,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
   const measure = () => fg.width(el.clientWidth).height(el.clientHeight);
   const fit = () => {
     const key = el.parentElement?.querySelector(".key")?.offsetHeight ?? 0;       // it lies along the bottom, so the picture is centred above it
-    measure(); fg.zoomToFit(0, (fixed ? 36 : 52) + key / 2);
+    measure(); fg.zoomToFit(0, (fixed ? 36 : 64) + key / 2);
     if (fg.zoom() > 1.6) fg.zoom(1.6);
     const c = fg.centerAt();
     fg.centerAt(c.x, c.y + key / 2 / fg.zoom());
@@ -68,15 +76,18 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       fg.emitParticle(l);
     }, Math.min(260, 2000 / order.length));       // two seconds at most, however long the trail
   }
-  const lit = (id) => !hover || id === hover.id || adj.get(hover.id)?.has(id);
-  const touches = (l) => hover && (idOf(l.source) === hover.id || idOf(l.target) === hover.id);
-  const dashed = (l) => l.possible || l.match === "unknown";
+  // The item under the mouse, or else the one that was clicked, stands out with its neighbours. Everything else fades.
+  const chosen = () => hover?.id ?? (fixed || !adj.has(focusId) ? null : focusId);
+  const lit = (id, c = chosen()) => !c || id === c || adj.get(c)?.has(id);
+  const touches = (l, c = chosen()) => c && (idOf(l.source) === c || idOf(l.target) === c);
+  const dashed = (l) => l.possible || l.match === "unknown" || l.kind === "case";
+  const lineColor = (l) => { const c = colors.line[l.kind]; return c ? c[touches(l) ? 1 : chosen() ? 2 : 0] : touches(l) ? colors.accent : colors.edge; };
 
   const fg = new ForceGraph(el)
     .backgroundColor("rgba(0,0,0,0)")
     .nodeLabel(() => "").linkLabel(() => "")          // the built-in tooltips write HTML; labels are drawn instead
-    .linkColor((l) => (l.match === "missing" ? colors.danger : touches(l) ? colors.accent : colors.edge))
-    .linkWidth((l) => (touches(l) ? 2.6 : fixed ? 1.6 : Math.min(1 + Math.log2(l.count || 1) * 0.35, 4)))
+    .linkColor((l) => (l.match === "missing" ? colors.danger : lineColor(l)))
+    .linkWidth((l) => (fixed ? (touches(l) ? 2.6 : 1.6) : Math.min(1.4 + Math.log2(l.count || 1) * 0.7, 6) + (touches(l) ? 1 : 0)))
     .linkLineDash((l) => (dashed(l) ? [5, 4] : null))
     .linkCurvature((l) => l.curve ?? 0)
     .linkHoverPrecision(8)
@@ -89,17 +100,26 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
     .onLinkHover((l) => { if (!hover) el.style.cursor = l ? "pointer" : ""; })
     .onNodeClick((n) => onOpen(n))
     .onLinkClick((l) => onLink?.(l))
+    .onBackgroundClick(() => onClear?.())
     .nodeCanvasObject((n, ctx, scale) => {
       const r = radius(n);
       ctx.globalAlpha = lit(n.id) ? 1 : 0.2;
       outline(ctx, n.kind, n.x, n.y, r);
       if (n.held === false || n.kind === "unknown") {        // we know of it, but hold no record of its own
         ctx.fillStyle = colors.card; ctx.fill();
-        ctx.setLineDash([3, 2]); ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+        ctx.setLineDash([3, 2]); ctx.strokeStyle = fixed ? colors.fg : colors[n.kind] ?? colors.fg; ctx.lineWidth = fixed ? 1.2 : 1.8; ctx.stroke(); ctx.setLineDash([]);
       } else {
         ctx.fillStyle = colors[n.kind] ?? colors.muted; ctx.fill();
       }
-      if (n.id === focusId) { ctx.strokeStyle = colors.fg; ctx.lineWidth = 2.5 / scale; ctx.stroke(); }
+      if (!fixed && GLYPH[n.kind]) {
+        const k = (r * 1.15) / 256;
+        ctx.save();
+        ctx.translate(n.x - 128 * k, n.y - 128 * k); ctx.scale(k, k);
+        ctx.fillStyle = n.held === false ? colors[n.kind] : colors.card; ctx.fill(GLYPH[n.kind]);
+        ctx.restore();
+        outline(ctx, n.kind, n.x, n.y, r);
+      }
+      if (n.id === focusId) { ctx.strokeStyle = colors.fg; ctx.lineWidth = (fixed ? 2.5 : 4) / scale; ctx.stroke(); }
       ctx.globalAlpha = 1;
     })
     // Names go on last and the busiest item first, so no name runs across another. The rest show on zoom or hover.
@@ -113,7 +133,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
 
   function name(n, ctx, scale, taken) {
       const r = radius(n), leaf = n.held === false && n.degree < 2;        // a contact seen once around the edge: named on zoom or hover
-      if (fixed || scale > (leaf ? 2 : 1) || n.id === focusId || (hover && lit(n.id)) || n.degree >= 6) {
+      if (fixed || scale > (leaf ? 1.1 : 0.45) || n.id === focusId || (chosen() && lit(n.id)) || n.degree >= 6) {
         const size = fixed ? 12 : 12 / scale, lines = label(n).filter(Boolean).map((x) => (x.length > 32 ? x.slice(0, 30) + "…" : x));
         ctx.textAlign = "center"; ctx.textBaseline = "top";
         ctx.font = `600 ${size}px ${font}`;
@@ -146,9 +166,22 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       ctx.globalAlpha = 1;
     });
   } else {
-    fg.d3Force("x", forceX(0).strength(0.06)).d3Force("y", forceY(0).strength(0.06));
-    fg.d3Force("charge").strength(-220);
-    fg.d3Force("link").distance(70);
+    fg.d3Force("x", forceX(0).strength(0.13)).d3Force("y", forceY(0).strength(0.16));
+    fg.d3Force("charge").strength(-480);
+    fg.d3Force("link").distance(110);
+    fg.d3Force("apart", forceCollide((n) => radius(n) + 16));
+    // What a line means, written on the lines of the chosen item.
+    fg.linkCanvasObjectMode(() => "after").linkCanvasObject((l, ctx, scale) => {
+      const { source: a, target: b } = l;
+      if (!touches(l) || typeof a !== "object" || Math.hypot(a.x - b.x, a.y - b.y) * scale < 90) return;
+      const c = chosen(), text = linkLabel(l, adj.get(c)?.size > 6), size = 11 / scale;       // around a busy item, only the number of calls
+      if (!text) return;
+      const [from, to] = a.id === c ? [a, b] : [b, a], x = from.x + (to.x - from.x) * 0.55, y = from.y + (to.y - from.y) * 0.55;
+      ctx.font = `600 ${size}px ${font}`;
+      const w = ctx.measureText(text).width + size;
+      ctx.fillStyle = colors.card; ctx.beginPath(); ctx.roundRect(x - w / 2, y - size * 0.85, w, size * 1.7, size); ctx.fill();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = colors.line[l.kind]?.[1] ?? colors.fg; ctx.fillText(text, x, y);
+    });
   }
 
   const ro = new ResizeObserver(() => {
@@ -173,7 +206,11 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       fg.graphData(data);
       if (refit) setTimeout(fit, 60);         // a first look at once, then a final fit when the layout settles
     },
-    focus(id) { focusId = id; },
+    focus(id) {
+      focusId = id;
+      const n = !fixed && fg.graphData().nodes.find((x) => x.id === id);
+      if (n && Number.isFinite(n.x)) fg.centerAt(n.x, n.y, still() ? 0 : 400);
+    },
     refreshTheme,
     zoomToFit: fit,
     destroy() { clearInterval(playing); ro.disconnect(); fg._destructor?.(); },

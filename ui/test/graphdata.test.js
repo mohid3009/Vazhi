@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTACTS_EACH, graphData, playOrder, trailLayout } from "../src/graphdata.js";
+import { CONTACTS_EACH, graphData, highlights, playOrder, trailLayout } from "../src/graphdata.js";
 
 const node = (id, extra = {}) => ({ id, kind: id.split(":")[0], value: id.split(":")[1], label: id, name: null, service: false, held: true, ...extra });
 const link = (source, target, count = 1, kind = "called") => ({ id: `${kind}|${source}|${target}`, kind, source, target, count });
@@ -27,6 +27,11 @@ test("an item with many contacts shows the most frequent ones", () => {
   const d = graphData(many, { start: new Set(["phone:0"]) });
   assert.equal(d.links.length, CONTACTS_EACH);
   assert.equal(Math.min(...d.links.map((l) => l.count)), 31);
+});
+test("a shared handset is the first thing to look at, and company senders never are", () => {
+  const found = highlights(g);
+  assert.deepEqual([found[0].node.id, found[0].why, found[0].n], ["imei:9", "sharedBy", 2]);
+  assert.ok(found.length > 1 && !found.some((x) => x.node.service));
 });
 test("the records themselves are not changed by drawing", () => {
   graphData(g).nodes[0].x = 1;

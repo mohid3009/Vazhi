@@ -1,10 +1,13 @@
 // Case graph: how phones, handsets, accounts and other cases are linked, with the rows behind every link.
-import { act, api, btn, details, empty, h, heading, input, recordCard, rupees, showPanel, table, tabs, tr, when } from "./api.js";
+import { act, api, btn, details, empty, fileName, h, heading, hidePanel, input, recordCard, rupees, select, showPanel, table, tabs, tr, when } from "./api.js";
+import { icon } from "./icons.js";
 import { createGraph } from "./graph.js";
-import { graphData, matchesQuery } from "./graphdata.js";
+import { graphData, highlights, matchesQuery } from "./graphdata.js";
 import { t } from "./strings.js";
 
-const name = (n) => (n.name ? `${n.label} ${n.name}` : n.label);
+const name = (n) => (n.name ? `${n.name}, ${n.label}` : n.label);
+const ICON = { phone: "phone", imei: "handset", account: "bank", case: "folder" };
+const badge = (kind) => h("span", { class: `badge is-${kind}` }, icon(ICON[kind]));
 
 export async function graphView(main, app, { start = null } = {}) {
   const base = `/cases/${app.case.id}`;
@@ -14,13 +17,14 @@ export async function graphView(main, app, { start = null } = {}) {
   // A large case opens on its busiest item, because thousands of dots help nobody.
   const busiest = () => [...g.links].sort((a, b) => b.count - a.count)[0]?.source;
   const whole = graphData(g, { minCalls: 2 });
-  const view = { start: start && byId.has(start) ? new Set([start]) : whole.nodes.length > 300 ? new Set([busiest()]) : null, minCalls: start ? 1 : 2, services: false, path: null };
+  const view = { start: start && byId.has(start) ? new Set([start]) : whole.nodes.length > 300 ? new Set([busiest()]) : null, minCalls: start ? 1 : 2, services: false, path: null, kinds: new Set(["phone", "imei", "account", "case"]) };
   let focus = start, connecting = null;
 
   const picture = h("div", { class: "canvas", role: "img", "aria-label": `${t("graph")}. ${t("tableView")}` });
   const list = h("div", { class: "scroll", hidden: true });
   const count = h("li");
-  const graph = createGraph(picture, { onOpen: openNode, onLink: openLink, label: (n) => [n.label, n.name] });
+  const graph = createGraph(picture, { onOpen: openNode, onLink: openLink, onClear: () => { if (!connecting) { focus = null; graph.focus(null); hidePanel(); } },
+    label: (n) => (n.name ? [n.name, n.label] : [n.label]), linkLabel: (l, short) => (l.kind !== "called" ? !short && t("l." + l.kind) : short ? String(l.count) : t("callsN", { n: l.count })) });
   app.onLeave(() => graph.destroy());
   app.onTheme(() => graph.refreshTheme());
 
@@ -53,7 +57,10 @@ export async function graphView(main, app, { start = null } = {}) {
     if (connecting && n.id !== connecting) return connect(connecting, n.id);
     focus = n.id;
     graph.focus(n.id);
-    if (n.kind === "case") return showPanel(`${t("k.case")} ${n.label}`, ...g.links.filter((l) => l.source === n.id || l.target === n.id).map((l) => btn(name(byId.get(l.source === n.id ? l.target : l.source)), () => openLink(l), { kind: "btn-quiet row-btn" })));
+    const shared = n.kind === "case" ? g.links.filter((l) => l.source === n.id || l.target === n.id) : [];
+    if (shared.length === 1) return openLink(shared[0]);
+    if (n.kind === "case") return showPanel(`${t("k.case")} ${n.label}`, ...shared.map((l) => btn(name(byId.get(l.source === n.id ? l.target : l.source)), () => openLink(l), { kind: "btn-quiet row-btn" })));
+    const top = [h("p", { class: "kind-line" }, badge(n.kind), h("span", {}, t("k." + n.kind) + (n.name ? `, ${n.label}` : ""))), !n.held && h("p", { class: "warn" }, t("notHeld"))];
     const actions = h("div", { class: "panel-actions" },
       btn(t("expand"), () => { view.path = null; view.start = new Set([...(view.start ?? []), n.id]); draw(); }),
       btn(t("startHere"), () => { view.path = null; view.start = new Set([n.id]); view.minCalls = 1; slider.value = 1; label(); draw(); }),
@@ -62,9 +69,10 @@ export async function graphView(main, app, { start = null } = {}) {
         const found = (await api(`${base}/transactions?q=${encodeURIComponent(n.value)}`)).filter((x) => x.account === n.value);
         app.go("trail", { transaction: (found.find((x) => x.credit) ?? found[0]).id });
       }));
-    showPanel(n.label, h("p", { class: "muted" }, t("k." + n.kind) + (n.name ? `, ${n.name}` : "")), !n.held && h("p", { class: "warn" }, t("notHeld")), actions, h("p", { class: "muted" }, t("loading")));
-    const p = await act(null, () => api(`${base}/profile?kind=${n.kind}&value=${encodeURIComponent(n.value)}`));
-    if (p && focus === n.id && !connecting) showPanel(n.label, h("p", { class: "muted" }, t("k." + n.kind) + (n.name ? `, ${n.name}` : "")), !n.held && h("p", { class: "warn" }, t("notHeld")), actions, ...profileParts(p));
+    const box = h("div", { class: "preview" }, h("p", { class: "muted" }, t("loading")));
+    showPanel(n.name ?? n.label, ...top, box, actions);
+    const [p] = await Promise.all([act(null, () => api(`${base}/profile?kind=${n.kind}&value=${encodeURIComponent(n.value)}`)), act(null, () => preview(base, n, box))]);
+    if (p && box.isConnected) actions.after(...profileParts(p));
   }
 
   async function connect(a, b) {
@@ -96,17 +104,49 @@ export async function graphView(main, app, { start = null } = {}) {
     btn(t("wholeCase"), () => { view.start = view.path = null; draw(); }),
     details(t("options"), h("label", { class: "slider caption-2" }, sliderText, slider),
       h("label", { class: "check caption-2" }, h("input", { type: "checkbox", onchange: (e) => { view.services = e.target.checked; draw(); } }), t("services"))));
-  const key = h("ul", { class: "key card caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape is-" + k }), t("k." + k))), h("li", {}, t("keyGhost")), count);
+  const kinds = ["phone", "imei", "account", "case"].filter((k) => g.nodes.some((n) => n.kind === k));
+  const key = h("ul", { class: "key card caption-2" }, kinds.map((k) => h("li", {}, h("button", { type: "button", class: "key-kind", "aria-pressed": "true", title: t("hideKind"), onclick: (e) => {
+    view.kinds.has(k) ? view.kinds.delete(k) : view.kinds.add(k);
+    e.currentTarget.setAttribute("aria-pressed", String(view.kinds.has(k)));
+    draw();
+  } }, badge(k), t("k." + k)))), h("li", {}, h("i", { class: "ghost-mark" }), t("keyGhost")), h("li", {}, h("i", { class: "thick-mark" }), t("keyThick")), count);
+  const side = h("aside", { class: "side" }, h("h2", { class: "title-3" }, t("lookFirst")), h("p", { class: "caption-2 muted" }, t("lookHint")), h("ul", { class: "act-list" }, highlights(g).map(({ node: n, why, n: amount }) =>
+    h("li", {}, h("button", { type: "button", class: "act-item with-badge", onclick: () => showItem(n) }, badge(n.kind), h("span", {}, h("strong", {}, n.name ?? n.label), h("span", { class: "caption-2 muted" }, t(why, { n: amount }))))))));
+  // An item that a filter hides is brought back before it is opened.
+  function showItem(n) {
+    if (!graphData(g, view).nodes.some((x) => x.id === n.id)) { view.path = null; view.start = new Set([n.id]); view.minCalls = 1; slider.value = 1; label(); draw(); }
+    return openNode(n);
+  }
 
-  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = i === 1; list.hidden = i === 0; })), bar,
-    h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key)));
+  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = side.hidden = i === 1; list.hidden = i === 0; })), bar,
+    h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key), side));
   draw();
   if (start && byId.has(start)) openNode(byId.get(start));
 }
 
+/** The document an item is in, opened at the row that mentions it. */
+async function preview(base, n, box, file, at = 0) {
+  const q = new URLSearchParams({ kind: n.kind, value: n.value, at });
+  if (file) q.set("file", file);
+  const p = await api(`${base}/preview?${q}`);
+  if (!box.isConnected) return;
+  const go = (f, i) => act(null, () => preview(base, n, box, f, i));
+  const pick = p.files.length > 1 ? select("file", p.files.map((f) => [f.file, `${fileName(f.file)} (${f.n})`]), { "aria-label": t("document"), onchange: (e) => go(e.target.value, 0) }) : h("p", { class: "body-5" }, fileName(p.file));
+  if (pick.options) pick.value = p.file;
+  const wide = Math.max(1, ...p.rows.map((r) => r.cells.length));
+  const line = (r) => h("tr", { class: [r.hit && "hit", r.row_no === p.heading && "head"].filter(Boolean).join(" ") || null }, h("th", { scope: "row" }, String(r.row_no ?? "")),
+    r.cells.map((c, i) => h("td", { colspan: i === r.cells.length - 1 && r.cells.length < wide ? String(wide - i) : null }, c)));
+  const image = () => { const src = new URLSearchParams({ file: p.file, page: p.page, value: n.value }); return h("img", { class: "page", src: `/api${base}/page-image?${src}`, alt: `${fileName(p.file)}, ${t("page", { n: p.page })}` }); };
+  const sheet = () => h("div", { class: "sheet", tabindex: "0", role: "region", "aria-label": fileName(p.file) }, h("table", { class: "caption-2" }, h("tbody", {}, p.rows.map(line))));
+  box.replaceChildren(h("h3", { class: "title-4" }, t("document")), pick,
+    p.changed ? h("p", { class: "warn" }, t("previewChanged")) : p.pdf && p.page ? image() : sheet(),
+    h("div", { class: "preview-foot caption-2 muted" }, h("span", {}, t("mentions", { n: p.total })), at > 0 && btn(t("firstMention"), () => go(p.file, 0), { kind: "btn-quiet" }), p.next != null && btn(t("nextMention"), () => go(p.file, p.next), { kind: "btn-quiet" })));
+  box.querySelector(".hit")?.scrollIntoView({ block: "nearest" });
+}
+
 function profileParts(p) {
   const pair = (k, v) => v != null && v !== "" && [h("dt", {}, k), h("dd", {}, String(v))];
-  const part = (title, ...content) => h("section", { class: "part" }, h("h3", { class: "title-4" }, title), content);
+  const part = (title, ...content) => h("section", { class: "part" }, h("h3", { class: "title-4" }, title), content.flat());
   const out = [];
   for (const s of p.subscribers) {
     out.push(part(t("subscriber"), h("dl", {}, pair(t("name"), s.name), pair(t("relative"), s.relative), pair(t("dob"), s.dob), pair(t("address"), s.address), pair(t("idProof"), [s.id_type, s.id_number].filter(Boolean).join(" ")),
@@ -123,7 +163,6 @@ function profileParts(p) {
   if (p.accounts.length) out.push(part(t("accounts"), p.accounts.map((a) => h("p", {}, [a.number, a.holder, a.bank].filter(Boolean).join(", ")))));
   if (p.money?.n) out.push(part(t("trail"), h("dl", {}, pair(t("moneyIn"), rupees(p.money.credit ?? 0)), pair(t("moneyOut"), rupees(p.money.debit ?? 0)))));
   if (p.sessions.length) out.push(part(t("sessions"), p.sessions.slice(0, 10).map((s) => h("p", { class: "caption-2" }, `${when(s.started)}  ${s.public_ip ?? s.src_ip ?? ""}${s.public_port ? ":" + s.public_port : ""} → ${s.dst_ip ?? ""}`))));
-  if (p.cases.length) out.push(part(t("otherCases"), p.cases.map((c) => [h("p", { class: "body-5" }, c.crime_no), ...c.rows.map(recordCard)])));
-  out.push(part(t("appears"), p.records.slice(0, 10).map(recordCard)));
+  if (p.cases.length) out.push(part(t("otherCases"), p.cases.flatMap((c) => [h("p", { class: "body-5" }, c.crime_no), ...c.rows.map(recordCard)])));
   return out;
 }

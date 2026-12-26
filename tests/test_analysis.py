@@ -192,6 +192,27 @@ def test_each_law_suggestion_names_a_fact_of_this_case(one):
     assert "BNS 318: Cheating. May apply if" in text and "₹4,80,000" in text and "IPC" not in text
 
 
+def test_preview_opens_the_document_at_the_item(one):
+    p = graph.preview(one, "phone", S1)
+    assert not p["changed"] and p["total"] and p["files"][0]["file"] == p["file"]
+    for f in p["files"]:
+        got = graph.preview(one, "phone", S1, f["file"])
+        assert any(r["hit"] for r in got["rows"]), f
+        assert all(any(S1 in re.sub(r"\D", "", c) for c in r["cells"]) for r in got["rows"] if r["hit"] and not got["pdf"]), f
+    account = graph.preview(one, "account", A_4471)
+    assert "4471" in account["file"]             # its own statement comes before others that only mention it
+    long = next(x for x in (graph.preview(one, "phone", S1, f["file"]) for f in p["files"]) if x["next"])
+    later = graph.preview(one, "phone", S1, long["file"], long["next"])
+    assert later["rows"][0]["row_no"] == later["heading"] and later["rows"][1]["row_no"] > long["rows"][-1]["row_no"] - graph.BEFORE - 1
+    assert graph.preview(one, "phone", "5999999999") is None and graph.preview(one, "phone", S1, "../secret.csv") is None
+
+
+def test_pdf_page_is_drawn(one):
+    f = db.one("SELECT path FROM source_files WHERE case_id = %s AND kind = 'native PDF' LIMIT 1", one)["path"]
+    assert graph.page_image(one, f, 1, S1).startswith(b"\x89PNG")
+    assert graph.page_image(one, f, 99, S1) is None and graph.page_image(one, "../x.pdf", 1, S1) is None
+
+
 def test_no_law_without_a_fact_and_old_law_for_old_cases(one):
     empty = db.one("INSERT INTO cases (owner, crime_no, incident_date, station, district) SELECT owner, 'LAW/1', incident_date, station, district FROM cases WHERE id = %s RETURNING id", one)["id"]
     try:

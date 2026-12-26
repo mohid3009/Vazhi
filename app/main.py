@@ -662,6 +662,20 @@ def profile(kind: Literal["phone", "imei", "account"], value: str, case: dict = 
     return p
 
 
+@app.get("/api/cases/{case_id}/preview")
+def preview(kind: Literal["phone", "imei", "account"], value: str, file: str | None = None, at: int = 0, case: dict = Depends(own_case)):
+    p = graph.preview(case["id"], kind, value, file, at) or refuse(404, "not_found")
+    log(case, "viewed record", p["file"])
+    return p
+
+
+@app.get("/api/cases/{case_id}/page-image")
+def page_image(file: str, page: int, value: str, case: dict = Depends(own_case)):
+    picture = graph.page_image(case["id"], file, page, value) or refuse(404, "not_found")
+    log(case, "viewed record", file)
+    return Response(picture, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/cases/{case_id}/matches")
 def case_matches(case: dict = Depends(own_case)):
     found = graph.matches(case["id"])

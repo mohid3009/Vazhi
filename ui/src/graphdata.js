@@ -42,6 +42,22 @@ function finish(g, byId, ids, links) {
   return { nodes, links: links.map((l) => ({ ...l })), hidden: g.nodes.length - nodes.length };
 }
 
+/** Where to look first: handsets and items shared with other cases, then whoever has the most contacts. */
+export function highlights(g, most = 6) {
+  const byId = new Map(g.nodes.map((n) => [n.id, n])), found = new Map(), contacts = new Map(), users = new Map();
+  for (const l of g.links) {
+    const ends = [byId.get(l.source), byId.get(l.target)];
+    if (ends.some((n) => n.service)) continue;
+    if (l.kind === "called") for (const n of ends) contacts.set(n, (contacts.get(n) ?? 0) + 1);
+    if (l.kind === "handset") { const m = ends.find((n) => n.kind === "imei"); users.set(m, (users.get(m) ?? 0) + 1); }
+    if (l.kind === "case") { const n = ends.find((x) => x.kind !== "case"); found.set(n.id, { node: n, why: "inCase", n: ends.find((x) => x.kind === "case").label }); }
+  }
+  for (const [node, n] of users) if (n > 1) found.set(node.id, { node, why: "sharedBy", n });
+  const busy = [...contacts].filter(([node, n]) => n > 1 && !found.has(node.id)).sort((a, b) => b[1] - a[1]).slice(0, Math.max(2, most - found.size)).map(([node, n]) => ({ node, why: "contactsN", n }));
+  const urgent = [...found.values()].sort((a, b) => (b.why === "sharedBy") - (a.why === "sharedBy"));
+  return [...urgent.slice(0, most - Math.min(2, busy.length)), ...busy].slice(0, most);
+}
+
 // Fixed places for the money trail: one column for each hop, earliest at the top.
 /** The order the money moved, for playing the trail: left to right, then by time. */
 export function playOrder({ nodes, links }) {
