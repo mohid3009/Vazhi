@@ -3,6 +3,7 @@
 `store` keeps history and the audit trail, always by case and officer. It provides
 known_names, turns, save_turn, save_message and audit.
 """
+from dataclasses import replace
 from datetime import date
 
 from app.ai.answer import Answer, message, render, write
@@ -61,8 +62,9 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
                 raise MissingArgument("subject")
             subject = _item("subject", unused[0], q, recent) if unused else None
         dates = [date.fromisoformat(v) for t, v in q.values.items() if t[0] == "D"]
-        period = "dates_in_question" if dates and r.period == "all" else r.period
-        result = tool.call(case_id, subject=subject, other=other, period=period_range(period, dates=dates),
+        if dates and r.period == "all":
+            r = replace(r, period="dates_in_question")
+        result = tool.call(case_id, subject=subject, other=other, period=period_range(r.period, dates=dates),
                            limit=r.limit, hours=q.hours, lang=lang)
     except MissingArgument as e:
         answer = Answer(message(_ASK_WHICH[str(e)], lang), [])
