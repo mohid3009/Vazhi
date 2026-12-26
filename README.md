@@ -79,3 +79,11 @@ cd ui; npm test
 - If Windows ends the app by force, its database keeps running until the app is next opened and closed.
 
 The graph drawing and visual theme are adapted from the author's earlier project, Abyss.
+
+## Moving a case to another computer
+
+Open the case, choose **Share this case** and set a password of at least 10 characters. The app saves one `.casefile`
+holding the records, original files, chat and documents, encrypted with AES-256-GCM (key from the password by scrypt).
+On the other computer, on the Cases screen, choose **Open a shared case**. It is added as a new case owned by whoever
+opens it. The audit log stays behind; both sides record the file's SHA-256, so the two entries can be matched.
+A forgotten password cannot be recovered.

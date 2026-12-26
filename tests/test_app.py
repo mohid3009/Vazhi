@@ -311,3 +311,21 @@ def test_saved_answers_are_kept_in_both_languages(people):
     a = people["me"].post(people["url"] + "/press", json={"tool": "case_summary", "lang": "ta"}).json()[1]
     assert a["other"]["lang"] == "en" and a["other"]["text"].startswith("Evidence gathered so far") and "இதுவரை" in a["text"]
     assert people["me"].post(people["url"] + "/ask", json={"text": "summarise the case"}).json()[1]["other"]["lang"] == "ta"
+
+
+def test_a_case_is_shared_between_officers_with_a_password(people):
+    me, other, url = people["me"], people["other"], people["url"]
+    assert other.post(f"{url}/share", json={"password": PASSWORD}).status_code == 403
+    assert me.post(f"{url}/share", json={"password": "short"}).status_code == 422
+    r = me.post(f"{url}/share", json={"password": PASSWORD})
+    assert r.status_code == 200 and r.headers["content-disposition"].endswith('.casefile"')
+    send = lambda password: other.post("/api/case-import", data={"password": password}, files={"file": ("x.casefile", r.content)})
+    assert send("wrong password").json() == {"error": "bad_package"}
+    new = send(PASSWORD).json()["id"]
+    assert [f["path"] for f in other.get(f"/api/cases/{new}/files").json()] == [f["path"] for f in me.get(f"{url}/files").json()]
+    assert me.get(f"/api/cases/{new}").status_code == 403          # it is the receiver's case now
+    mine, theirs = me.get(f"{url}/documents").json(), other.get(f"/api/cases/{new}/documents").json()
+    assert len(mine) == len(theirs)
+    assert all(other.get(f"/api/cases/{new}/documents/{d['id']}").status_code == 200 for d in theirs)
+    actions = {a["action"] for a in people["admin"].get("/api/audit").json()}
+    assert {"shared case", "received case"} <= actions

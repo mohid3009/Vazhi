@@ -11,7 +11,7 @@ export async function api(path, { body, method, background, form } = {}) {
     headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(background ? { "X-Background": "1" } : {}) },
     body: form ?? (body ? JSON.stringify(body) : undefined),
   });
-  const data = await r.json().catch(() => null);
+  const data = r.headers.get("content-type") === "application/octet-stream" ? await r.blob() : await r.json().catch(() => null);
   if (r.ok) return data;
   const error = Object.assign(new Error(data?.error ?? "network"), { status: r.status, data: data ?? {} });
   if (r.status === 401 && path !== "/login") onSignedOut(error.message);

@@ -1,5 +1,5 @@
 // Cases, files, chat, shared records, documents, and the administrator's screens.
-import { act, api, btn, details, errorText, field, fileInput, form, h, heading, input, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
+import { act, api, btn, details, errorText, field, fileInput, form, h, heading, hidePanel, input, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
 import { has, lang, said, t } from "./strings.js";
 
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
@@ -14,6 +14,30 @@ function folderForm(submitText, onsubmit) {
   return f;
 }
 
+// ---------- sharing a case with another computer ----------
+const secret = (name, attrs = {}) => input(name, { type: "password", required: true, minlength: "10", maxlength: "200", autocomplete: "new-password", ...attrs });
+
+export function shareCase(app) {
+  showPanel(t("shareCase"), h("p", { class: "muted" }, t("shareText")), form([
+    field(t("sharePassword"), secret("password"), t("passwordHint")), field(t("repeatPassword"), secret("again")), h("p", { class: "caption-2 warn" }, t("shareWarn")),
+  ], t("shareSave"), async (v) => {
+    if (v.password !== v.again) return toast(t("e.passwords_differ"));
+    const file = await api(`/cases/${app.case.id}/share`, { body: { password: v.password } });
+    const url = URL.createObjectURL(file);
+    h("a", { href: url, download: `${app.case.crime_no.replace(/[^A-Za-z0-9-]+/g, "-")}.casefile` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    hidePanel();
+    toast(t("shareDone"));
+  }));
+  document.querySelector("#record input").focus();
+}
+
+function receiveCase(app) {
+  showPanel(t("receiveCase"), h("p", { class: "muted" }, t("receiveText")), form([
+    field(t("file"), fileInput("file", ".casefile")), field(t("password"), secret("password", { minlength: null, autocomplete: "off" })),
+  ], t("addCase"), async (_v, f) => { const c = await api("/case-import", { form: new FormData(f) }); await app.openCase(c.id); }));
+}
+
 // ---------- cases ----------
 export async function casesView(main, app) {
   const cases = await api("/cases");
@@ -25,7 +49,7 @@ export async function casesView(main, app) {
     ], t("create"), async (v) => { const c = await api("/cases", { body: v }); await app.openCase(c.id); }));
     document.querySelector("#record input").focus();
   }, { kind: "btn-primary", icon: "plus" });
-  main.replaceChildren(heading(t("cases"), add), h("div", { class: "scroll" }, cases.length ? h("ul", { class: "case-list" }, cases.map((c) => h("li", {},
+  main.replaceChildren(heading(t("cases"), btn(t("receiveCase"), () => receiveCase(app), { icon: "receive" }), add), h("div", { class: "scroll" }, cases.length ? h("ul", { class: "case-list" }, cases.map((c) => h("li", {},
     h("button", { type: "button", class: "case card", onclick: (e) => act(e.currentTarget, () => app.openCase(c.id)) },
       h("span", { class: "case-top" }, h("span", { class: "title-2" }, c.crime_no), h("span", { class: `tag s-${c.status}` }, t(c.status))), h("span", { class: "muted" }, `${c.station}, ${c.district}`), h("span", {}, c.description),
       h("span", { class: "caption-2 muted" }, `${t("activity")}: ${when(c.last_activity)}`))))) : empty(t("noCases"))));

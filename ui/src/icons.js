@@ -18,9 +18,11 @@ import settings from "@phosphor-icons/core/assets/regular/sliders-horizontal.svg
 import language from "@phosphor-icons/core/assets/regular/translate.svg?raw";
 import phone from "@phosphor-icons/core/assets/regular/phone.svg?raw";
 import clock from "@phosphor-icons/core/assets/regular/clock.svg?raw";
+import share from "@phosphor-icons/core/assets/regular/share-network.svg?raw";
+import receive from "@phosphor-icons/core/assets/regular/download-simple.svg?raw";
 import model from "@phosphor-icons/core/assets/regular/cpu.svg?raw";
 
-const ICONS = { folder, files, file, ask, trail, graph, matches, documents, plus, close, out, theme, users, audit, settings, model, language, phone, clock };
+const ICONS = { folder, files, file, ask, trail, graph, matches, documents, plus, close, out, theme, users, audit, settings, model, language, phone, clock, share, receive };
 
 export function icon(name) {
   const span = document.createElement("span");

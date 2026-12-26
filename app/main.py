@@ -1,5 +1,6 @@
 """Routes, login and role checks. Every case route checks that the case is the officer's own."""
 import csv
+import hashlib
 import json
 import os
 import re
@@ -20,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import analysis, db, docs, graph, intake
+from app import analysis, db, docs, graph, intake, share
 from app.ai import chat
 from app.ai.route import Route, Turn
 from app.ai.server import ModelServer, ModelUnavailable
@@ -697,6 +698,38 @@ def download(doc_id: int, case: dict = Depends(own_case)):
         refuse(409, "document_changed")
     log(case, "exported document", f"{Path(d['path']).name} {d['sha256']}")
     return FileResponse(d["path"], filename=Path(d["path"]).name)
+
+
+# ---------- moving a case to another computer ----------
+
+class SharePassword(BaseModel):
+    password: str = Field(min_length=10, max_length=200)
+
+
+@app.post("/api/cases/{case_id}/share")
+def share_case(p: SharePassword, case: dict = Depends(own_case)):
+    try:
+        blob = share.pack(case["id"], case["user"]["id"], p.password)
+    except FileNotFoundError:
+        refuse(422, "folder")
+    except share.TooLarge:
+        refuse(422, "too_large")
+    log(case, "shared case", hashlib.sha256(blob).hexdigest())
+    name = re.sub(r"[^A-Za-z0-9-]+", "-", case["crime_no"]).strip("-") or "case"
+    return Response(blob, media_type="application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{name}.casefile"'})
+
+
+@app.post("/api/case-import")
+def receive_case(password: str = Form(max_length=200), file: UploadFile = File(), user: dict = Depends(io)):
+    blob = file.file.read(share.LIMIT + 1)
+    if len(blob) > share.LIMIT:
+        refuse(422, "too_large")
+    try:
+        case_id = share.unpack(blob, password, user["id"])
+    except share.BadPackage:
+        refuse(422, "bad_package")
+    db.audit(user["username"], "received case", case_id, hashlib.sha256(blob).hexdigest())
+    return {"id": case_id}
 
 
 _ui = db.ROOT / "ui" / "dist"

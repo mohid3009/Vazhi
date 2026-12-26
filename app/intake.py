@@ -27,7 +27,7 @@ def scan(case_id: int) -> None:
     known = {f["path"]: f for f in db.query("SELECT * FROM source_files WHERE case_id = %s", case_id)}
     hashes = {f["sha256"]: f["name"] for f in known.values()}
     for path in sorted(p for p in folder.rglob("*") if p.is_file() and not p.is_symlink()):
-        if ours in path.resolve().parents or path.name.startswith("~$"):
+        if (ours in path.resolve().parents and ours not in folder.resolve().parents) or path.name.startswith("~$"):
             continue            # generated documents and Excel lock files are never evidence
         rel = path.relative_to(folder).as_posix()
         digest, size = "", 0

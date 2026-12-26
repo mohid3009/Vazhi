@@ -6,7 +6,7 @@ import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { lang, setLang, t } from "./strings.js";
 import { trailView } from "./trail.js";
-import { askView, auditView, casesView, documentsView, filesView, matchesView, modelView, settingsView, usersView } from "./views.js";
+import { askView, auditView, casesView, documentsView, filesView, matchesView, modelView, settingsView, shareCase, usersView } from "./views.js";
 
 const main = document.getElementById("main"), side = document.getElementById("sidebar");
 const VIEWS = { cases: casesView, files: filesView, ask: askView, trail: trailView, graph: graphView, matches: matchesView, documents: documentsView, users: usersView, audit: auditView, settings: settingsView, model: modelView };
@@ -42,7 +42,7 @@ function drawSide() {
   const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
   const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
   side.replaceChildren(h("p", { class: "brand title-3" }, t("app")),
-    h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav)]].flat(2).filter(Boolean)),
+    h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),
     h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
       tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
       tool("theme", t("theme"), switchTheme),
