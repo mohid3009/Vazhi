@@ -98,7 +98,8 @@ cd ui; npm test
 ## Before real use
 
 - **A fluent Tamil speaker must check** `ui/src/strings.js`, `app/ai/wording.json` and the Tamil templates in `app/docs.py`.
-- **A legal expert must check** `app/ai/legal.json`. Until `checked_by` is filled in, the app shows no law sections.
+- **A legal expert must check** `app/ai/legal.json`. The app suggests law only when asked, ties each section to a fact in the case, and marks
+  every suggestion as advisory and not yet checked.
 - **Turn on BitLocker.** The app does not encrypt its database or documents itself.
 - Try it on the slowest computer it will run on, and with real layouts from each bank and operator.
 

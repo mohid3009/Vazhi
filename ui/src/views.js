@@ -173,7 +173,7 @@ export async function askView(main, app) {
     const other = !fresh && m.other?.lang === lang;
     if (m.role === "officer") return h("div", { class: `msg mine${fresh ? " fresh" : ""}` }, BUTTONS.includes(m.text) ? t("t." + m.text) : m.text);
     const next = FOLLOW[m.tool];
-    return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, answerText(other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
+    return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, answerText(other ? m.other.text : m.text), (other ? m.other.label : m.label) && h("p", { class: "tag" }, other ? m.other.label : m.label),
       m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
       next && !m.document && (m.sources.length > 0 || next[1] === "documents") && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };

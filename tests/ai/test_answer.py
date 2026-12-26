@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from app.ai.answer import LEGAL_LABEL, WORDING, WRITTEN_LABEL, checked_provisions, phrase, render
+from app.ai.answer import LEGAL_LABEL, WORDING, WRITTEN_LABEL, phrase, provisions, render
 from app.ai.tools import REGISTRY, Fact, Item, Source, ToolResult
 
 SRC = [Source(1, "cdr.csv", 12)]
@@ -62,7 +62,7 @@ def test_patterns_are_indicators():
 
 
 def test_legal_is_advisory():
-    assert LEGAL_LABEL["en"] == "Advisory. Subject to verification by the Legal Cell."
+    assert LEGAL_LABEL["en"] == "Advisory. Not yet checked. Subject to verification by the Legal Cell."
     assert render(result("legal", "provision", "Cheating by personation", "IT Act 66D"), "en").label == LEGAL_LABEL["en"]
 
 
@@ -71,10 +71,16 @@ def test_next_steps_give_reason_and_source():
     assert "because" in a.text and a.sources
 
 
-def test_unchecked_law_is_never_offered():
-    entries = [{"act": "A", "checked_by": ""}, {"act": "B", "checked_by": "Name"}, {"act": "C"}]
-    assert [e["act"] for e in checked_provisions(entries)] == ["B"]
-    assert checked_provisions() == []       # nothing in legal.json has been checked yet
+def test_law_in_force_on_the_day_of_the_incident():
+    before, after = ({f"{e['act']} {e['section']}" for e in provisions(d)} for d in (date(2024, 6, 30), date(2024, 7, 1)))
+    assert before - after == {"IPC 419", "IPC 420"} and after - before == {"BNS 318", "BNS 319"}
+
+
+def test_every_provision_is_complete_in_both_languages():
+    for e in provisions(date(2024, 6, 30)) + provisions(date(2024, 7, 1)):
+        assert all(e[k + l] for k in ("title_", "when_") for l in ("en", "ta")) and e["act_ta"]
+        assert set(e["supported_by"]) <= set(WORDING["labels"]), e["section"]
+        assert not re.search("[A-Za-z]", e["act_ta"] + e["title_ta"] + e["when_ta"]), e["section"]
 
 
 def test_tamil_answers_hold_no_english_of_ours():

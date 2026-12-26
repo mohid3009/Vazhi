@@ -177,7 +177,11 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
         # A button must be instant, so it never waits for a stopped model to load.
         written = r.tool in WRITTEN_TOOLS and (not button or model.ready())
         answer = write(result, lang, model) if written else render(result, lang)
-        if r.tool != "legal":               # law text is looked up in one language
+        if r.tool == "legal":               # each language has its own law text, and both carry the advisory label
+            second = render(tool.call(case_id, lang="en" if reply_language(lang) == "ta" else "ta"), "en" if reply_language(lang) == "ta" else "ta")
+            answer = _both(lang, answer, lambda l: second.text)
+            answer.other["label"] = second.label
+        else:
             answer = _both(lang, answer, lambda l: render(result, l).text)
     store.save_turn(case_id, user_id, Turn(q.text, r, subject))
     return _finish(case_id, user_id, r.tool, answer, store, model)

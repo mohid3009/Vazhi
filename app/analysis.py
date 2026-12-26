@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from app import db, graph
-from app.ai.answer import checked_provisions
+from app.ai.answer import message, phrase, provisions
 from app.ai.tools import REGISTRY, Fact, Item, MissingArgument, Source, ToolResult, rupees
 from app.trail import Book, trail
 
@@ -446,12 +446,17 @@ def draft_document(case_id, **_):
 
 
 def legal(case_id, *, lang="en", **_):
-    f = _Facts()
-    facts = _summary(case_id)
-    rows = [{"case_id": s.case_id, "file": s.file, "row_no": s.row, "page": s.page} for x in facts if x.label in ("payment", "shared_handset") for s in x.sources[:2]]
-    for e in checked_provisions():
-        title = (e["title_ta"] if lang != "en" else "") or e["title_en"]
-        f.put("provision", title + (f" ({e['applies_when']})" if e["applies_when"] else ""), f"{e['act']} {e['section']}", rows)
+    """Each provision comes with the condition to check and a fact from this case. Without such a fact it is left out."""
+    f, first = _Facts(), {}
+    for search in (money_trail, calls_near_payments, connections, call_patterns, next_steps, case_summary):
+        for x in search(case_id).facts:
+            first.setdefault(x.label, x)
+    l, act = ("en", "act") if lang == "en" else ("ta", "act_ta")
+    for e in provisions(db.one("SELECT incident_date FROM cases WHERE id = %s", case_id)["incident_date"]):
+        fact = next((first[k] for k in e["supported_by"] if k in first), None)
+        if fact:
+            value = message("provision", lang, title=e["title_" + l], when=e["when_" + l], fact=phrase(fact, lang))
+            f.append(Fact(f"F{len(f) + 1}", "provision", value, fact.sources, f"{e[act]} {e['section']}"))
     return _result("legal", f)
 
 

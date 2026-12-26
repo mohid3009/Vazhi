@@ -179,7 +179,32 @@ def test_ip_and_summary(one):
     assert ("ip_session", "2", "192.0.2.15") in facts("ip_sessions", one, subject=Item("N", "192.0.2.15"))
     got = facts("case_summary", one)
     assert ("payment", "₹4,80,000", A_4471) in got and len(got) <= 12
-    assert facts("legal", one) == [] and facts("clarify", one) == []
+    assert facts("clarify", one) == []
+
+
+def test_each_law_suggestion_names_a_fact_of_this_case(one):
+    for lang in ("en", "ta"):
+        got = REGISTRY["legal"].call(one, lang=lang).facts
+        assert len(got) >= 6 and all(f.sources for f in got)
+        if lang == "ta":        # only account names and numbers may be in English letters
+            assert not re.search("[A-Za-z]{4,}", render(REGISTRY["legal"].call(one, lang=lang), lang).text)
+    text = render(REGISTRY["legal"].call(one, lang="en"), "en").text
+    assert "BNS 318: Cheating. May apply if" in text and "₹4,80,000" in text and "IPC" not in text
+
+
+def test_no_law_without_a_fact_and_old_law_for_old_cases(one):
+    empty = db.one("INSERT INTO cases (owner, crime_no, incident_date, station, district) SELECT owner, 'LAW/1', incident_date, station, district FROM cases WHERE id = %s RETURNING id", one)["id"]
+    try:
+        assert facts("legal", empty) == []
+    finally:
+        db.run("DELETE FROM cases WHERE id = %s", empty)
+    day = db.one("SELECT incident_date AS d FROM cases WHERE id = %s", one)["d"]
+    db.run("UPDATE cases SET incident_date = '2024-06-30' WHERE id = %s", one)
+    try:
+        about = [f[2] for f in facts("legal", one)]
+        assert "IPC 420" in about and "BNS 318" not in about
+    finally:
+        db.run("UPDATE cases SET incident_date = %s WHERE id = %s", day, one)
 
 
 def test_two_people_with_one_name_are_asked_about(one):

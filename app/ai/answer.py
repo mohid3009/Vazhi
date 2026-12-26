@@ -14,8 +14,8 @@ from app.ai.tools import Fact, Source, ToolResult, rupees
 _HERE = Path(__file__).parent
 WORDING = json.loads((_HERE / "wording.json").read_text(encoding="utf-8"))
 LEGAL_LABEL = {
-    "en": "Advisory. Subject to verification by the Legal Cell.",
-    "ta": "ஆலோசனை மட்டுமே. சட்டப் பிரிவு அலுவலகம் சரிபார்க்க வேண்டும்.",
+    "en": "Advisory. Not yet checked. Subject to verification by the Legal Cell.",
+    "ta": "ஆலோசனை மட்டுமே. இன்னும் சரிபார்க்கப்படவில்லை. சட்டப் பிரிவு அலுவலகம் சரிபார்க்க வேண்டும்.",
 }
 WRITTEN_LABEL = {
     "en": "Written by AI. Check before use.",
@@ -94,11 +94,10 @@ def render(result: ToolResult, lang: str) -> Answer:
     return Answer("\n".join(lines), all_sources(result), label)
 
 
-def checked_provisions(entries: list[dict] | None = None) -> list[dict]:
-    """Only law a named legal expert has checked may reach an officer."""
-    if entries is None:
-        entries = json.loads((_HERE / "legal.json").read_text(encoding="utf-8"))
-    return [e for e in entries if e.get("checked_by", "").strip()]
+def provisions(incident: date) -> list[dict]:
+    """The law that was in force on the day of the incident: IPC before 1 July 2024, BNS from then on."""
+    entries = json.loads((_HERE / "legal.json").read_text(encoding="utf-8"))
+    return [e for e in entries if e.get("from", "") <= incident.isoformat() < e.get("before", "9999")]
 
 
 # ---------- Model-written text ----------
