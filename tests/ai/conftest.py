@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.ai import memory
 from app.ai.tools import REGISTRY
 from eval import fakes
 
@@ -51,6 +52,9 @@ class MemoryStore:
 
     def turns(self, case_id, user_id):
         return self.saved_turns.get((case_id, user_id), [])
+
+    def memory(self, case_id, user_id):
+        return memory.fold(None, self.turns(case_id, user_id)[:-4])
 
     def save_turn(self, case_id, user_id, turn):
         self.saved_turns.setdefault((case_id, user_id), []).append(turn)

@@ -1,14 +1,15 @@
 """The way in: ask() for typed questions, press() for menu buttons.
 
 `store` keeps history and the audit trail, always by case and officer. It provides
-known_names, turns, save_turn, save_message and audit.
+known_names, turns, memory, save_turn, save_message and audit.
 """
 import re
 from dataclasses import replace
 from datetime import date
 
+from app.ai import memory
 from app.ai.answer import Answer, message, render, reply_language, write
-from app.ai.route import CLARIFY, Route, Turn, last_subject, route
+from app.ai.route import CLARIFY, RECENT_TURNS, Route, Turn, last_subject, route
 from app.ai.server import ModelUnavailable
 from app.ai.text import Tagged, detect_language, tag
 from app.ai.tools import REGISTRY, Item, MissingArgument, WrongKind, period_range
@@ -49,9 +50,13 @@ def ask(case_id: int, user_id: int, question: str, store, model, view: str | Non
         return _finish(case_id, user_id, "too_long", _say("too_long", lang), store, model)
     q = tag(question, store.known_names(case_id))
     recent = store.turns(case_id, user_id)
+    if memory.asked(question, q):
+        so_far = memory.fold(store.memory(case_id, user_id), recent[-RECENT_TURNS:])
+        said = lambda l: memory.tell(so_far, l)
+        return _finish(case_id, user_id, "chat_history", _both(lang, Answer(said(lang), []), said), store, model)
     wanted = bool(documents and documents.asked(question))
     try:
-        r = route(q, recent, model) if question.strip() else CLARIFY
+        r = route(q, recent, model, memory.for_model(store.memory(case_id, user_id))) if question.strip() else CLARIFY
     except ModelUnavailable:
         r = CLARIFY
         if not wanted:
@@ -93,9 +98,23 @@ def press(case_id: int, user_id: int, tool: str, lang: str, store, model,
     return _run(case_id, user_id, r, q, store.turns(case_id, user_id), lang, store, model, button=True)
 
 
-def _item(name: str, given: str | None, q: Tagged, recent: list[Turn]) -> Item | None:
+# "that account" means the last account asked about, even when a phone came after it.
+_THAT = r"(?:that|this|the same|same|a[dt]he|a(?:nd|nt)ha|அதே|அந்தக?ப?்?) "
+_NAMED = {"A": re.compile(_THAT + r"(?:bank )?(?:account|acct|கணக்க)", re.I), "I": re.compile(_THAT + r"(?:handset|imei|கைபேசி)", re.I),
+          "P": re.compile(_THAT + r"(?:phone|sim|number|எண்|போன்)", re.I)}
+
+
+def _earlier(tool, q: Tagged, recent: list[Turn]) -> Item | None:
+    last = last_subject(recent)
+    for kind, words in _NAMED.items():
+        if kind in tool.kinds and words.search(q.text) and not (kind == "P" and last and last.kind in tool.kinds):       # "that number" can be an account number
+            return next((t.subject for t in reversed(recent) if t.subject and t.subject.kind == kind), last)
+    return last
+
+
+def _item(name: str, given: str | None, q: Tagged, recent: list[Turn], tool) -> Item | None:
     if given == "same":
-        earlier = last_subject(recent)
+        earlier = _earlier(tool, q, recent)
         if not earlier:
             raise MissingArgument(name)
         return earlier
@@ -128,7 +147,7 @@ def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item |
         other = "same"
     if subject and not tool.kinds:
         raise MissingArgument("whole_case")
-    first, second = _item("subject", subject, q, recent), _item("other", other, q, recent)
+    first, second = _item("subject", subject, q, recent, tool), _item("other", other, q, recent, tool)
     if first and second and "M" in tool.kinds and "M" not in (first.kind, second.kind):
         raise MissingArgument("not_used")           # "accounts X and Y" could mean either one, or only payments between them
     return first, second

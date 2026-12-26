@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS messages (
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS other jsonb;
 CREATE TABLE IF NOT EXISTS turns (
   id bigserial PRIMARY KEY, case_id int NOT NULL REFERENCES cases, user_id int NOT NULL REFERENCES users, turn jsonb NOT NULL);
+-- What the officer asked before the last few questions, in short (app/ai/memory.py). "upto" is the last turn it covers.
+CREATE TABLE IF NOT EXISTS chat_summaries (
+  case_id int NOT NULL REFERENCES cases, user_id int NOT NULL REFERENCES users, upto bigint NOT NULL, summary jsonb NOT NULL, PRIMARY KEY (case_id, user_id));
 CREATE TABLE IF NOT EXISTS templates (
   id serial PRIMARY KEY, owner int REFERENCES users, name text NOT NULL, kind text NOT NULL CHECK (kind IN ('report', 'letter', 'email')),
   lang text NOT NULL, filename text NOT NULL, content bytea NOT NULL, created_at timestamp NOT NULL DEFAULT now());

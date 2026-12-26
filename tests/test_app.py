@@ -138,6 +138,19 @@ def test_chat_answers_from_records_and_is_restored(people):
     assert len(sign_in("officer").get(people["url"] + "/messages").json()) == 4
 
 
+def test_a_summary_of_older_questions_is_stored_for_each_case(people):
+    main.model.line = "case_summary none none all 10"
+    for _ in range(7):
+        people["me"].post(people["url"] + "/ask", json={"text": "case summary"})
+    turns = db.one("SELECT count(*) AS n FROM turns WHERE case_id = %s", people["case"])["n"]
+    said = people["me"].post(people["url"] + "/ask", json={"text": "What did we discuss earlier?"}).json()[-1]
+    assert str(turns) in said["text"] and said["other"]["lang"] == "ta"
+    kept = db.one("SELECT summary FROM chat_summaries WHERE case_id = %s", people["case"])["summary"]
+    assert kept["questions"] == turns - 4
+    again = people["me"].post(people["url"] + "/ask", json={"text": "What did we discuss earlier?"}).json()[-1]
+    assert again["text"] == said["text"]            # nothing is counted twice
+
+
 def test_chat_says_when_there_is_no_record(people):
     main.model.line = "number_profile P1 none all 10"
     a = people["me"].post(people["url"] + "/ask", json={"text": "who owns 5999999999"}).json()[1]

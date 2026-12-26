@@ -227,3 +227,38 @@ def test_the_same_handset_does_not_mean_the_earlier_item(store, fake_model):
         assert store.turns(1, 1)[-1].subject is None
     ask(1, 1, "Did he use the same handset?", store, fake_model(tool="connections", subject="none"))
     assert store.turns(1, 1)[-1].subject == P1
+
+
+def test_that_account_is_the_last_account_even_after_a_phone(store, fake_model):
+    ask(1, 1, "transactions of account 001234567890123", store, fake_model(tool="find_transactions", subject="A1"))
+    ask(1, 1, "who called 5000000001?", store, fake_model(tool="top_contacts", subject="P1"))
+    for text in ("where did the money from that account go?", "அந்தக் கணக்கில் இருந்து பணம் எங்கே போனது?"):
+        ask(1, 1, text, store, fake_model(tool="money_trail", subject="same"))
+        assert store.turns(1, 1)[-1].subject == Item("A", "001234567890123")
+
+
+@pytest.mark.parametrize("text", ["What did we discuss earlier?", "show my previous questions", "naan munnadi enna keten?", "நான் இதுவரை என்ன கேட்டேன்?"])
+def test_the_officer_can_ask_what_was_asked_before(store, fake_model, text):
+    assert ask(1, 1, text, store, fake_model()).sources == []
+    for _ in range(6):
+        ask(1, 1, "who called 5000000001?", store, fake_model(tool="top_contacts", subject="P1"))
+    ask(1, 1, "case summary", store, fake_model(tool="case_summary"))
+    a = ask(1, 1, text, store, fake_model())
+    assert "5000000001" in a.text and "(6)" in a.text and "7" in a.text and a.other["lang"] != ("ta" if "அ" in a.text else "en")
+    assert "5000000001" not in ask(2, 1, text, store, fake_model()).text            # another case remembers nothing
+
+
+def test_the_model_is_told_of_older_questions_without_any_value(store, fake_model):
+    for _ in range(6):
+        ask(1, 1, "who called 5000000001?", store, fake_model(tool="top_contacts", subject="P1"))
+    m = fake_model(tool="case_summary")
+    ask(1, 1, "case summary", store, m)
+    seen = m.calls[0][1]
+    assert seen.startswith("Long before: P: top_contacts") and "5000000001" not in seen
+
+
+def test_no_scored_question_is_taken_as_asking_about_the_chat():
+    from app.ai import memory
+    from app.ai.text import tag
+    from eval.run import load
+    assert not [q["question"] for q in load() if memory.asked(q["question"], tag(q["question"]))]

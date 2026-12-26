@@ -36,6 +36,7 @@ class _Store:
 
     def known_names(self, case_id): return KNOWN_NAMES
     def turns(self, case_id, user_id): return self.history
+    def memory(self, case_id, user_id): return None
     def save_turn(self, case_id, user_id, turn): self.saved = turn
     def save_message(self, *a): pass
     def audit(self, *a): pass

@@ -121,8 +121,29 @@
   },
   "linking": {"en": ["Please verify each point against its source."], "ta": ["ஒவ்வொரு விவரத்தையும் அதன் ஆதாரத்துடன் சரிபார்க்கவும்."]},
   "linking_words": {"en": "a an the this these there it they is are was were has have had in on at of to with and also records record show shows evidence case summary so far loaded according based as follows following including suggested steps step facts report letter statement statements request below here further addition additionally along please", "ta": "பதிவுகளில் பதிவுகளின்படி பதிவுகள் பதிவில் உள்ளவை உள்ளது உள்ளன இந்த இந்தப் மேலும் மற்றும் அத்துடன் கூடுதலாக வழக்கில் வழக்கின் வழக்கு ஆதாரங்கள் ஆதாரங்களின் சுருக்கம் இதுவரை கிடைத்த கிடைத்தவை விவரங்கள் விவரம் பின்வருமாறு இவை இது இதில் ஆகியவை ஆகும் காட்டுகின்றன காட்டுகிறது தெரிகிறது தெரிகின்றன அடுத்த நடவடிக்கைகள் நடவடிக்கை பரிந்துரைக்கப்படும் அறிக்கை கடிதம் ஏற்றப்பட்ட என்று என"},
+  "topics": {
+    "number_profile": {"en": "details of the number", "ta": "எண்ணின் விவரம்"},
+    "top_contacts": {"en": "frequent contacts", "ta": "அடிக்கடி தொடர்புகள்"},
+    "call_activity": {"en": "call activity", "ta": "அழைப்பு நேரங்கள்"},
+    "calls_between": {"en": "calls between two numbers", "ta": "இரு எண்களுக்கு இடையேயான அழைப்புகள்"},
+    "call_patterns": {"en": "unusual calls", "ta": "வழக்கத்திற்கு மாறான அழைப்புகள்"},
+    "calls_near_payments": {"en": "calls near payments", "ta": "பணப் பரிமாற்ற நேர அழைப்புகள்"},
+    "money_trail": {"en": "money trail", "ta": "பணத் தடம்"},
+    "find_transactions": {"en": "bank transactions", "ta": "வங்கிப் பரிவர்த்தனைகள்"},
+    "ip_sessions": {"en": "internet sessions", "ta": "இணைய இணைப்புகள்"},
+    "locations": {"en": "places", "ta": "இருந்த இடங்கள்"},
+    "connections": {"en": "connections", "ta": "தொடர்புகள்"},
+    "next_steps": {"en": "next steps", "ta": "அடுத்த நடவடிக்கைகள்"},
+    "case_summary": {"en": "case summary", "ta": "வழக்குச் சுருக்கம்"},
+    "legal": {"en": "law sections", "ta": "சட்டப் பிரிவுகள்"},
+    "draft_document": {"en": "letters and reports", "ta": "கடிதங்களும் அறிக்கைகளும்"}
+  },
   "messages": {
     "en": {
+      "nothing_asked": "You have not asked anything in this case yet.",
+      "asked_so_far": "You have asked {n} questions in this case. What they were about, latest first:",
+      "whole_case_topic": "The whole case",
+      "more_topics": "{n} more are not listed here.",
       "searched": "What you asked about {item} is not in this case's records.",
       "period": "Period: {start} to {end}",
       "about": "About: {item}",
@@ -149,6 +170,10 @@
       "which_phone": "More than one phone number is recorded under this name, and they may be different people. Please type the number you mean."
     },
     "ta": {
+      "nothing_asked": "இந்த வழக்கில் நீங்கள் இதுவரை எதுவும் கேட்கவில்லை.",
+      "asked_so_far": "இந்த வழக்கில் நீங்கள் கேட்ட கேள்விகள்: {n}. அவை எதைப் பற்றியவை, அண்மையது முதலில்:",
+      "whole_case_topic": "முழு வழக்கு",
+      "more_topics": "இங்கே காட்டப்படாதவை: {n}",
       "searched": "{item} பற்றி நீங்கள் கேட்டது இந்த வழக்கின் பதிவுகளில் இல்லை.",
       "period": "காலம்: {start} முதல் {end} வரை",
       "about": "விவரம்: {item}",

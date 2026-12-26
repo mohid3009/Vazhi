@@ -117,9 +117,9 @@ def _parse(raw: str, q: Tagged, recent: list[Turn]) -> Route | None:
     return Route(m[1], none(m[2]), none(m[3]), m[4], int(m[5]))
 
 
-def route(q: Tagged, recent: list[Turn], model) -> Route:
+def route(q: Tagged, recent: list[Turn], model, long_before: str = "") -> Route:
     schema = route_schema(q, recent)
-    history = "".join(f"Earlier: {_TAGS.sub('it', t.question_tagged)[:200]} -> {t.route.tool}\n" for t in recent[-RECENT_TURNS:])
+    history = long_before + "".join(f"Earlier: {_TAGS.sub('it', t.question_tagged)[:200]} -> {t.route.tool}\n" for t in recent[-RECENT_TURNS:])
     for _ in range(2):
         r = _parse(model.complete(SYSTEM, f"{history}Question: {q.text}", schema, 80), q, recent)
         if r:

@@ -22,9 +22,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import analysis, db, demo, docask, docs, graph, intake, share
-from app.ai import chat
+from app.ai import chat, memory
 from app.ai.answer import Answer, message
-from app.ai.route import Route, Turn
+from app.ai.route import RECENT_TURNS, Route, Turn
 from app.ai.server import ModelServer, ModelUnavailable
 from app.ai.tools import REGISTRY, Item
 from app.trail import Book, trail
@@ -493,6 +493,10 @@ def rejected(file_id: int, offset: int = 0, case: dict = Depends(own_case)):
 
 # ---------- chat ----------
 
+def _turn(t: dict) -> Turn:
+    return Turn(t["question_tagged"], Route(**t["route"]), Item(**t["subject"]) if t["subject"] else None)
+
+
 class Store:
     """Chat history, always for one case and one officer."""
 
@@ -502,7 +506,18 @@ class Store:
 
     def turns(self, case_id, user_id):
         rows = db.query("SELECT turn FROM turns WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 50", case_id, user_id)
-        return [Turn(t["question_tagged"], Route(**t["route"]), Item(**t["subject"]) if t["subject"] else None) for t in (r["turn"] for r in reversed(rows))]
+        return [_turn(r["turn"]) for r in reversed(rows)]
+
+    def memory(self, case_id, user_id):
+        """The stored summary of everything before the last few questions, brought up to date first."""
+        kept = db.one("SELECT upto, summary FROM chat_summaries WHERE case_id = %s AND user_id = %s", case_id, user_id) or {"upto": 0, "summary": None}
+        older = db.query("SELECT id, turn FROM turns WHERE case_id = %s AND user_id = %s AND id > %s ORDER BY id", case_id, user_id, kept["upto"])[:-RECENT_TURNS]
+        if not older:
+            return kept["summary"]
+        summary = memory.fold(kept["summary"], [_turn(r["turn"]) for r in older])
+        db.run("INSERT INTO chat_summaries VALUES (%s, %s, %s, %s) ON CONFLICT (case_id, user_id) DO UPDATE SET upto = excluded.upto, summary = excluded.summary",
+               case_id, user_id, older[-1]["id"], json.dumps(summary, ensure_ascii=False))
+        return summary
 
     def save_turn(self, case_id, user_id, turn):
         db.run("INSERT INTO turns (case_id, user_id, turn) VALUES (%s, %s, %s)", case_id, user_id, json.dumps(asdict(turn), ensure_ascii=False))
