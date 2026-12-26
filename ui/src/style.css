@@ -101,7 +101,9 @@ input[type="checkbox"] { width: 20px; height: 20px; border-radius: var(--r-full)
 #main, .about { background-image: url("./contours.svg"); }
 #main { flex: 1; min-width: 0; display: flex; flex-direction: column; outline: none; }
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.view-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-100); min-height: 64px; padding: var(--s-100) var(--s-300); background: var(--card); border-bottom: 1px solid var(--line); }
+.view-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-100); min-height: 64px; padding: var(--s-100) var(--s-300); background: var(--card); border-bottom: 1px solid var(--line); }
+.btn.language { background: #d6bd8a; border-color: #b3955a; color: #2a2925; font-weight: 600; }
+.btn.language:hover { background: #c9ab70; border-color: #8f7340; }
 .view-head > .language { align-self: start; margin-top: 4px; }
 .view-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-75); }
 .view-sub { padding: var(--s-100) var(--s-300) 0; overflow-wrap: anywhere; }
@@ -215,6 +217,17 @@ td > span:not(.tag, .chips) { display: block; }
 .badge.is-imei { --c: var(--imei); border-radius: 7px; }
 .badge.is-account { --c: var(--account); border-radius: 7px; }
 .badge.is-case { --c: var(--case); border-radius: 7px; }
+.badge.is-held { --c: var(--account); border-radius: 7px; }
+.badge.is-need { --c: var(--imei); border-radius: 7px; background: var(--card); color: var(--c); box-shadow: inset 0 0 0 2px var(--c); }
+.badge.is-left { --c: var(--case); border-radius: 7px; }
+.badge.is-unknown { --c: var(--muted); background: var(--card); color: var(--c); box-shadow: inset 0 0 0 2px var(--c); }
+.line-mark { width: 26px; border-top: 4px solid var(--phone); }
+.line-mark.is-maybe { border-top: 3px dashed var(--imei); }
+.line-mark.is-gone { border-color: var(--danger); }
+.stats { display: flex; flex-wrap: wrap; gap: var(--s-75) var(--s-300); }
+.stats li { display: flex; align-items: center; gap: var(--s-75); }
+.act-item.ranked { position: relative; padding-left: 44px; }
+.rank { position: absolute; left: 12px; top: 13px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--fg); color: var(--card); font-size: 0.76rem; font-weight: 700; }
 .ghost-mark { width: 16px; height: 16px; border: 2px dashed var(--muted); border-radius: 50%; }
 .thick-mark { width: 24px; height: 5px; border-radius: 9px; background: var(--phone); opacity: 0.6; }
 .kind-line { display: flex; align-items: center; gap: var(--s-75); }
@@ -229,7 +242,9 @@ td > span:not(.tag, .chips) { display: block; }
 .sheet .head td { background: var(--raised); font-weight: 600; }
 .sheet .hit td { background: var(--amber-soft); }
 .preview-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-100); }
-#record:has(.preview) { width: 520px; }
+#record:has(.preview) { width: min(520px, 38vw); }
+body:has(#record:not([hidden]) .preview) :is(.stats, .key:not(:has(button))) { display: none; }   /* the document is being read: the picture gets the room */
+body:has(#record:not([hidden]) .preview) .view-sub:has(> :only-child) { display: none; }
 .key li { display: flex; align-items: center; gap: var(--s-75); }
 .shape { width: 12px; height: 12px; background: var(--phone); border-radius: 50%; }
 .shape.is-imei { background: var(--imei); border-radius: 0; }

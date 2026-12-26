@@ -669,9 +669,24 @@ def preview(kind: Literal["phone", "imei", "account"], value: str, file: str | N
     return p
 
 
+def _rows(text: str) -> set[tuple[int | None, int]]:
+    """"1:7,1:9" is rows 7 and 9 of page 1. ":7" is row 7 of a file without pages."""
+    try:
+        return {(int(p) if p else None, int(n)) for p, n in (x.split(":") for x in text.split(",")[:200])}
+    except ValueError:
+        refuse(422, "not_found")
+
+
+@app.get("/api/cases/{case_id}/preview-rows")
+def preview_rows(file: str, rows: str, at: int = 0, case: dict = Depends(own_case)):
+    p = graph.preview_rows(case["id"], file, _rows(rows), at) or refuse(404, "not_found")
+    log(case, "viewed record", file)
+    return p
+
+
 @app.get("/api/cases/{case_id}/page-image")
-def page_image(file: str, page: int, value: str, case: dict = Depends(own_case)):
-    picture = graph.page_image(case["id"], file, page, value) or refuse(404, "not_found")
+def page_image(file: str, page: int, value: str | None = None, rows: str | None = None, case: dict = Depends(own_case)):
+    picture = graph.page_image(case["id"], file, page, value, _rows(rows) if rows else None) or refuse(404, "not_found")
     log(case, "viewed record", file)
     return Response(picture, media_type="image/png", headers={"Cache-Control": "no-store"})
 

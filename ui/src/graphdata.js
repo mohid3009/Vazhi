@@ -76,7 +76,7 @@ export function trailLayout(trail) {
   const nodes = [];
   for (const [c, ns] of columns) {
     ns.sort((a, b) => (arrived.get(a.id) ?? "").localeCompare(arrived.get(b.id) ?? ""));
-    ns.forEach((n, i) => nodes.push({ ...n, degree: 2, fx: c * 170, fy: (i - (ns.length - 1) / 2) * 140 }));
+    ns.forEach((n, i) => nodes.push({ ...n, degree: 2, fx: c * 200, fy: (i - (ns.length - 1) / 2) * 140 }));
   }
   const column = new Map(trail.nodes.map((n) => [n.id, n.column]));
   const seen = new Map();

@@ -22,6 +22,9 @@ import share from "@phosphor-icons/core/assets/regular/share-network.svg?raw";
 import receive from "@phosphor-icons/core/assets/regular/download-simple.svg?raw";
 import handset from "@phosphor-icons/core/assets/regular/device-mobile.svg?raw";
 import bank from "@phosphor-icons/core/assets/regular/bank.svg?raw";
+import user from "@phosphor-icons/core/assets/regular/user.svg?raw";
+import cash from "@phosphor-icons/core/assets/regular/money-wavy.svg?raw";
+import question from "@phosphor-icons/core/assets/regular/question.svg?raw";
 import lock from "@phosphor-icons/core/assets/regular/lock-key.svg?raw";
 import eye from "@phosphor-icons/core/assets/regular/eye.svg?raw";
 import hide from "@phosphor-icons/core/assets/regular/eye-slash.svg?raw";
@@ -29,7 +32,7 @@ import note from "@phosphor-icons/core/assets/regular/warning-circle.svg?raw";
 import logo from "./logo.svg?raw";
 import model from "@phosphor-icons/core/assets/regular/cpu.svg?raw";
 
-const ICONS = { folder, files, file, ask, trail, graph, matches, documents, plus, close, out, theme, users, audit, settings, model, language, phone, clock, share, receive, lock, eye, hide, note, handset, bank, logo };
+const ICONS = { folder, files, file, ask, trail, graph, matches, documents, plus, close, out, theme, users, audit, settings, model, language, phone, clock, share, receive, lock, eye, hide, note, handset, bank, user, cash, question, logo };
 
 export function icon(name) {
   const span = document.createElement("span");

@@ -213,6 +213,16 @@ def test_pdf_page_is_drawn(one):
     assert graph.page_image(one, f, 99, S1) is None and graph.page_image(one, "../x.pdf", 1, S1) is None
 
 
+def test_preview_of_the_rows_of_a_payment(one, money):
+    for e in money["edges"]:
+        for s in e["proof"]:
+            p = graph.preview_rows(one, s["file"], {(s["page"], s["row_no"])})
+            assert p["total"] == 1 and sum(r["hit"] for r in p["rows"]) == 1, s
+            if p["pdf"]:
+                assert graph.page_image(one, s["file"], s["page"], rows={(s["page"], s["row_no"])}) != graph.page_image(one, s["file"], s["page"])        # the row is marked
+    assert graph.preview_rows(one, "../secret.csv", {(None, 1)}) is None
+
+
 def test_no_law_without_a_fact_and_old_law_for_old_cases(one):
     empty = db.one("INSERT INTO cases (owner, crime_no, incident_date, station, district) SELECT owner, 'LAW/1', incident_date, station, district FROM cases WHERE id = %s RETURNING id", one)["id"]
     try:

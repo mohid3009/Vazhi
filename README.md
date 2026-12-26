@@ -6,7 +6,7 @@ Every answer shows the file and row it came from. Nothing leaves the computer.
 
 Two screens go beyond question and answer:
 
-- **Money trail** follows a payment from account to account. Solid lines are in the records, dashed lines need checking.
+- **Money trail** follows a payment from account to account. Solid lines are in the records, dashed lines need checking. Click an account or a payment to open the bank statement at that row.
   It lists the accounts to act on first, by last known balance, and the accounts whose statements are still missing.
 - **Case graph** links phones, handsets, accounts and other cases. Click an item to open the document it is in, or a link to see the rows behind it.
 

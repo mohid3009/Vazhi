@@ -196,9 +196,23 @@ def preview(case_id: int, kind: str, value: str, file: str | None = None, at: in
     if not f:
         return None
     hits = {(r["page"], r["row_no"]) for r in db.query("SELECT DISTINCT page, row_no FROM identifiers WHERE case_id = %s AND file_id = %s AND kind = %s AND value = %s", case_id, f["id"], kind, value)}
+    return {"files": [{k: x[k] for k in ("file", "record_type", "n")} for x in files], **_part(case_id, f, hits, at, value)}
+
+
+def _imported(case_id: int, file: str) -> dict | None:
+    return db.one("SELECT id, path AS file, kind, sha256, record_type FROM source_files WHERE case_id = %s AND path = %s AND status = 'imported'", case_id, file)
+
+
+def preview_rows(case_id: int, file: str, rows: set[tuple[int | None, int]], at: int = 0) -> dict | None:
+    """The part of a file around rows that are already known, such as the payments of a money trail."""
+    f = _imported(case_id, file)
+    return {"files": [{"file": f["file"], "record_type": f["record_type"], "n": len(rows)}], **_part(case_id, f, rows, at)} if f else None
+
+
+def _part(case_id: int, f: dict, hits: set, at: int, value: str | None = None) -> dict:
     path = _original(case_id, f)
     rows = [{"row_no": n, "page": p, "cells": cells, "hit": (p, n) in hits} for n, p, cells in parse.read_rows(path, f["kind"])] if path else []
-    has = [value in re.sub(r"[^\d|]", "", "|".join(r["cells"])) for r in rows]
+    has = [bool(value) and value in re.sub(r"[^\d|]", "", "|".join(r["cells"])) for r in rows]
     if any(has) and not any(h and r["hit"] for h, r in zip(has, rows)):         # a statement gives the phone on another line than the account number
         for h, r in zip(has, rows):
             r["hit"] = h
@@ -209,14 +223,26 @@ def preview(case_id: int, kind: str, value: str, file: str | None = None, at: in
     if head and head[1] < start:
         part = [rows[head[1]], *part]
     later = next((k for k, i in enumerate(found) if i >= start + SHOWN), None)
-    return {"files": [{k: x[k] for k in ("file", "record_type", "n")} for x in files], "file": f["file"], "pdf": f["kind"] == "native PDF", "changed": path is None,
-            "page": rows[found[at]]["page"] if found else None, "rows": part, "heading": head and rows[head[1]]["row_no"], "at": at, "total": len(found), "next": later}
+    return {"file": f["file"], "pdf": f["kind"] == "native PDF", "changed": path is None, "page": rows[found[at]]["page"] if found else None,
+            "rows": part, "heading": head and rows[head[1]]["row_no"], "at": at, "total": len(found), "next": later}
 
 
-def page_image(case_id: int, file: str, page: int, value: str) -> bytes | None:
-    """A picture of one PDF page with the item marked on it."""
-    f = db.one("SELECT path AS file, sha256 FROM source_files WHERE case_id = %s AND path = %s AND kind = 'native PDF'", case_id, file)
-    path = f and _original(case_id, f)
+def _row_box(page, cells: list[str]) -> dict | None:
+    """Where a table row is printed: the line on which most of its cells are found."""
+    lines = defaultdict(dict)
+    for cell in {c.strip() for c in cells if len(c.strip()) > 3}:
+        for m in page.search(re.escape(cell)):
+            lines[round(m["top"] / 4)][cell] = m
+    if not lines:
+        return None
+    best = max(lines.values(), key=len).values()
+    return {"x0": min(m["x0"] for m in best) - 2, "x1": max(m["x1"] for m in best) + 2, "top": min(m["top"] for m in best) - 2, "bottom": max(m["bottom"] for m in best) + 2}
+
+
+def page_image(case_id: int, file: str, page: int, value: str | None = None, rows: set | None = None) -> bytes | None:
+    """A picture of one PDF page with the item, or the rows, marked on it."""
+    f = _imported(case_id, file)
+    path = f and f["kind"] == "native PDF" and _original(case_id, f)
     if not path:
         return None
     with pdfplumber.open(path) as pdf:
@@ -224,7 +250,10 @@ def page_image(case_id: int, file: str, page: int, value: str) -> bytes | None:
             return None
         p = pdf.pages[page - 1]
         ink = [x["bottom"] for x in (*p.chars, *p.rects, *p.lines)]
-        found = p.search(re.escape(value))
+        if rows:
+            found = list(filter(None, (_row_box(p, cells) for n, at, cells in parse.read_rows(path, f["kind"]) if at == page and (at, n) in rows)))
+        else:
+            found = p.search(re.escape(value)) if value else []
         if ink:         # without the empty rest of the page
             p = p.crop((p.bbox[0], p.bbox[1], p.bbox[2], min(max(ink) + 30, p.bbox[3])))
         picture = p.to_image(resolution=160)

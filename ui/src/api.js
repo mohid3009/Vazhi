@@ -135,6 +135,7 @@ export function showPanel(title, ...content) {
 export function hidePanel() {
   if (panel.hidden) return;
   panel.hidden = true;
+  dispatchEvent(new Event("panelclosed"));
   if (opener?.isConnected) opener.focus();
 }
 addEventListener("keydown", (e) => { if (e.key === "Escape") hidePanel(); });

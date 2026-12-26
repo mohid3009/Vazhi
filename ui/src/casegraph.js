@@ -1,7 +1,8 @@
 // Case graph: how phones, handsets, accounts and other cases are linked, with the rows behind every link.
-import { act, api, btn, details, empty, fileName, h, heading, hidePanel, input, recordCard, rupees, select, showPanel, table, tabs, tr, when } from "./api.js";
+import { act, api, btn, details, empty, h, heading, hidePanel, input, recordCard, rupees, showPanel, table, tabs, tr, when } from "./api.js";
 import { icon } from "./icons.js";
 import { createGraph } from "./graph.js";
+import { preview } from "./preview.js";
 import { graphData, highlights, matchesQuery } from "./graphdata.js";
 import { t } from "./strings.js";
 
@@ -71,7 +72,7 @@ export async function graphView(main, app, { start = null } = {}) {
       }));
     const box = h("div", { class: "preview" }, h("p", { class: "muted" }, t("loading")));
     showPanel(n.name ?? n.label, ...top, box, actions);
-    const [p] = await Promise.all([act(null, () => api(`${base}/profile?kind=${n.kind}&value=${encodeURIComponent(n.value)}`)), act(null, () => preview(base, n, box))]);
+    const [p] = await Promise.all([act(null, () => api(`${base}/profile?kind=${n.kind}&value=${encodeURIComponent(n.value)}`)), act(null, () => preview(base, box, { kind: n.kind, value: n.value }))]);
     if (p && box.isConnected) actions.after(...profileParts(p));
   }
 
@@ -122,26 +123,6 @@ export async function graphView(main, app, { start = null } = {}) {
     h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key), side));
   draw();
   if (start && byId.has(start)) openNode(byId.get(start));
-}
-
-/** The document an item is in, opened at the row that mentions it. */
-async function preview(base, n, box, file, at = 0) {
-  const q = new URLSearchParams({ kind: n.kind, value: n.value, at });
-  if (file) q.set("file", file);
-  const p = await api(`${base}/preview?${q}`);
-  if (!box.isConnected) return;
-  const go = (f, i) => act(null, () => preview(base, n, box, f, i));
-  const pick = p.files.length > 1 ? select("file", p.files.map((f) => [f.file, `${fileName(f.file)} (${f.n})`]), { "aria-label": t("document"), onchange: (e) => go(e.target.value, 0) }) : h("p", { class: "body-5" }, fileName(p.file));
-  if (pick.options) pick.value = p.file;
-  const wide = Math.max(1, ...p.rows.map((r) => r.cells.length));
-  const line = (r) => h("tr", { class: [r.hit && "hit", r.row_no === p.heading && "head"].filter(Boolean).join(" ") || null }, h("th", { scope: "row" }, String(r.row_no ?? "")),
-    r.cells.map((c, i) => h("td", { colspan: i === r.cells.length - 1 && r.cells.length < wide ? String(wide - i) : null }, c)));
-  const image = () => { const src = new URLSearchParams({ file: p.file, page: p.page, value: n.value }); return h("img", { class: "page", src: `/api${base}/page-image?${src}`, alt: `${fileName(p.file)}, ${t("page", { n: p.page })}` }); };
-  const sheet = () => h("div", { class: "sheet", tabindex: "0", role: "region", "aria-label": fileName(p.file) }, h("table", { class: "caption-2" }, h("tbody", {}, p.rows.map(line))));
-  box.replaceChildren(h("h3", { class: "title-4" }, t("document")), pick,
-    p.changed ? h("p", { class: "warn" }, t("previewChanged")) : p.pdf && p.page ? image() : sheet(),
-    h("div", { class: "preview-foot caption-2 muted" }, h("span", {}, t("mentions", { n: p.total })), at > 0 && btn(t("firstMention"), () => go(p.file, 0), { kind: "btn-quiet" }), p.next != null && btn(t("nextMention"), () => go(p.file, p.next), { kind: "btn-quiet" })));
-  box.querySelector(".hit")?.scrollIntoView({ block: "nearest" });
 }
 
 function profileParts(p) {
