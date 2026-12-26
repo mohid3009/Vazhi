@@ -13,3 +13,6 @@ ui/dist/
 eval/results/*.tmp
 desktop/target/
 desktop/gen/
+
+landing/dist/
+landing/dist-ssr/
