@@ -176,3 +176,10 @@ def test_reading_stays_fast_on_long_input():
 ])
 def test_above_and_below_are_never_read_as_the_exact_amount(text, value):
     assert list(tag(text).values.values()) == [value]
+
+
+def test_round_amounts_are_recognised():
+    for q in ("Any round amount transfers?", "round-figure payments", "ரவுண்ட் தொகை உள்ளதா?", "round ah panam pochu"):
+        assert tag(q).round, q
+    for q in ("calls round the clock", "where did the money go?", "முழுத் தொகை எங்கே போனது?"):
+        assert not tag(q).round, q

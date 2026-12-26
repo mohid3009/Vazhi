@@ -24,7 +24,7 @@ const S = {
   helpLog: ["Sign-ins and work on cases are recorded in the audit log.", "உள்நுழைவுகளும் வழக்குப் பணிகளும் தணிக்கைப் பதிவில் பதிவாகும்."],
   demoTag: ["Demo: made-up records", "மாதிரி: கற்பனைப் பதிவுகள்"], demoOpen: ["Try the demo", "மாதிரியைப் பார்"],
   demoTitle: ["Try Vazhi", "வழி செயலியைப் பயன்படுத்திப் பாருங்கள்"],
-  demoText: ["Two made-up cases are ready to open. Nobody in them is real. Do not add real records here, because the demo has no password.", "இரண்டு கற்பனை வழக்குகள் தயாராக உள்ளன. அவற்றில் யாரும் உண்மையானவர்கள் அல்ல. மாதிரிக்குக் கடவுச்சொல் இல்லாததால் உண்மையான பதிவுகளை இங்கே சேர்க்க வேண்டாம்."],
+  demoText: ["Three sample cases are ready to open. One follows a crime reported in the news. All names and records are made up. Do not add real records here, because the demo has no password.", "மூன்று மாதிரி வழக்குகள் தயாராக உள்ளன. ஒன்று செய்தியில் வந்த ஒரு குற்றத்தைப் பின்பற்றுகிறது. எல்லாப் பெயர்களும் பதிவுகளும் கற்பனையானவை. மாதிரிக்குக் கடவுச்சொல் இல்லாததால் உண்மையான பதிவுகளை இங்கே சேர்க்க வேண்டாம்."],
   demoIO: ["Enter as officer", "அதிகாரியாக நுழை"], demoADMIN: ["Enter as administrator", "நிர்வாகியாக நுழை"],
   signInText: ["Use the username and password you were given.", "உங்களுக்குக் கொடுக்கப்பட்ட பயனர் பெயரையும் கடவுச்சொல்லையும் பயன்படுத்தவும்."],
   create: ["Create", "உருவாக்கு"],

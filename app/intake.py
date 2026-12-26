@@ -103,7 +103,7 @@ def import_file(f: dict) -> None:
 
 
 def work_once() -> bool:
-    f = db.one("UPDATE source_files SET status = 'importing' WHERE id = (SELECT id FROM source_files WHERE status = 'queued' ORDER BY id LIMIT 1) RETURNING *")
+    f = db.one("UPDATE source_files SET status = 'importing' WHERE id = (SELECT id FROM source_files WHERE status = 'queued' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *")
     if not f:
         return False
     try:

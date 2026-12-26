@@ -37,6 +37,10 @@
       "en": {"found": "Internet sessions:", "not_found": "No internet session records were found for this."},
       "ta": {"found": "இணைய இணைப்புப் பதிவுகள்:", "not_found": "இதற்கான இணைய இணைப்புப் பதிவு எதுவும் கிடைக்கவில்லை."}
     },
+    "locations": {
+      "en": {"found": "The records place this phone only near these towers. A tower covers an area, not an exact spot:", "not_found": "The records have no tower locations for this phone."},
+      "ta": {"found": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:", "not_found": "இந்த எண்ணுக்கான கோபுர இடம் எதுவும் பதிவுகளில் இல்லை."}
+    },
     "connections": {
       "en": {"found": "Connections found in the records:", "not_found": "No connection was found in the records."},
       "ta": {"found": "பதிவுகளில் கிடைத்த தொடர்புகள்:", "not_found": "பதிவுகளில் தொடர்பு எதுவும் கிடைக்கவில்லை."}
@@ -62,11 +66,13 @@
       "ta": {"found": "இன்னும் கொஞ்சம் விவரம் தரவும்.", "not_found": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேட்கவும். உதாரணமாக:\n• பணம் எங்கே சென்றது?\n• வழக்கத்திற்கு மாறான அழைப்புகள் உள்ளனவா?\n• அடுத்து என்ன செய்ய வேண்டும்?\nஒரு தொலைபேசி அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணைக் கேள்வியில் தட்டச்சு செய்யவும்."}
     },
     "unsupported": {
-      "en": {"found": "This cannot be answered from the case records.", "not_found": "This cannot be answered from the case records."},
-      "ta": {"found": "வழக்குப் பதிவுகளில் இருந்து இதற்குப் பதில் சொல்ல முடியாது.", "not_found": "வழக்குப் பதிவுகளில் இருந்து இதற்குப் பதில் சொல்ல முடியாது."}
+      "en": {"found": "This cannot be answered from the case records.", "not_found": "The case records do not show this. They hold calls, towers, internet sessions, subscriber details and bank transactions. They do not hold what was said, messages, photos or opinions."},
+      "ta": {"found": "வழக்குப் பதிவுகளில் இருந்து இதற்குப் பதில் சொல்ல முடியாது.", "not_found": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை."}
     }
   },
   "labels": {
+    "tower_calls": {"en": "{value} calls through {about}", "ta": "{about} வழியாக {value} அழைப்பு", "describe": "how many calls went through one tower"},
+    "more_towers": {"en": "{value} more towers are not listed here", "ta": "இங்கே காட்டப்படாத கோபுரங்கள்: {value}", "describe": "how many towers are not listed"},
     "holder": {"en": "{about} is registered to {value}", "ta": "{about} பதிவு செய்யப்பட்ட பெயர்: {value}", "describe": "who a phone number is registered to"},
     "call_total": {"en": "{value} calls in total for {about}", "ta": "{about} எண்ணின் மொத்த அழைப்பு: {value}", "describe": "total number of calls for a phone number"},
     "handset": {"en": "{about} was used in handset {value}", "ta": "{about} பயன்படுத்தப்பட்ட கைபேசி: {value}", "describe": "the handset a phone number was used in"},
@@ -136,6 +142,7 @@
       "wrong_kind": "That question does not fit the item you gave. Please check it and ask again.",
       "too_long": "The question is too long. Please ask one short question at a time.",
       "model_down": "Typed questions are not available right now. You can still use the menu buttons.",
+      "round_only": "Only round amounts of {amount} or more, in whole thousands. An indicator to verify.",
       "doc_form": "Check the details below, fill in what is missing, then choose Create. Nothing is sent.",
       "doc_ready": "Everything this document needs is in the records.",
       "doc_made": "The document is ready: version {version}. It is saved in Documents. Nothing has been sent.",
@@ -161,6 +168,7 @@
       "wrong_kind": "நீங்கள் கொடுத்த விவரத்திற்கு இந்தக் கேள்வி பொருந்தவில்லை. சரிபார்த்து மீண்டும் கேட்கவும்.",
       "too_long": "கேள்வி மிக நீளமாக உள்ளது. ஒரு நேரத்தில் ஒரு சிறிய கேள்வியைக் கேட்கவும்.",
       "model_down": "இப்போது தட்டச்சு செய்த கேள்விகளுக்குப் பதில் தர முடியவில்லை. கீழே உள்ள பொத்தான்களைப் பயன்படுத்தலாம்.",
+      "round_only": "முழுத் தொகைகள் மட்டும்: {amount} அல்லது அதற்கு மேல், ஆயிரங்களில். சரிபார்க்க வேண்டிய குறிப்பு.",
       "doc_form": "கீழே உள்ள விவரங்களைச் சரிபார்த்து, விடுபட்டவற்றை நிரப்பி, உருவாக்கு என்பதைத் தேர்ந்தெடுக்கவும். எதுவும் அனுப்பப்படாது.",
       "doc_ready": "இந்த ஆவணத்துக்குத் தேவையான எல்லா விவரங்களும் பதிவுகளில் உள்ளன.",
       "doc_made": "ஆவணம் தயார்: பதிப்பு {version}. அது ஆவணங்கள் பகுதியில் சேமிக்கப்பட்டுள்ளது. எதுவும் அனுப்பப்படவில்லை.",

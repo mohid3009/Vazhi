@@ -1,4 +1,4 @@
-"""The database queries behind the assistant's 16 tools. Every fact carries the rows it came from."""
+"""The database queries behind the assistant's tools. Every fact carries the rows it came from."""
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -193,8 +193,9 @@ def calls_near_payments(case_id, *, subject=None, period=None, hours=None, limit
         seen.add(key)
         at = datetime.combine(t["date"], t["time"])
         calls = db.query(f"{_CALLS} AND t.other_kind = 'phone' AND t.at BETWEEN %s AND %s" + (" AND (t.subject = ANY(%s) OR t.other = ANY(%s))" if phones is not None else "")
-                         + " ORDER BY abs(extract(epoch FROM t.at - %s)) LIMIT 3", case_id, at - timedelta(minutes=minutes), at + timedelta(minutes=minutes), *([phones, phones] if phones is not None else []), at)
-        for c in calls:
+                         + " ORDER BY abs(extract(epoch FROM t.at - %s)), t.id LIMIT 6", case_id, at - timedelta(minutes=minutes), at + timedelta(minutes=minutes), *([phones, phones] if phones is not None else []), at)
+        once = {(frozenset((c["subject"], c["other"])), c["at"]): c for c in reversed(calls)}       # both phones' records may hold the same call
+        for c in [c for c in calls if c in once.values()][:3]:
             f.put("call_before" if c["at"] <= at else "call_after", f"{rupees(t['debit'] or t['credit'])}, {_at(t)}", f"{c['subject']} – {c['other']}, {c['at']:%H:%M}", [c, t])
     return _result("calls_near_payments", f, subject, period)
 
@@ -282,9 +283,11 @@ def money_trail(case_id, *, subject=None, other=None, period=None, **_):
     return _result("money_trail", f, subject, period)
 
 
-def find_transactions(case_id, *, subject=None, other=None, period=None, hours=None, limit=10, **_):
+def find_transactions(case_id, *, subject=None, other=None, period=None, hours=None, limit=10, round_only=False, **_):
     f, book = _Facts(), Book(case_id)
     rows, untimed = _fitting(case_id, book, [i for i in (subject, other) if i], period), []
+    if round_only:
+        rows = [t for t in rows if book.is_round(t["debit"] or t["credit"])]
     if hours and hours[0] != hours[1] % 24:
         start, end = hours[0], hours[1] % 24 or 24
         untimed = [t for t in rows if not t["time"]]
@@ -294,7 +297,7 @@ def find_transactions(case_id, *, subject=None, other=None, period=None, hours=N
         f.put("tx_out" if t["debit"] else "tx_in", rupees(t["debit"] or t["credit"]), f"{t['account']}, {_at(t)}", [t])
     f.put("more_rows", len(rows) - limit, "", rows[limit:])
     f.put("no_time", len(untimed), "", untimed)
-    return _result("find_transactions", f, subject, period, hours)
+    return replace(_result("find_transactions", f, subject, period, hours), round_from=book.round_minimum if round_only else None)
 
 
 # ---------- internet, links, whole case ----------
@@ -320,6 +323,22 @@ def ip_sessions(case_id, *, subject=None, period=None, hours=None, limit=10, **_
             if m["kind"] == "ip" and m["value"] == subject.value:
                 f.put("also_in_case", m["crime_no"], m["value"], m["there"])
     return _result("ip_sessions", f, subject, period, hours)
+
+
+def locations(case_id, *, subject, period=None, hours=None, limit=10, **_):
+    """Towers from the phone's own call record. In someone else's record the tower is theirs, so it is never used."""
+    f, p = _Facts(), _phone(case_id, subject)
+    if p:
+        lim, args = _limits(period, hours, "t.at")
+        towers: dict = {}
+        for r in db.query(f"{_CALLS.replace('t.forwarded_to', 't.tower, t.cell_id')} AND t.subject = %s AND coalesce(t.tower, t.cell_id) IS NOT NULL{lim} ORDER BY t.at", case_id, p, *args):
+            towers.setdefault(r["tower"] or r["cell_id"], []).append(r)
+        found = sorted(towers.items(), key=lambda x: -len(x[1]))
+        for place, rows in found[:limit]:
+            first, last = day(rows[0]["at"]), day(rows[-1]["at"])
+            f.put("tower_calls", len(rows), f"{place} ({first if first == last else f'{first} – {last}'})", rows)
+        f.put("more_towers", len(found) - limit, "", [rows[0] for _, rows in found[limit:]])
+    return _result("locations", f, subject, period, hours)
 
 
 def _node(case_id: int, item: Item) -> str | None:
@@ -380,14 +399,17 @@ def next_steps(case_id, **_):
     for r in db.query("SELECT other, count(*) AS n FROM call WHERE case_id = %s AND other_kind = 'phone' AND other NOT IN (SELECT subject FROM calls WHERE case_id = %s) "
                       "GROUP BY 1 HAVING count(*) >= %s ORDER BY 2 DESC, 1 LIMIT 3", case_id, case_id, MIN_CONTACT):
         f.put("step_call_records", r["n"], r["other"], db.query(f"{_CALLS} AND t.other = %s ORDER BY t.at LIMIT 50", case_id, r["other"]))
-    start = next(iter(book.roots()), None)
-    if start:
+    told = set()
+    for start in book.roots()[:5]:          # ponytail: the five largest first payments. More would crowd out the other steps
         t = trail(case_id, start["id"], book)
         into = lambda nid: [r for e in t["edges"] if e["target"] == nid for r in e["proof"]]
         for a in [a for a in t["no_statement"] if not a["possible"]][:3]:
-            f.put("step_statement", rupees(a["received"]), a["number"], into(a["node"]))
+            if a["number"] not in told and len(f) < 9:
+                told.add(a["number"])
+                f.put("step_statement", rupees(a["received"]), a["number"], into(a["node"]))
         for e in t["edges"]:
-            if len(f) < 9 and e["match"] in ("missing", "possible", "unknown"):
+            if len(f) < 9 and e["id"] not in told and e["match"] in ("missing", "possible", "unknown"):
+                told.add(e["id"])
                 to = next(n["number"] for n in t["nodes"] if n["id"] == (e["source"] if e["match"] == "unknown" else e["target"]))
                 f.put({"missing": "step_missing", "possible": "step_verify", "unknown": "step_trace"}[e["match"]], rupees(e["amount"]), to, e["proof"])
     for s in db.query("SELECT s.*, f.path AS file FROM subscribers s JOIN source_files f ON f.id = file_id WHERE s.case_id = %s AND address IS NOT NULL ORDER BY s.id LIMIT 2", case_id):

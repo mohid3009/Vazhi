@@ -34,6 +34,12 @@ class Tagged:
     values: dict[str, str]
     hours: tuple[int, int] | None = None
     unread: str | None = None       # name of the message in wording.json to ask with
+    round: bool = False             # only round amounts are wanted
+
+
+_ROUND = re.compile(
+    r"\bround(?:ed)?[\s-]+(?:amounts?|figures?|sums?|numbers?|values?|transfers?|transactions?|payments?|credits?|debits?|deposits?|withdrawals?|thousands?|lakhs?|rupees?)\b"
+    r"|\bround[\s-]?(?:ah|aa|ana)\b|ரவுண்ட்|முழுத் ?தொகை(?:கள்|களில்|யிலான)", re.I)
 
 
 def detect_language(text: str) -> Literal["ta", "en", "tanglish"]:
@@ -262,4 +268,4 @@ def tag(text: str, known_names: Iterable[str] = ()) -> Tagged:
         rest = pattern.sub(note, rest)
     if any(t[0] == "M" for t in values) and _COMPARED.search(rest) or _UNIT_LEFT.search(rest):
         unclear.append("which_amount")
-    return Tagged(out, values, hours, unclear[0] if unclear else _unread(_hours(out)[1], names))
+    return Tagged(out, values, hours, unclear[0] if unclear else _unread(_hours(out)[1], names), bool(_ROUND.search(text)))

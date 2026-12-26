@@ -8,7 +8,7 @@ import psycopg
 import pytest
 
 from app import db, intake
-from app.parse import detect, file_kind, imei, money, parse, phone, when
+from app.parse import _read_narration, detect, file_kind, imei, money, parse, phone, when
 from sample.generate import A_1188, S1, S2, big_cdr
 
 
@@ -137,3 +137,9 @@ def test_large_call_record_is_fast(cases, tmp_path):
     assert db.one("SELECT count(*) AS n FROM calls WHERE case_id = %s", case)["n"] == 100_000
     assert took < 60, took
     db.run("DELETE FROM calls WHERE case_id = %s", case)
+
+
+@pytest.mark.parametrize("text, party", [("SALARY CREDIT", None), ("OPENING TRANSFER OWN ACCOUNT", None), ("P2P USDT PURCHASE CRYPTO EXCHANGE", None),
+                                         ("IMPS/611111111101/TEST VICTIM", "TEST VICTIM"), ("UPI/611111111102/RAVI TEST/A/C 300000009023", "RAVI TEST")])
+def test_a_description_is_not_kept_as_a_name(text, party):
+    assert _read_narration(text, "")["party"] == party

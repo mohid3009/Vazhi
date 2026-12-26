@@ -72,6 +72,7 @@ class ToolResult:
     period: tuple[date, date] | None = None
     searched_for: str | None = None
     hours: tuple[int, int] | None = None                # set only if the tool really limited itself to them
+    round_from: Decimal | None = None                   # set if only round amounts from this one up are listed
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ class Tool:
 
     def call(self, case_id: int, *, subject: Item | None = None, other: Item | None = None,
              period: tuple[date, date] | None = None, limit: int = 10, hours: tuple[int, int] | None = None,
-             lang: str = "en") -> ToolResult:
+             lang: str = "en", **more) -> ToolResult:
         given = {"subject": subject, "other": other}
         for name in self.needs:
             if given[name] is None:
@@ -99,7 +100,7 @@ class Tool:
             raise MissingArgument("not_used")
         if period and "period" not in self.takes or hours and "hours" not in self.takes:
             raise MissingArgument("cannot_limit")
-        return self.run(case_id, subject=subject, other=other, period=period, limit=limit, hours=hours, lang=lang)
+        return self.run(case_id, subject=subject, other=other, period=period, limit=limit, hours=hours, lang=lang, **more)
 
 
 def period_range(period: str, today: date | None = None, dates: list[date] = ()) -> tuple[date, date] | None:
@@ -136,11 +137,12 @@ REGISTRY: dict[str, Tool] = {t.name: t for t in [
     Tool("money_trail", "Follow the money: where it went, and which accounts received it.", (), "AMH", _not_connected, ("other", "period")),
     Tool("find_transactions", "List bank transactions for an account, person, amount or date.", (), "AMHD", _not_connected, ("other", "period", "hours")),
     Tool("ip_sessions", "Internet sessions and IP addresses.", (), "NPH", _not_connected, ("period", "hours")),
+    Tool("locations", "Which cell towers, cities or areas a phone was in. Never for money.", ("subject",), "PH", _not_connected, ("period", "hours")),
     Tool("connections", "How things are linked: shared phones, handsets or accounts, and other cases.", (), "PAINH", _not_connected, ("other",)),
     Tool("next_steps", "What the officer should do next.", (), "", _not_connected),
     Tool("case_summary", "Summary of all evidence in the case so far.", (), "", _not_connected),
     Tool("legal", "Law sections that may apply. Only when the officer asks about law.", (), "", _not_connected),
     Tool("draft_document", "Write a letter, notice, report or email.", (), "", _not_connected),
     Tool("clarify", "The question is unclear, a greeting, or not a real question.", (), "", _not_connected),
-    Tool("unsupported", "Not about this case's records, such as news, weather, opinions or guilt.", (), "", _not_connected),
+    Tool("unsupported", "Things these records never hold: what was said, messages, photos, vehicles, news, weather, opinions or guilt.", (), "", _not_connected),
 ]}

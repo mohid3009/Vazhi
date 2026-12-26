@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app import db, intake
@@ -22,8 +24,8 @@ def add_case(owner: int, folder, crime_no: str) -> int:
     intake.scan(case)
     files = db.query("SELECT id, record_type FROM source_files WHERE case_id = %s AND status = 'ready' AND record_type <> 'Other'", case)
     intake.choose(case, files)
-    while intake.work_once():
-        pass
+    while intake.work_once() or db.one("SELECT 1 FROM source_files WHERE case_id = %s AND status IN ('queued', 'importing') LIMIT 1", case):
+        time.sleep(0.01)            # the app's own worker may hold one of the files
     return case
 
 

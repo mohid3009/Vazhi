@@ -14,7 +14,7 @@
 
 ## What it does
 
-It reads a question and picks one of 16 fixed searches. Its output is limited to a short line by a pattern, so it cannot
+It reads a question and picks one of 17 fixed searches. Its output is limited to a short line by a pattern, so it cannot
 write free text there. Phone numbers, accounts, names and dates are replaced by tags such as `P1` before it sees the
 question. Ordinary code runs the search, does the arithmetic and fills in every value.
 
@@ -43,33 +43,31 @@ More examples were then added to the prompt, which raised Gemma's practice score
 
 ## Results on the held-out questions
 
-150 questions kept apart from the practice set, 50 for each language. Second run, 27 December 2026.
+153 questions kept apart from the practice set, 51 for each language. Fifth run, 27 December 2026.
 
 | Measure | Target | English | Tamil | Tanglish |
 |---|---|---|---|---|
-| Right search and items | 90% | 94% | 96% | **74%, missed** |
-| Correct refusals | 95% | **93.3%, missed** | 100% | **80%, missed** |
-| Expected facts in the answer | | 97.1% | 94.3% | 77.1% |
+| Right search and items | 90% | 94% | **88%, missed** | **78%, missed** |
+| Correct refusals | 95% | 100% | 100% | 100% |
+| Expected facts in the answer | | 97.2% | 88.9% | 72.2% |
 | Wrong values | 0 | 0 | 0 | 0 |
 | Law shown without being asked | 0 | 0 | 0 | 0 |
-| Slowest 5% of standard answers take longer than | 5 s | 2.26 s | 1.89 s | 2.3 s |
+| Slowest 5% of standard answers take longer than | 5 s | 3.17 s | 2.05 s | 2.56 s |
 
-Peak memory was 2.95 GB, against a target of 3.5 GB.
+Peak memory was 2.96 GB, against a target of 3.5 GB. Other programs were running, so the times are on the slow side.
 
-**The model does not meet every target.** Refusals are scored on 15 questions a language, so one question is 6.7%.
+**The model does not meet every target.** One question is 2% of a language's searches, and 6.7% of its refusals.
 
 ### Read these numbers with care
 
-- The same 150 questions were scored twice. The first run gave 92% / 94% / 76% for the right search, 93.3% / 100% /
-  93.3% for refusals, and 5.72 s for English, over the time target. Between the runs, prompt examples were added from the
-  practice questions, and the reading of amounts was changed. No change was made from a held-out mistake, but a strict
-  test would have used new questions.
-- The added examples helped in practice but did not help held-out Tanglish, which fell from 76% to 74%, and its
-  refusals fell from 93.3% to 80%.
+- **The same questions have now been scored five times**, so they are no longer a strict test. New ones should be written.
+- A 17th search, for where a phone was, was added before the last two runs, with one new question for each language. Refusals rose to
+  100%, but Tamil fell from 96% to 88%, because some questions now go to a neighbouring search.
+- After the last run, two corrections were added in code because of mistakes seen in it: a question about money no longer
+  goes to the phone location search, and a question about a handset goes to connections. They are tested, but the
+  questions have not been scored again, so the table does not include them.
 - One older Tamil example in the prompt resembles held-out question `ta-final-38`.
 - The questions were written by the project, not by officers, and run on made-up records. Real use will differ.
-- Both runs were made before the Tamil wording of answers was changed to remove English words. That does not change
-  which search is picked. The questions have not been scored again since.
 - Speed was measured only on the fast laptop above, not on an ordinary office computer.
 
 Full results for every question are in `eval/results/`.

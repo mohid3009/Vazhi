@@ -16,6 +16,7 @@ _FACTS = {
     "money_trail": (_PAYMENT, ("last_balance", "₹1,00,000", "001234567890123")),
     "find_transactions": (_PAYMENT,),
     "ip_sessions": (("ip_session", "3", "10.0.0.7"),),
+    "locations": (("tower_calls", "20", "SYNTHETIC Tower"),),
     "connections": (("shared_handset", "5000000002", "5000000001"),),
     "next_steps": (("step_call_records", "14", "5000000002"), ("step_statement", "₹2,45,000", "001234567890123")),
     "case_summary": (("call_total", "20", "5000000001"), _PAYMENT, _CONTACTS[0]),

@@ -14,7 +14,7 @@ All data in this repository is synthetic.
 
 ## How it works
 
-The language model does one job: it turns a question into one of 16 fixed searches. Ordinary code runs the search, does
+The language model does one job: it turns a question into one of 17 fixed searches. Ordinary code runs the search, does
 the arithmetic, and fills in every number, name and date. The model can also order and join sentences in summaries, and
 that text is checked before it is shown. So a wrong model choice can give the wrong search, but not an invented value.
 
@@ -68,7 +68,9 @@ To try it without real records, make two sample cases and choose one as a case f
 .\desktop\target\release\vazhi.exe --demo
 ```
 
-Or choose **Try the demo** on the sign-in page. It opens a second window with two made-up cases and no passwords. The demo
+Or choose **Try the demo** on the sign-in page. It opens a second window with three sample cases and no passwords.
+Case STUDY 1/2024 follows a Rs 4.67 crore fraud reported in Chennai in September 2024. Its method and totals come from the
+news reports listed in its `READ FIRST.txt`; its names, numbers, accounts and exact dates are made up. The demo
 keeps its data in `data-demo/`; delete that folder to start it afresh. It refuses to open a folder that has real accounts.
 
 ## Test

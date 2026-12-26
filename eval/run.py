@@ -68,7 +68,7 @@ def _numbers(text: str) -> set[str]:
 _REAL = _numbers("\n".join(f"{f.value} {f.about}" for t in fakes.tools().values() for f in t.run(1).facts))
 
 
-_SCOPE = tuple(m[k].split("{")[0] for m in WORDING["messages"].values() for k in ("period", "hours"))      # written by code
+_SCOPE = tuple(m[k].split("{")[0] for m in WORDING["messages"].values() for k in ("period", "hours", "round_only"))      # written by code
 
 
 def wrong_values(text: str, question: str) -> list[str]:

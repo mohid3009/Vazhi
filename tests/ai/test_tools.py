@@ -7,7 +7,7 @@ from app.ai.tools import REGISTRY, Fact, Item, MissingArgument, Source, Tool, To
 NAMES = {
     "number_profile", "top_contacts", "call_activity", "calls_between", "call_patterns", "calls_near_payments",
     "money_trail", "find_transactions", "ip_sessions", "connections", "next_steps", "case_summary", "legal",
-    "draft_document", "clarify", "unsupported",
+    "draft_document", "clarify", "unsupported", "locations",
 }
 
 

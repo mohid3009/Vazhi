@@ -427,6 +427,11 @@ def _parse_caf(rows, above: str, out: Parsed) -> None:
 _MODES = ["UPI", "IMPS", "NEFT", "RTGS", "ATM", "CASH", "CHQ", "CHEQUE", "POS", "ECOM", "INTEREST", "CHARGES"]
 
 
+# A description with one of these is not a person: "SALARY CREDIT", "FIXED DEPOSIT CLOSED". As a name it would make
+# ordinary questions about an "account" or a "deposit" look like questions about someone.
+_NOT_A_NAME = set("ACCOUNT ACCOUNTS BANK BALANCE BILL BRANCH CASH CHARGE CHARGES CHEQUE CREDIT DEBIT DEPOSIT DEPOSITS EMI EXCHANGE FEE FEES INTEREST LOAN OPENING PURCHASE RECHARGE REFUND REVERSAL SALARY TAX WITHDRAWAL".split())
+
+
 def _reference(raw: str) -> str | None:
     """A usable bank reference. "N/A", numbers damaged by Excel and very short ones would match unrelated payments."""
     s = re.sub(r"[^A-Za-z0-9]", "", raw).upper()
@@ -449,7 +454,7 @@ def _read_narration(text: str, given_ref: str) -> dict:
         target = m[1].replace("*", "X") if m and m[1].lstrip("0") != ref else None
     parts = [p.strip() for p in re.split(r"[/|]| - ", text)]
     skip = set(_MODES) | {"DR", "CR", "TO", "FROM", "TRANSFER", "PAYMENT", "SBIN", "HDFC", "ICIC", "WDL", "P2A", "P2M"}
-    party = next((p for p in parts if re.fullmatch(r"[A-Za-z][A-Za-z .&']{2,60}", p) and p.upper() not in skip and not set(p.upper().split()) <= skip), None)
+    party = next((p for p in parts if re.fullmatch(r"[A-Za-z][A-Za-z .&']{2,60}", p) and not set(p.upper().split()) <= skip and not set(p.upper().split()) & _NOT_A_NAME), None)
     return {"mode": mode, "ref": ref, "party_account": target, "party": party}
 
 

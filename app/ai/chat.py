@@ -25,6 +25,7 @@ _REFERS = re.compile(
     r"|அதே|அது|அவர்|அவன்|அந்தக?ப?்? ?(எண்|கணக்க|பண|நபர்|போன்)", re.I)
 
 
+_SHARED = re.compile(r"\b(?:the |a |one )?same (?:handset|device|imei|mobile handset)s?\b", re.I)
 _SAME_ITEM = re.compile(r"\b(?:that|this|same) (?:account|person|number)\b|\b(?:a[dt]he|antha|andha) (?:account|aal)\b|(?:அதே|அந்தக?்?) ?(?:கணக்க|account|நபர்)", re.I)
 
 
@@ -59,6 +60,8 @@ def ask(case_id: int, user_id: int, question: str, store, model, view: str | Non
         r = replace(r, tool="draft_document")
     if documents and r.tool == "draft_document":
         return _document(case_id, user_id, question, r, q, recent, lang, store, model, documents)
+    if q.round:                 # the model has no word for this, and would list every payment
+        r = replace(r, tool="find_transactions")
     return _run(case_id, user_id, r, q, recent, lang, store, model)
 
 
@@ -104,6 +107,10 @@ def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item |
     tool = REGISTRY[r.tool]
     # A date is a period, not an item. "same" means nothing to a tool that covers the whole case.
     subject, other = (None if g and (g[0] == "D" or g == "same" and not tool.kinds) else g for g in (r.subject, r.other))
+    # "Who used the same handset?" compares phones with each other. It does not point back to an earlier question.
+    text = _SHARED.sub(" ", q.text)
+    if text != q.text and not tool.needs and not _REFERS.search(text):
+        subject, other = (None if g == "same" else g for g in (subject, other))
     if "other" not in tool.needs and other in ("same", subject):
         if "other" not in tool.takes or subject in (None, other):
             subject, other = subject or other, None
@@ -115,7 +122,7 @@ def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item |
             other = t
         else:
             raise MissingArgument("not_used")
-    if not subject and tool.kinds and _REFERS.search(q.text):
+    if not subject and tool.kinds and _REFERS.search(text if not tool.needs else q.text):
         subject = "same"
     if subject and subject[0] == "M" and not other and "other" in tool.takes and _SAME_ITEM.search(q.text):
         other = "same"
@@ -140,7 +147,7 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
             if dates:
                 r = replace(r, period="dates_in_question")
             result = tool.call(case_id, subject=subject, other=other, period=period_range(r.period, dates=dates),
-                               limit=r.limit, hours=q.hours, lang=lang)
+                               limit=r.limit, hours=q.hours, lang=lang, **({"round_only": True} if q.round else {}))
             if result.facts:        # always say whose data this is
                 result = replace(result, searched_for=", ".join(str(i) for i in (subject, other) if i) or None)
     except MissingArgument as e:

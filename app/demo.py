@@ -9,6 +9,7 @@ import secrets
 import bcrypt
 
 from app import db, intake
+from sample import chennai_2024
 from sample.generate import generate
 
 FOLDER = db.ROOT / "data-demo"
@@ -29,15 +30,19 @@ def prepare() -> None:
     for role, (name, full) in USERS.items():        # nobody knows these passwords: the demo buttons are the only way in
         db.run("INSERT INTO users (username, full_name, role, password_hash) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
                name, full, role, bcrypt.hashpw(secrets.token_bytes(32).hex().encode(), bcrypt.gensalt(4)).decode())
-    if not db.one("SELECT 1 FROM cases LIMIT 1"):
-        owner = db.one("SELECT id FROM users WHERE username = %s", USERS["IO"][0])["id"]
-        folders = generate(db.DATA / "sample")
-        for which, crime_no, about in (("two", "102/2026", "One phone's calls only. It shares a number with 101/2026."),
-                                       ("one", "101/2026", "Start here. Calls, internet use, subscriber forms and bank statements.")):        # the fuller case last, so it is listed first
-            case = db.one("INSERT INTO cases (owner, crime_no, incident_date, station, district, description, folder) VALUES (%s, %s, '2026-11-12', 'Demo Station', 'Chennai', %s, %s) RETURNING id",
-                          owner, crime_no, about, str(folders[which]))["id"]
-            intake.scan(case)
-            intake.choose(case, db.query("SELECT id, record_type FROM source_files WHERE case_id = %s AND status = 'ready' AND record_type <> 'Other'", case))
-            while intake.work_once():
-                pass
+    owner = db.one("SELECT id FROM users WHERE username = %s", USERS["IO"][0])["id"]
+    folders = db.DATA / "sample"
+    # the fullest case last, so it is listed first
+    for crime_no, date, station, about, make in (
+            ("102/2026", "2026-11-12", "Demo Station", "One phone's calls only. It shares a number with 101/2026.", lambda: generate(folders)["two"]),
+            (chennai_2024.CRIME_NO, chennai_2024.INCIDENT, "Practice case", chennai_2024.ABOUT, lambda: chennai_2024.generate(folders)),
+            ("101/2026", "2026-11-12", "Demo Station", "Start here. Calls, internet use, subscriber forms and bank statements.", lambda: generate(folders)["one"])):
+        if db.one("SELECT 1 FROM cases WHERE crime_no = %s", crime_no):
+            continue
+        case = db.one("INSERT INTO cases (owner, crime_no, incident_date, station, district, description, folder) VALUES (%s, %s, %s, %s, 'Chennai', %s, %s) RETURNING id",
+                      owner, crime_no, date, station, about, str(make()))["id"]
+        intake.scan(case)
+        intake.choose(case, db.query("SELECT id, record_type FROM source_files WHERE case_id = %s AND status = 'ready' AND record_type <> 'Other'", case))
+        while intake.work_once():
+            pass
     on = True

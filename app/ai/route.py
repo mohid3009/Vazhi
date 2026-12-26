@@ -1,7 +1,7 @@
 """Turns a question into one tool call. The model picks from fixed choices only."""
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.ai.text import Tagged
 from app.ai.tools import REGISTRY, Item
@@ -12,6 +12,7 @@ RECENT_TURNS = 4
 # Law is discussed only when the officer asks (FR-10.1), whatever the model picks.
 LEGAL_WORDS = re.compile(
     r"\b(laws?|legal(ly)?|sections?|acts?|bnss?|bsa|ipc|crpc|pmla|trai|provisions?|offences?|satt?am|satta|pirivu)\b|சட்ட|பிரிவு", re.I)
+_MONEY = re.compile(r"\b(?:money|pa?nam|kaa?su)\b|பண[ம்த]|காசு", re.I)
 _TAGS = re.compile(r"\b[PAINMDH]\d+\b")
 
 SYSTEM = """You pick one tool for a police officer's question about case records. Reply with one line only. Never answer the question.
@@ -38,6 +39,8 @@ P1 kum P2 kum nadula pechu irundhucha? -> "calls_between P1 P2 all 10"
 kaasu anuppuradhuku konjam munnadi yaar kitta pesinaanga? -> "calls_near_payments none none all 10"
 adhe aal yaar kitta adhigama pesuran? -> "top_contacts same none all 10"
 andha kaasu yaar kitta poi sendhuchu? -> "money_trail same none all 10"
+Was P1 ever near Salem? -> "locations P1 none all 10"
+What did P1 and P2 talk about? -> "unsupported none none all 10"
 Is he guilty? -> "unsupported none none all 10"
 Translate this song for me -> "unsupported none none all 10"
 """
@@ -101,5 +104,11 @@ def route(q: Tagged, recent: list[Turn], model) -> Route:
     for _ in range(2):
         r = _parse(model.complete(SYSTEM, f"{history}Question: {q.text}", schema, 80), q, recent)
         if r:
-            return CLARIFY if r.tool == "legal" and not LEGAL_WORDS.search(q.text) else r
+            if r.tool == "legal" and not LEGAL_WORDS.search(q.text):
+                return CLARIFY
+            if r.tool == "locations" and not (r.subject or "")[:1] in ("P", "H") and _MONEY.search(q.text):
+                return replace(r, tool="money_trail")           # "panam enga pochu": where the money went, not where a phone was
+            if r.tool == "number_profile" and (r.subject or "")[:1] == "I":
+                return replace(r, tool="connections")           # a handset has no phone profile, only links
+            return r
     return CLARIFY

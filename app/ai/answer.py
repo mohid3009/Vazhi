@@ -9,7 +9,7 @@ from pathlib import Path
 from app.ai.route import LEGAL_WORDS
 from app.ai.server import ModelUnavailable
 from app.ai.text import TAMIL
-from app.ai.tools import Fact, Source, ToolResult
+from app.ai.tools import Fact, Source, ToolResult, rupees
 
 _HERE = Path(__file__).parent
 WORDING = json.loads((_HERE / "wording.json").read_text(encoding="utf-8"))
@@ -72,6 +72,8 @@ def _scope(result: ToolResult, lang: str) -> list[str]:
         lines.append(message("about", lang, item=result.searched_for))
     if result.period:
         lines.append(message("period", lang, start=_day(result.period[0], lang), end=_day(result.period[1], lang)))
+    if result.round_from:
+        lines.append(message("round_only", lang, amount=rupees(result.round_from)))
     if result.hours:
         lines.append(message("hours", lang, start=str(result.hours[0]), end=str(result.hours[1])))
     return lines

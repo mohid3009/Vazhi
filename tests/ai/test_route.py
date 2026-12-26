@@ -72,3 +72,9 @@ def test_only_last_four_turns_are_sent(fake_model):
     old = Turn("very old question", ABOUT_P1.route, ABOUT_P1.subject)
     route(tag("x"), [old] + [ABOUT_P1] * 4, m)
     assert "very old" not in m.calls[0][1]
+
+
+def test_a_search_that_cannot_fit_the_question_is_corrected(fake_model):
+    assert route(tag("pnam enga pochu"), [], fake_model(tool="locations")).tool == "money_trail"
+    assert route(tag("5000000001 enga irundhan"), [], fake_model(tool="locations", subject="P1")).tool == "locations"
+    assert route(tag("Which SIMs were in handset IMEI 350000000000017?"), [], fake_model(tool="number_profile", subject="I1")).tool == "connections"

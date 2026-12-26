@@ -210,3 +210,18 @@ def test_an_amount_with_above_or_below_finds_every_such_payment(one):
     assert amounts("≤10000") == {n for n in everything if n <= 10000} != set()
     assert amounts("200000") == {200000}
     assert facts("money_trail", one, subject=Item("M", "≥200000")) == facts("find_transactions", one, subject=Item("M", "≥200000"))      # all of them, not one
+
+
+def test_round_amounts_are_the_only_ones_listed(one):
+    r = REGISTRY["find_transactions"].call(one, limit=50, round_only=True)
+    amounts = [int(re.sub(r"\D", "", f.value)) for f in r.facts if f.label.startswith("tx_")]
+    assert 480000 in amounts and all(a >= 10000 and a % 1000 == 0 for a in amounts)
+    assert len(amounts) < len(REGISTRY["find_transactions"].call(one, limit=50).facts)
+    assert "₹10,000 or more" in render(r, "en").text and "₹10,000" in render(r, "ta").text
+
+
+def test_places_come_only_from_the_phones_own_record(one):
+    r = REGISTRY["locations"].call(one, subject=Item("P", S1))
+    assert "Anna Nagar" in render(r, "en").text and r.facts[0].sources
+    for other in (S2, HELPER):                  # no towers in their records: S1's tower must not be shown as theirs
+        assert REGISTRY["locations"].call(one, subject=Item("P", other)).facts == []

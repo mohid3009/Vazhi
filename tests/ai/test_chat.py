@@ -218,3 +218,12 @@ def test_a_mixed_question_is_answered_in_the_language_on_screen(store, dead_mode
     asked = lambda q, view: ask(1, 1, q, store, dead_model, view).text
     assert "menu" in asked("panam enga poachu?", "en") and "பொத்தான்" in asked("panam enga poachu?", "ta")
     assert "பொத்தான்" in asked("யார் அழைத்தார்கள்?", "en")          # clearly Tamil, so Tamil
+
+
+def test_the_same_handset_does_not_mean_the_earlier_item(store, fake_model):
+    ask(1, 1, "who called 5000000001?", store, fake_model(tool="top_contacts", subject="P1"))
+    for given in ("same", "none"):
+        ask(1, 1, "Who used the same handset?", store, fake_model(tool="connections", subject=given))
+        assert store.turns(1, 1)[-1].subject is None
+    ask(1, 1, "Did he use the same handset?", store, fake_model(tool="connections", subject="none"))
+    assert store.turns(1, 1)[-1].subject == P1
