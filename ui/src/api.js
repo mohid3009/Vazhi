@@ -1,6 +1,6 @@
 // Talking to the backend, building elements, and showing source records.
 import { icon } from "./icons.js";
-import { has, t, lang } from "./strings.js";
+import { has, said, t, lang } from "./strings.js";
 
 let onSignedOut = () => {};
 export const whenSignedOut = (fn) => { onSignedOut = fn; };
@@ -18,7 +18,7 @@ export async function api(path, { body, method, background, form } = {}) {
   throw error;
 }
 
-export const errorText = (e) => e.data?.reason ?? (has("e." + e.message) ? t("e." + e.message) : t("e.other", { code: e.data?.code ?? e.status ?? e.message }));
+export const errorText = (e) => said(e.data?.reason) ?? (has("e." + e.message) ? t("e." + e.message) : t("e.other", { code: e.data?.code ?? e.status ?? e.message }));
 
 let toastTimer;
 export function toast(text) {
@@ -57,12 +57,22 @@ export const btn = (text, onclick, { kind = "", ...rest } = {}) => {
 export const field = (label, input, hint) => h("label", { class: "form-field" }, h("span", { class: "caption-1" }, label), input, hint && h("span", { class: "caption-2 muted" }, hint));
 export const input = (name, attrs = {}) => h("input", { class: "text-input", name, autocomplete: "off", ...attrs });
 export const select = (name, options, attrs = {}) => h("select", { name, ...attrs }, options.map(([v, text]) => h("option", { value: v }, text)));
+export const fileInput = (name, accept) => {           // the browser's own file button comes in Windows' language
+  const text = h("span", {}, t("chooseFile"));
+  return h("span", { class: "file-pick" }, h("input", { type: "file", name, accept, required: true, class: "sr-only", onchange: (e) => { text.textContent = e.target.files[0]?.name ?? t("chooseFile"); } }), h("span", { class: "btn button-sm", icon: "file" }, text));
+};
+export const details = (title, ...content) => h("details", {}, h("summary", { class: "button-sm" }, title), content);
 export const values = (form) => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
 
 export function form(fields, submitText, onsubmit, extra = []) {
   const go = h("button", { class: "btn btn-primary button-sm", type: "submit" }, submitText);
-  const f = h("form", { class: "form" }, fields, h("div", { class: "form-actions" }, go, extra));
-  f.addEventListener("submit", (e) => { e.preventDefault(); act(go, () => onsubmit(values(f), f)); });
+  const f = h("form", { class: "form", novalidate: true }, fields, h("div", { class: "form-actions" }, go, extra));
+  f.addEventListener("submit", (e) => { e.preventDefault();
+    const bad = [...f.elements].filter((x) => x.willValidate && !x.validity.valid);        // the browser's own messages come in Windows' language
+    for (const x of f.elements) bad.includes(x) ? x.setAttribute("aria-invalid", "true") : x.removeAttribute("aria-invalid");
+    if (bad.length) { bad[0].closest("details")?.setAttribute("open", ""); bad[0].focus(); return toast(t("e.missing")); }
+    act(go, () => onsubmit(values(f), f));
+  });
   return f;
 }
 export const table = (heads, rows, caption) => h("div", { class: "table-wrap" }, h("table", {}, caption && h("caption", { class: "sr-only" }, caption),

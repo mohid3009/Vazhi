@@ -489,8 +489,8 @@ class Store:
         db.run("INSERT INTO turns (case_id, user_id, turn) VALUES (%s, %s, %s)", case_id, user_id, json.dumps(asdict(turn), ensure_ascii=False))
 
     def save_message(self, case_id, user_id, role, text, tool=None, answer=None):
-        db.run("INSERT INTO messages (case_id, user_id, role, text, label, tool, sources) VALUES (%s, %s, %s, %s, %s, %s, %s)", case_id, user_id, role, text, answer.label if answer else None, tool,
-               json.dumps([asdict(s) for s in answer.sources[:100]]) if answer else "[]")
+        db.run("INSERT INTO messages (case_id, user_id, role, text, label, tool, sources, other) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)", case_id, user_id, role, text, answer.label if answer else None, tool,
+               json.dumps([asdict(s) for s in answer.sources[:100]]) if answer else "[]", json.dumps(answer.other, ensure_ascii=False) if answer and answer.other else None)
         db.run("UPDATE cases SET last_activity = now() WHERE id = %s", case_id)
 
     def audit(self, case_id, user_id, action, files, model_info):
@@ -511,6 +511,7 @@ store = Store()
 
 class Question(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    lang: Literal["en", "ta"] | None = None
 
 
 class Button(BaseModel):
@@ -523,16 +524,16 @@ class Button(BaseModel):
 @app.get("/api/cases/{case_id}/messages")
 def messages(case: dict = Depends(own_case)):
     log(case, "opened chat history")
-    return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 500) m ORDER BY id", case["id"], case["user"]["id"])
+    return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources, other FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 500) m ORDER BY id", case["id"], case["user"]["id"])
 
 
 def _last(case: dict) -> list[dict]:
-    return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 2) m ORDER BY id", case["id"], case["user"]["id"])
+    return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources, other FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 2) m ORDER BY id", case["id"], case["user"]["id"])
 
 
 @app.post("/api/cases/{case_id}/ask")
 def ask(q: Question, case: dict = Depends(own_case)):
-    chat.ask(case["id"], case["user"]["id"], q.text, store, model)
+    chat.ask(case["id"], case["user"]["id"], q.text, store, model, q.lang)
     return _last(case)
 
 

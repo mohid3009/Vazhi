@@ -39,21 +39,18 @@ const app = {
 function drawSide() {
   side.hidden = !user;
   if (!user) return;
-  const other = lang === "en" ? "ta" : "en";
-  // Main actions carry both languages, whichever one is chosen.
-  const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v),
-    h("span", { class: "nav-text" }, h("span", {}, t(LABEL[v] ?? v)), h("span", { class: "caption-5" }, t(LABEL[v] ?? v, {}, other))));
+  const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
+  const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
   side.replaceChildren(h("p", { class: "brand title-3" }, t("app")),
-    h("nav", { class: "nav-items" }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav)]].flat(2).filter(Boolean)),
-    h("div", { class: "sidebar-foot" }, h("p", { class: "caption-2 muted" }, user.full_name || user.username),
-      h("div", { class: "foot-actions" }, h("button", { type: "button", class: "btn button-sm", lang: other, onclick: () => { setLang(other); app.go(view, viewArgs); } }, other === "ta" ? "தமிழ்" : "English"),
-        h("button", { type: "button", class: "btn-icon", "aria-label": t("theme"), title: t("theme"), icon: "theme", onclick: switchTheme }),
-        h("button", { type: "button", class: "btn-icon", "aria-label": t("signOut"), title: t("signOut"), icon: "out", onclick: (e) => act(e.currentTarget, async () => { await api("/logout", { method: "POST" }); await begin(); }) }))));
+    h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav)]].flat(2).filter(Boolean)),
+    h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
+      tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
+      tool("theme", t("theme"), switchTheme),
+      tool("out", t("signOut"), (e) => act(e.currentTarget, async () => { await api("/logout", { method: "POST" }); await begin(); }))));
 }
 
 function switchTheme() {
-  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-  localStorage.theme = document.documentElement.dataset.theme = dark ? "light" : "dark";
+  localStorage.theme = document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   themed.forEach((fn) => fn());
 }
 
@@ -64,8 +61,8 @@ function gate(title, text, fields, button, submit) {
   hidePanel();
   user = null; app.case = null;
   drawSide();
-  const f = form(fields, button, submit, [h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, lang === "en" ? "தமிழ்" : "English")]);
-  main.replaceChildren(h("div", { class: "gate" }, h("div", { class: "gate-box" }, h("p", { class: "title-3" }, t("app")), h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f)));
+  const f = form(fields, button, submit, [h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, t("otherLanguage"))]);
+  main.replaceChildren(h("div", { class: "gate" }, h("div", { class: "gate-box card" }, h("p", { class: "title-3" }, t("app")), h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f)));
   f.querySelector("input").focus();
 }
 const account = (fresh) => [field(t("username"), input("username", { required: true, autocomplete: "username" })), fresh && field(t("fullName"), input("full_name")),
@@ -99,5 +96,5 @@ function watchIdle(minutes) {
 whenSignedOut((why) => { if (user) signIn(t(why === "locked" ? "e.locked" : "e.login")); });
 
 setLang(lang);
-if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme;
+document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 begin().catch((e) => toast(errorText(e)));

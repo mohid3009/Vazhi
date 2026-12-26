@@ -34,7 +34,7 @@ def main() -> None:
     try:
         db.start(a.data)
     except db.AlreadyOpen:
-        text = "Case Desk is already open.\n\nCase Desk ஏற்கனவே திறந்துள்ளது."
+        text = "வழக்கு மேசை ஏற்கனவே திறந்துள்ளது." if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x49 else "Case Desk is already open."      # Windows in Tamil
         print(text) if a.browser else ctypes.windll.user32.MessageBoxW(None, text, "Case Desk", 0x40)
         return
     try:

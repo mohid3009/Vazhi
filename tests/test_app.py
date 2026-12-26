@@ -305,3 +305,9 @@ def test_a_trail_can_start_from_the_record_shown_in_chat(people):
     params = {"file": x["file"], "row_no": x["row_no"], **({"page": x["page"]} if x["page"] else {})}
     assert me.get(f"{url}/trail", params=params).json()["start"]["amount"] == 245000
     assert me.get(f"{url}/trail", params={"file": "none.csv", "row_no": 1}).status_code == 404
+
+
+def test_saved_answers_are_kept_in_both_languages(people):
+    a = people["me"].post(people["url"] + "/press", json={"tool": "case_summary", "lang": "ta"}).json()[1]
+    assert a["other"]["lang"] == "en" and a["other"]["text"].startswith("Evidence gathered so far") and "இதுவரை" in a["text"]
+    assert people["me"].post(people["url"] + "/ask", json={"text": "summarise the case"}).json()[1]["other"]["lang"] == "ta"

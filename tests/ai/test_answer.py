@@ -1,8 +1,9 @@
+import re
 from datetime import date
 
 import pytest
 
-from app.ai.answer import LEGAL_LABEL, WORDING, checked_provisions, render
+from app.ai.answer import LEGAL_LABEL, WORDING, WRITTEN_LABEL, checked_provisions, phrase, render
 from app.ai.tools import REGISTRY, Fact, Item, Source, ToolResult
 
 SRC = [Source(1, "cdr.csv", 12)]
@@ -74,3 +75,13 @@ def test_unchecked_law_is_never_offered():
     entries = [{"act": "A", "checked_by": ""}, {"act": "B", "checked_by": "Name"}, {"act": "C"}]
     assert [e["act"] for e in checked_provisions(entries)] == ["B"]
     assert checked_provisions() == []       # nothing in legal.json has been checked yet
+
+
+def test_tamil_answers_hold_no_english_of_ours():
+    words = [t for x in WORDING["tools"].values() for t in x["ta"].values()] + [x["ta"] for x in WORDING["labels"].values()] + list(WORDING["messages"]["ta"].values())
+    for text in [*words, LEGAL_LABEL["ta"], WRITTEN_LABEL["ta"]]:
+        assert not re.search("[A-Za-z]", re.sub(r"\{\w+\}", "", text)), text
+    f = Fact("F1", "ip_used_by", "5000000001 (12 Jun 2026 10:42, port 443)", SRC, "198.51.100.7")
+    assert not re.search("[A-Za-z]", phrase(f, "ta")) and "12 ஜூன் 2026" in phrase(f, "ta")
+    assert "ஏடிஎம்" in phrase(Fact("F1", "payment_ends", "₹5,000", SRC, "ATM"), "ta")
+    assert "May Kumar" in phrase(Fact("F1", "holder", "May Kumar", SRC, "5000000001"), "ta")          # names stay as recorded

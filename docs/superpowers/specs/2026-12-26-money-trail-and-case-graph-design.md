@@ -245,7 +245,7 @@ Fonts are bundled. Abyss's Geist has no Tamil letters, so Noto Sans Tamil is add
 
 ## 8. Language, wording and accessibility
 
-- Main actions are labelled in Tamil and English. All text lives in `strings.js`. A fluent Tamil speaker checks it before the demo.
+- Each view shows one language, chosen by the officer (changed 27 December 2026; it used to show both). All text lives in `strings.js`. A fluent Tamil speaker checks it before the demo.
 - Allowed: "indicator to verify", "possible match", "last known balance". Not used: "guilty", "criminal", "mule", "risk score".
 - Each screen has a table view of the same information, because a canvas cannot be read by keyboard or screen reader users. It is also useful for checking.
 - Meaning never depends on colour alone.

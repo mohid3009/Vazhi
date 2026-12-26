@@ -93,7 +93,7 @@ def test_missing_second_number_and_wrong_kind(store, fake_model):
 def test_model_down_gives_clear_message(store, dead_model):
     a = ask(1, 1, "who called 5000000001?", store, dead_model)
     assert "menu" in a.text and a.sources == []
-    assert "Menu" in ask(1, 1, "யார் அழைத்தார்கள்?", store, dead_model).text
+    assert "பொத்தான்" in ask(1, 1, "யார் அழைத்தார்கள்?", store, dead_model).text
 
 
 def test_empty_and_very_long_questions_skip_the_model(store, fake_model):
@@ -212,3 +212,9 @@ def test_it_means_the_earlier_item_even_if_the_model_misses_it(store, fake_model
 @pytest.mark.parametrize("question", ["Trace the victim's money", "பணம் எங்கே சென்றது?", "panam enga pochu?"])
 def test_whole_case_questions_still_cover_the_case(store, fake_model, question):
     assert ask(1, 1, question, store, fake_model(tool="money_trail")).sources
+
+
+def test_a_mixed_question_is_answered_in_the_language_on_screen(store, dead_model):
+    asked = lambda q, view: ask(1, 1, q, store, dead_model, view).text
+    assert "menu" in asked("panam enga poachu?", "en") and "பொத்தான்" in asked("panam enga poachu?", "ta")
+    assert "பொத்தான்" in asked("யார் அழைத்தார்கள்?", "en")          # clearly Tamil, so Tamil

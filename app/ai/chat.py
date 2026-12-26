@@ -7,7 +7,7 @@ import re
 from dataclasses import replace
 from datetime import date
 
-from app.ai.answer import Answer, message, render, write
+from app.ai.answer import Answer, message, render, reply_language, write
 from app.ai.route import CLARIFY, Route, Turn, last_subject, route
 from app.ai.server import ModelUnavailable
 from app.ai.text import Tagged, detect_language, tag
@@ -28,17 +28,29 @@ _REFERS = re.compile(
 _SAME_ITEM = re.compile(r"\b(?:that|this|same) (?:account|person|number)\b|\b(?:a[dt]he|antha|andha) (?:account|aal)\b|(?:அதே|அந்தக?்?) ?(?:கணக்க|account|நபர்)", re.I)
 
 
-def ask(case_id: int, user_id: int, question: str, store, model) -> Answer:
+def _both(lang: str, answer: Answer, standard) -> Answer:
+    """Adds the standard wording in the other language, so saved chat follows the view."""
+    second = "en" if reply_language(lang) == "ta" else "ta"
+    return replace(answer, other={"lang": second, "text": standard(second)})
+
+
+def _say(name: str, lang: str) -> Answer:
+    return _both(lang, Answer(message(name, lang), []), lambda l: message(name, l))
+
+
+def ask(case_id: int, user_id: int, question: str, store, model, view: str | None = None) -> Answer:
     lang = detect_language(question)
+    if lang == "tanglish" and view:         # a mix of both languages is answered in the one on screen
+        lang = view
     store.save_message(case_id, user_id, "officer", question)
     if len(question) > MAX_QUESTION:
-        return _finish(case_id, user_id, "too_long", Answer(message("too_long", lang), []), store, model)
+        return _finish(case_id, user_id, "too_long", _say("too_long", lang), store, model)
     q = tag(question, store.known_names(case_id))
     recent = store.turns(case_id, user_id)
     try:
         r = route(q, recent, model) if question.strip() else CLARIFY
     except ModelUnavailable:
-        return _finish(case_id, user_id, "model_unavailable", Answer(message("model_down", lang), []), store, model)
+        return _finish(case_id, user_id, "model_unavailable", _say("model_down", lang), store, model)
     return _run(case_id, user_id, r, q, recent, lang, store, model)
 
 
@@ -107,13 +119,15 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
             if result.facts:        # always say whose data this is
                 result = replace(result, searched_for=", ".join(str(i) for i in (subject, other) if i) or None)
     except MissingArgument as e:
-        answer = Answer(message(_ASK_WHICH.get(str(e), str(e)), lang), [])
+        answer = _say(_ASK_WHICH.get(str(e), str(e)), lang)
     except WrongKind:
-        answer = Answer(message("wrong_kind", lang), [])
+        answer = _say("wrong_kind", lang)
     else:
         # A button must be instant, so it never waits for a stopped model to load.
         written = r.tool in WRITTEN_TOOLS and (not button or model.ready())
         answer = write(result, lang, model) if written else render(result, lang)
+        if r.tool != "legal":               # law text is looked up in one language
+            answer = _both(lang, answer, lambda l: render(result, l).text)
     store.save_turn(case_id, user_id, Turn(q.text, r, subject))
     return _finish(case_id, user_id, r.tool, answer, store, model)
 

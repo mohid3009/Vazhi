@@ -74,8 +74,7 @@ cd ui; npm test
 
 ## Limits
 
-- Scanned PDFs are listed as "Needs OCR" and are not read.
-- Warnings about imported files are in English only.
+- Scanned PDFs are marked as pictures and are not read.
 - The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".
 - If Windows ends the app by force, its database keeps running until the app is next opened and closed.
 

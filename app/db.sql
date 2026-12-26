@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS rejected_rows (
 
 CREATE TABLE IF NOT EXISTS messages (
   id bigserial PRIMARY KEY, case_id int NOT NULL REFERENCES cases, user_id int NOT NULL REFERENCES users, at timestamp NOT NULL DEFAULT now(),
-  role text NOT NULL, text text NOT NULL, label text, tool text, sources jsonb NOT NULL DEFAULT '[]');
+  role text NOT NULL, text text NOT NULL, label text, tool text, sources jsonb NOT NULL DEFAULT '[]', other jsonb);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS other jsonb;
 CREATE TABLE IF NOT EXISTS turns (
   id bigserial PRIMARY KEY, case_id int NOT NULL REFERENCES cases, user_id int NOT NULL REFERENCES users, turn jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS templates (

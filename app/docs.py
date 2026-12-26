@@ -297,10 +297,10 @@ Please send the records to {{reply address}}.
 {{officer name}}
 {{rank}}, {{station}}""")),
         ("தொலைத்தொடர்பு நிறுவனத்திற்குக் கடிதம்", "letter", "ta", "telecom-letter-ta.docx", word("அழைப்பு விவரங்கள் கோருதல்", """
-பெறுநர்: Nodal Officer, {{operator}}
+பெறுநர்: பொறுப்பு அலுவலர், {{operator}}
 தேதி: {{date}}
 பார்வை: குற்ற எண் {{crime number}}, {{station}}, {{district}}
-{{phone number}} என்ற கைபேசி எண்ணின் {{from date}} முதல் {{to date}} வரையிலான call detail record, சந்தாதாரர் விண்ணப்பப் படிவம் ஆகியவற்றை வழங்கவும்.
+{{phone number}} என்ற கைபேசி எண்ணின் {{from date}} முதல் {{to date}} வரையிலான அழைப்பு விவரப் பதிவுகள், சந்தாதாரர் விண்ணப்பப் படிவம் ஆகியவற்றை வழங்கவும்.
 விவரங்களை {{reply address}} என்ற முகவரிக்கு அனுப்பவும்.
 {{officer name}}
 {{rank}}, {{station}}""")),

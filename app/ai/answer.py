@@ -15,11 +15,11 @@ _HERE = Path(__file__).parent
 WORDING = json.loads((_HERE / "wording.json").read_text(encoding="utf-8"))
 LEGAL_LABEL = {
     "en": "Advisory. Subject to verification by the Legal Cell.",
-    "ta": "ஆலோசனை மட்டுமே. Legal Cell சரிபார்க்க வேண்டும்.",
+    "ta": "ஆலோசனை மட்டுமே. சட்டப் பிரிவு அலுவலகம் சரிபார்க்க வேண்டும்.",
 }
 WRITTEN_LABEL = {
     "en": "Written by AI. Check before use.",
-    "ta": "AI எழுதியது. பயன்படுத்தும் முன் சரிபார்க்கவும்.",
+    "ta": "செயற்கை நுண்ணறிவு எழுதியது. பயன்படுத்தும் முன் சரிபார்க்கவும்.",
 }
 _MONTHS = {
     "en": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(),
@@ -33,10 +33,11 @@ class Answer:
     sources: list[Source]
     label: str | None = None
     written_by_model: bool = False
+    other: dict | None = None       # the same in the other language, for when the officer switches the view
 
 
 def reply_language(lang: str) -> str:
-    """Tanglish questions get Tamil script with everyday English terms."""
+    """Tanglish questions get Tamil script."""
     return "en" if lang == "en" else "ta"
 
 
@@ -44,8 +45,20 @@ def message(name: str, lang: str, **values: str) -> str:
     return WORDING["messages"][reply_language(lang)][name].format_map(values)
 
 
+_MODES = {"ATM": "ஏடிஎம்", "CASH": "ரொக்கம்", "CHEQUE": "காசோலை", "POS": "கடைக் கட்டணம்", "CHARGES": "வங்கிக் கட்டணம்", "INTEREST": "வட்டி"}
+
+
+def _tamil(text: str) -> str:
+    """The words code itself puts into a value: months and "port". Names and addresses from records stay as they are."""
+    text = re.sub(rf"(?<=\b\d )({'|'.join(_MONTHS['en'])})(?= \d{{4}}\b)|(?<=\b\d\d )({'|'.join(_MONTHS['en'])})(?= \d{{4}}\b)", lambda m: _MONTHS["ta"][_MONTHS["en"].index(m[0])], text)
+    return re.sub(r", port (?=\d+\))", ", இணைப்பு எண் ", text)
+
+
 def phrase(f: Fact, lang: str) -> str:
-    return WORDING["labels"][f.label][reply_language(lang)].format_map({"value": f.value, "about": f.about})
+    value, about = f.value, f.about
+    if reply_language(lang) == "ta":
+        value, about = _tamil(value), _MODES.get(about, about) if f.label == "payment_ends" else _tamil(about)
+    return WORDING["labels"][f.label][reply_language(lang)].format_map({"value": value, "about": about})
 
 
 def _day(d: date, lang: str) -> str:

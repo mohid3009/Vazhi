@@ -1,13 +1,14 @@
 // Cases, files, chat, shared records, documents, and the administrator's screens.
-import { act, api, btn, errorText, field, form, h, heading, input, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
-import { lang, t } from "./strings.js";
+import { act, api, btn, details, errorText, field, fileInput, form, h, heading, input, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
+import { has, lang, said, t } from "./strings.js";
 
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
+const size = (n) => (n < 1024 ? t("u.B", { n }) : n < 1048576 ? t("u.KB", { n: Math.round(n / 1024) }) : t("u.MB", { n: (n / 1048576).toFixed(1) }));
 const empty = (text) => h("p", { class: "empty muted" }, text);
 const pickFolder = () => window.pywebview?.api?.pick_folder?.();
 
 function folderForm(submitText, onsubmit) {
-  const path = input("path", { required: true, placeholder: "D:\\Cases\\101-2026" });
+  const path = input("path", { required: true, placeholder: "D:\\101-2026" });
   const f = form([field(t("folderPath"), path)], submitText, onsubmit);
   if (window.pywebview?.api) f.querySelector(".form-actions").prepend(btn(t("browse"), async () => { path.value = (await pickFolder()) ?? path.value; }, { icon: "folder" }));
   return f;
@@ -26,8 +27,8 @@ export async function casesView(main, app) {
   }, { kind: "btn-primary", icon: "plus" });
   main.replaceChildren(heading(t("cases"), add), h("div", { class: "scroll" }, cases.length ? h("ul", { class: "case-list" }, cases.map((c) => h("li", {},
     h("button", { type: "button", class: "case card", onclick: (e) => act(e.currentTarget, () => app.openCase(c.id)) },
-      h("span", { class: "title-2" }, c.crime_no), h("span", { class: "muted" }, `${c.station}, ${c.district}`), h("span", {}, c.description),
-      h("span", { class: "caption-2 muted" }, `${t(c.status)}. ${t("activity")}: ${when(c.last_activity)}`))))) : empty(t("noCases"))));
+      h("span", { class: "case-top" }, h("span", { class: "title-2" }, c.crime_no), h("span", { class: `tag s-${c.status}` }, t(c.status))), h("span", { class: "muted" }, `${c.station}, ${c.district}`), h("span", {}, c.description),
+      h("span", { class: "caption-2 muted" }, `${t("activity")}: ${when(c.last_activity)}`))))) : empty(t("noCases"))));
 }
 
 // ---------- files ----------
@@ -56,8 +57,8 @@ export async function filesView(main, app) {
 
   function row(f) {
     const can = ["ready", "failed"].includes(f.status);
-    const type = select("type", TYPES.map((x) => [x, x]), { "aria-label": `${t("recordType")}: ${f.name}`, disabled: !(can || f.status === "imported") });
-    if (can && !TYPES.includes(f.record_type)) type.prepend(h("option", { value: "" }, "Other"));
+    const type = select("type", TYPES.map((x) => [x, t("r." + x)]), { "aria-label": `${t("recordType")}: ${f.name}`, disabled: !(can || f.status === "imported") });
+    if (can && !TYPES.includes(f.record_type)) type.prepend(h("option", { value: "" }, t("r.Other")));
     type.value = TYPES.includes(f.record_type) ? f.record_type : "";
     const box = h("input", { type: "checkbox", "aria-label": f.name, disabled: !(can || f.status === "imported"), checked: f.status === "ready" && TYPES.includes(f.record_type) });
     const usable = () => { if (!type.value) { box.checked = false; box.disabled = true; } else if (can || f.status === "imported") box.disabled = false; };
@@ -65,14 +66,15 @@ export async function filesView(main, app) {
     type.addEventListener("change", () => { usable(); box.checked = !!type.value; tally(); });
     box.addEventListener("change", tally);
     const notes = [f.reason, ...f.warnings, f.changed && t("changedFile")].filter(Boolean);
-    return h("tr", { "data-id": String(f.id) }, h("td", {}, box), h("td", {}, h("span", { class: "body-5" }, f.path), h("span", { class: "caption-5 muted hash", title: f.sha256 }, `${f.kind}. SHA-256 ${f.sha256.slice(0, 16)}…`), notes.map((n) => h("span", { class: "caption-2 warn" }, n))),
-      h("td", {}, can || f.status === "imported" ? type : f.record_type), h("td", {}, f.size < 1024 ? `${f.size} B` : f.size < 1048576 ? `${Math.round(f.size / 1024)} KB` : `${(f.size / 1048576).toFixed(1)} MB`),
+    return h("tr", { "data-id": String(f.id) }, h("td", {}, box), h("td", {}, h("span", { class: "body-5" }, f.path), notes.map((n) => h("span", { class: "caption-2 warn" }, said(n))),
+      details(t("details"), h("p", { class: "caption-2 muted hash" }, `${said(f.kind)}, ${size(f.size)}`), h("p", { class: "caption-2 muted hash" }, `${t("fingerprint")}: ${f.sha256}`))),
+      h("td", {}, can || f.status === "imported" ? type : said(f.record_type)),
       h("td", {}, h("span", { class: `tag s-${f.status.replace(" ", "-")}` }, t("s." + f.status))), h("td", { class: "num" }, f.status === "imported" ? f.rows_read.toLocaleString("en-IN") : ""),
       h("td", { class: "num" }, f.rows_rejected ? btn(String(f.rows_rejected), () => rejected(f), { kind: "btn-quiet" }) : f.status === "imported" ? "0" : ""));
   }
   async function rejected(f) {
     const rows = await api(`${base}/files/${f.id}/rejected`);
-    showPanel(t("rejectedTitle"), h("p", { class: "muted" }, f.path), ...rows.map((r) => h("div", { class: "card record" }, h("p", { class: "body-5" }, r.reason), recordCard({ ...r, file: f.name }))));
+    showPanel(t("rejectedTitle"), h("p", { class: "muted" }, f.path), ...rows.map((r) => h("div", { class: "card record" }, h("p", { class: "body-5" }, said(r.reason)), recordCard({ ...r, file: f.name }))));
   }
   // Only rows that changed are drawn again, so what the officer is choosing in the others is never lost.
   let shown = new Map(), next;
@@ -82,28 +84,31 @@ export async function filesView(main, app) {
     const old = shown;
     shown = new Map(files.map((f) => { const text = JSON.stringify(f), had = old.get(f.id); return [f.id, had?.text === text ? had : { text, el: row(f) }]; }));
     if (old.size && files.every((f) => old.has(f.id))) for (const [id, r] of shown) { if (r !== old.get(id)) old.get(id).el.replaceWith(r.el); }
-    else body.replaceChildren(h("p", { class: "lead" }, t("importHint")), table(["", t("file"), t("recordType"), t("size"), t("status"), t("rows"), t("rejected")], [...shown.values()].map((r) => r.el), t("files")));
+    else body.replaceChildren(h("p", { class: "lead" }, t("importHint")), table(["", t("file"), t("recordType"), t("status"), t("rows"), t("rejected")], [...shown.values()].map((r) => r.el), t("files")), h("div", { class: "page-end" }, change));
     tally();
     clearTimeout(next);
     if (files.some((f) => ["queued", "importing"].includes(f.status))) next = setTimeout(() => !gone && act(null, () => load(true)), 1000);
   }
-  main.replaceChildren(heading(t("files"), change, btn(t("rescan"), async () => { await api(`${base}/scan`, { method: "POST" }); await load(); }), go), h("p", { class: "view-sub muted" }, app.case.folder), body);
+  main.replaceChildren(heading(t("files"), btn(t("rescan"), async () => { await api(`${base}/scan`, { method: "POST" }); await load(); }), go), h("p", { class: "view-sub muted" }, app.case.folder), body);
   await load();
 }
 
 // ---------- chat ----------
-const BUTTONS = ["case_summary", "next_steps", "money_trail", "call_patterns", "calls_near_payments", "connections"];
+const ICON = { case_summary: "file", next_steps: "audit", money_trail: "trail", call_patterns: "phone", calls_near_payments: "clock", connections: "graph" };
+const BUTTONS = Object.keys(ICON);
 const FOLLOW = { money_trail: ["openTrail", "trail"], find_transactions: ["openTrail", "trail"], connections: ["openGraph", "graph"], draft_document: ["openDocs", "documents"], number_profile: ["openGraph", "graph"] };
 
 export async function askView(main, app) {
   const base = `/cases/${app.case.id}`;
   const log = h("div", { class: "log", role: "log", "aria-live": "polite" });
-  const bubble = (m) => {
+  // A new reply is in the language of the question. Saved ones follow the view.
+  const bubble = (m, fresh = false) => {
+    const other = !fresh && m.other?.lang === lang;
     if (m.role === "officer") return h("div", { class: "msg mine" }, BUTTONS.includes(m.text) ? t("t." + m.text) : m.text);
     const next = FOLLOW[m.tool];
-    return h("div", { class: "msg card" }, h("p", { class: "answer" }, m.text), m.label && h("p", { class: "tag" }, m.label),
+    return h("div", { class: "msg card" }, h("p", { class: "answer" }, other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
       m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
-      next && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" && m.sources.length ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
+      next && m.sources.length > 0 && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };
   const put = (...ms) => { log.querySelector(".empty")?.remove(); log.append(...ms); log.scrollTop = log.scrollHeight; };
   async function send(shown, path, body) {
@@ -111,17 +116,17 @@ export async function askView(main, app) {
     put(mine, wait);
     try {
       const [, answer] = await api(base + path, { body });
-      wait.replaceWith(bubble(answer));
+      wait.replaceWith(bubble(answer, true));
       log.scrollTop = log.scrollHeight;
     } catch (e) { wait.replaceWith(h("div", { class: "msg card warn" }, errorText(e))); throw e; }
   }
-  const box = h("input", { name: "text", class: "text-input", required: true, maxlength: "500", placeholder: t("askPlaceholder"), "aria-label": t("askPlaceholder"), autocomplete: "off" });
-  const go = h("button", { class: "btn btn-primary button-sm", type: "submit" }, t("ask"));
+  const box = h("input", { name: "text", class: "text-input", maxlength: "500", placeholder: t("askPlaceholder"), "aria-label": t("askPlaceholder"), autocomplete: "off" });
+  const go = h("button", { class: "btn btn-primary button-sm", type: "submit" }, t("send"));
   const composer = h("form", { class: "composer" }, box, go);
-  composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; act(go, () => send(text, "/ask", { text })).then(() => box.focus()); });
-  main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, h("div", { class: "chips" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang })))), composer));
+  composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; act(go, () => send(text, "/ask", { text, lang })).then(() => box.focus()); });
+  main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
   const old = await api(`${base}/messages`);
-  if (old.length) put(...old.map(bubble)); else log.append(empty(t("askEmpty")));
+  if (old.length) put(...old.map((m) => bubble(m))); else log.append(empty(t("askEmpty")));
   box.focus();
 }
 
@@ -140,16 +145,17 @@ export async function documentsView(main, app) {
   const create = btn(t("newDocument"), () => newDocument(), { kind: "btn-primary", icon: "plus" });
   const add = btn(t("addTemplate"), () => showPanel(t("addTemplate"), h("p", { class: "muted" }, t("templateHint")), form([
     field(t("name"), input("name", { required: true, maxlength: "80" })), field(t("kind"), select("kind", ["letter", "report", "email"].map((k) => [k, t("d." + k)]))),
-    field(t("language"), select("lang", [["en", "English"], ["ta", "தமிழ்"]])), field(t("file"), h("input", { type: "file", name: "file", accept: ".docx,.txt", required: true })),
+    field(t("language"), select("lang", [["en", t("langEn")], ["ta", t("langTa")]])), field(t("file"), fileInput("file", ".docx,.txt")),
   ], t("save"), async (_v, f) => { await api("/templates", { form: new FormData(f) }); app.go("documents"); })));
 
+  const named = (x) => (!x.mine && has("tpl." + x.filename) ? t("tpl." + x.filename) : x.name);
   function newDocument() {
-    const template = select("template_id", templates.map((x) => [String(x.id), `${x.name} (${t("d." + x.kind)})`]));
+    const template = select("template_id", [...templates].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((x) => [String(x.id), named(x)]));
     const items = g.nodes.filter((n) => ["phone", "account"].includes(n.kind) && !n.service).slice(0, 1000);
     const about = select("subject", [["", t("wholeCaseOption")], ...items.map((n) => [n.id, `${n.label}${n.name ? ` ${n.name}` : ""}`])]);
     const title = input("title", { maxlength: "80" });
     const area = h("div", { class: "form" });
-    const body = () => ({ template_id: +template.value, title: title.value.trim(), subject: about.value ? { kind: about.value.split(":")[0], value: about.value.slice(about.value.indexOf(":") + 1) } : null });
+    const body = () => ({ template_id: +template.value, title: title.value.trim() || named(templates.find((x) => String(x.id) === template.value)), subject: about.value ? { kind: about.value.split(":")[0], value: about.value.slice(about.value.indexOf(":") + 1) } : null });
     let latest = 0;
     async function show() {
       const mine = ++latest, save = f.querySelector("[type=submit]");
@@ -159,7 +165,7 @@ export async function documentsView(main, app) {
       try { fields = await api(`${base}/documents/fields`, { body: { ...body(), values: {} } }); }
       finally { if (mine === latest) save.disabled = false; }
       if (mine !== latest) return;    // another subject was chosen meanwhile
-      area.replaceChildren(...Object.entries(fields).map(([k, v]) => field(k.replaceAll("_", " ") + (v ? "" : " *"), v.length > 60 || v.includes("\n") ? h("textarea", { name: "f:" + k, rows: "5", class: "text-input" }, v) : input("f:" + k, { value: v, required: true }))));
+      area.replaceChildren(...Object.entries(fields).map(([k, v]) => field((has("f." + k) ? t("f." + k) : k.replaceAll("_", " ")) + (v ? "" : " *"), v.length > 60 || v.includes("\n") ? h("textarea", { name: "f:" + k, rows: "5", class: "text-input" }, v) : input("f:" + k, { value: v, required: true }))));
     }
     const f = form([field(t("template"), template), field(t("about"), about), field(t("title"), title), h("p", { class: "caption-2 muted" }, t("fieldsHint")), area], t("create"), async (v) => {
       const values = Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith("f:")).map(([k, x]) => [k.slice(2), x]));
@@ -172,7 +178,7 @@ export async function documentsView(main, app) {
     return show();
   }
   main.replaceChildren(heading(t("documents"), add, create), h("p", { class: "view-sub muted" }, t("neverSent")), h("div", { class: "scroll" }, docs.length ? table([t("title"), t("kind"), t("version"), t("author"), t("created"), ""], docs.map((d) =>
-    tr(d.title, t("d." + d.kind), String(d.version), d.author, when(d.at), h("a", { class: "btn button-sm", href: `/api${base}/documents/${d.id}`, download: "" }, `${t("download")} ${d.format.toUpperCase()}`))), t("documents")) : empty(t("none"))));
+    tr(d.title, t("d." + d.kind), String(d.version), d.author, when(d.at), h("a", { class: "btn button-sm", href: `/api${base}/documents/${d.id}`, download: "" }, `${t("download")}: ${t("fmt." + d.format)}`))), t("documents")) : empty(t("none"))));
 }
 
 // ---------- administrator ----------
@@ -193,7 +199,7 @@ export async function auditView(main) {
   let before = "";
   async function load() {
     const found = await api("/audit" + before);
-    rows.append(...found.map((r) => tr(when(r.at), r.username, r.computer, r.action, r.crime_no, h("span", { class: "clip", title: r.files }, r.files), h("span", { class: "clip", title: r.model }, r.model))));
+    rows.append(...found.map((r) => tr(when(r.at), r.username, r.computer, said(r.action), r.crime_no, h("span", { class: "clip", title: r.files }, r.files), h("span", { class: "clip", title: r.model }, r.model))));
     before = `?before=${found.at(-1)?.id}`;
     more.hidden = found.length < 200;
   }
@@ -205,14 +211,15 @@ export async function auditView(main) {
 
 export async function settingsView(main) {
   const s = await api("/settings");
-  main.replaceChildren(heading(t("settings")), h("div", { class: "scroll" }, form(Object.entries(s).map(([k, v]) => field(t(k), input(k, { type: "number", value: String(v), required: true }))), t("save"),
-    async (v) => { await api("/settings", { method: "PUT", body: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, +x])) }); toast("✓"); })));
+  const one = (k) => field(t(k), input(k, { type: "number", value: String(s[k]), required: true }));
+  main.replaceChildren(heading(t("settings")), h("div", { class: "scroll" }, form([one("lock_minutes"), details(t("options"), ...Object.keys(s).filter((k) => k !== "lock_minutes").map(one))], t("save"),
+    async (v) => { await api("/settings", { method: "PUT", body: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, +x])) }); toast(t("saved")); })));
 }
 
 export async function modelView(main, app) {
   const models = await api("/models");
   main.replaceChildren(heading(t("model"), h("a", { class: "btn button-sm", href: "/api/anonymous-export", download: "" }, t("anonymous"))), h("p", { class: "view-sub muted" }, t("anonymousHint")), h("div", { class: "scroll" },
-    table([t("modelWord"), t("version"), t("licence"), "SHA-256", ""], models.map((m) => tr(m.name, m.version, m.licence, h("span", { class: "hash caption-5" }, m.sha256),
+    table([t("modelWord"), t("version"), t("licence"), ""], models.map((m) => tr([m.name, details(t("fingerprint"), h("p", { class: "hash caption-2 muted" }, m.sha256))], m.version, m.licence,
       m.in_use ? h("span", { class: "tag" }, t("inUse")) : m.installed ? btn(t("use"), async () => { await api("/models", { method: "PUT", body: { id: m.id } }); app.go("model"); }) : t("notInstalled"))), t("model")),
     h("h2", { class: "title-3" }, t("installModel")), h("p", { class: "muted" }, t("installHint")), folderForm(t("installModel"), async (v) => { await api("/models", { body: v }); app.go("model"); })));
 }
