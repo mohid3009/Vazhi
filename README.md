@@ -25,18 +25,20 @@ that text is checked before it is shown. So a wrong model choice can give the wr
 | Money trail, case graph, searches | `app/trail.py`, `app/graph.py`, `app/analysis.py` |
 | Question handling and the model | `app/ai/` ([how the model was chosen](docs/MODEL.md)) |
 | Letters and reports | `app/docs.py` |
-| Web routes and desktop window | `app/main.py`, `app/desktop.py` |
+| Web routes and start-up | `app/main.py`, `app/desktop.py` |
+| Desktop window (Tauri) | `desktop/` |
 | Screens | `ui/src/` |
 
 ## Set up (Windows)
 
-Needs Python 3.12, Node 22 or later, and PostgreSQL 16 in `C:\Program Files\PostgreSQL\16`. The app makes its own
+Needs Python 3.12, Node 22 or later, Rust with the Visual Studio C++ build tools, and PostgreSQL 16 in `C:\Program Files\PostgreSQL\16`. The app makes its own
 private database in `data/` and does not touch any other PostgreSQL database.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 cd ui; npm install; npm run build; cd ..
+cd desktop; cargo build --release; cd ..
 ```
 
 Put the llama.cpp Windows CPU build in `runtime/` and the model file named in `models/manifest.json` in `models/`.
@@ -45,8 +47,12 @@ After that, no internet connection is needed.
 ## Run
 
 ```powershell
-.venv\Scripts\python -m app.desktop
+.\desktop\target\release\case-desk.exe
 ```
+
+The window starts the Python app and stops it on closing. It must stay inside this folder; make a shortcut to it if you
+want one on the desktop. To work on the screens in a browser, run `.venv\Scripts\python -m app.desktop` and open the
+address it prints.
 
 The first person to open it creates the administrator account. The administrator adds officers. Officers open cases.
 
@@ -76,7 +82,7 @@ cd ui; npm test
 
 - Scanned PDFs are marked as pictures and are not read.
 - The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".
-- If Windows ends the app by force, its database keeps running until the app is next opened and closed.
+- If Windows ends the Python part by force, its database keeps running until the app is next opened and closed.
 
 The graph drawing and visual theme are adapted from the author's earlier project, Abyss.
 

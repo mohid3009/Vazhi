@@ -10,3 +10,5 @@ data/
 ui/node_modules/
 ui/dist/
 eval/results/*.tmp
+desktop/target/
+desktop/gen/

@@ -1,0 +1,86 @@
+//! The Case Desk window. Starts the Python app, shows its page, and stops it when the window closes.
+//!
+//! case-desk.exe [--data FOLDER]
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::io::{BufRead, BufReader};
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+
+use tauri::{RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+#[tauri::command]
+async fn pick_folder(window: WebviewWindow) -> Option<String> {
+    let chosen = rfd::AsyncFileDialog::new().set_parent(&window).pick_folder().await?;
+    Some(chosen.path().to_string_lossy().into_owned())
+}
+
+/// The folder that holds app/desktop.py: this program's own folder or one above it.
+fn root() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    exe.ancestors().find(|p| p.join("app/desktop.py").is_file()).map(PathBuf::from)
+}
+
+/// Starts Python and waits for its first line: the address, or a message for the officer.
+fn start() -> Result<(Child, tauri::Url), String> {
+    const FAILED: &str = "Case Desk could not start.";
+    let root = root().ok_or("The Case Desk files were not found next to this program.")?;
+    let mut child = Command::new(root.join(".venv/Scripts/python.exe"))
+        .args(["-X", "utf8", "-m", "app.desktop", "--window"])
+        .args(std::env::args_os().skip(1))
+        .current_dir(&root)
+        .stdin(Stdio::piped()) // when this closes, even in a crash, Python stops the database and exits
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|_| "Python was not found. See the set-up steps in README.md.")?;
+    let mut line = String::new();
+    let out = child.stdout.take().ok_or(FAILED)?;
+    BufReader::new(out).read_line(&mut line).map_err(|_| FAILED)?;
+    match line.trim() {
+        "" => Err(FAILED.into()),
+        text => match tauri::Url::parse(text) {
+            Ok(url) if url.host_str() == Some("127.0.0.1") => Ok((child, url)),
+            _ => Err(text.into()),
+        },
+    }
+}
+
+fn main() {
+    let (mut child, url) = match start() {
+        Ok(started) => started,
+        Err(text) => {
+            rfd::MessageDialog::new().set_title("Case Desk").set_description(text).show();
+            return;
+        }
+    };
+    let app = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![pick_folder])
+        .setup(move |app| {
+            let home = url.origin();
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+                .title("Case Desk")
+                .inner_size(1360.0, 860.0)
+                .min_inner_size(960.0, 640.0)
+                .incognito(true) // no case data in a browser profile
+                .on_navigation(move |to| to.origin() == home)
+                .build()?;
+            Ok(())
+        })
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => app.run(move |_, event| {
+            if let RunEvent::Exit = event {
+                drop(child.stdin.take());
+                let _ = child.wait();
+            }
+        }),
+        Err(_) => {
+            rfd::MessageDialog::new().set_title("Case Desk").set_description("The window could not open. Microsoft Edge WebView2 may be missing.").show();
+        }
+    }
+}

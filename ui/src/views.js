@@ -5,12 +5,12 @@ import { has, lang, said, t } from "./strings.js";
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
 const size = (n) => (n < 1024 ? t("u.B", { n }) : n < 1048576 ? t("u.KB", { n: Math.round(n / 1024) }) : t("u.MB", { n: (n / 1048576).toFixed(1) }));
 const empty = (text) => h("p", { class: "empty muted" }, text);
-const pickFolder = () => window.pywebview?.api?.pick_folder?.();
+const inWindow = window.__TAURI__?.core;       // the desktop window; absent in a browser
 
 function folderForm(submitText, onsubmit) {
   const path = input("path", { required: true, placeholder: "D:\\101-2026" });
   const f = form([field(t("folderPath"), path)], submitText, onsubmit);
-  if (window.pywebview?.api) f.querySelector(".form-actions").prepend(btn(t("browse"), async () => { path.value = (await pickFolder()) ?? path.value; }, { icon: "folder" }));
+  if (inWindow) f.querySelector(".form-actions").prepend(btn(t("browse"), async () => { path.value = (await inWindow.invoke("pick_folder")) ?? path.value; }, { icon: "folder" }));
   return f;
 }
 

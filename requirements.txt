@@ -10,7 +10,6 @@ pypdf==7.4.2
 python-calamine==0.11.0
 python-docx==1.2.0
 python-multipart==0.0.37
-pywebview==6.2.1
 uharfbuzz==0.57.0
 uvicorn==0.58.0
 

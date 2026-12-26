@@ -55,7 +55,7 @@ The functions behind both screens are plain Python functions, so the chat can ca
 ## 3. Technology
 
 - **Backend:** Python 3.12 and FastAPI, bound to `127.0.0.1` only.
-- **Window:** `pywebview`, so it runs as a desktop app rather than a browser tab. **[my call]**
+- **Window:** Tauri (Rust) in `desktop/`, with the Python app behind it, so it runs as a desktop app rather than a browser tab. **[my call]**
 - **Frontend:** plain JavaScript and Vite, the same as abyss, so its files copy across directly.
 - **Database:** PostgreSQL, which the specification requires. Docker during development, bundled with the app for delivery.
 - **Reading files:** Python's `csv`, `python-calamine` (XLS and XLSX), and `pdfplumber` for PDFs in stage 4. **[my call]**

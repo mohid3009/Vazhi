@@ -4,7 +4,7 @@
     {
       "name": "case-desk",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "app.desktop", "--browser", "--port", "8765", "--data", "C:/Users/Mohid/AppData/Local/Temp/claude/s/391735437869/scratchpad/data"],
+      "runtimeArgs": ["-m", "app.desktop", "--port", "8765", "--data", "C:/Users/Mohid/AppData/Local/Temp/claude/s/391735437869/scratchpad/data"],
       "port": 8765
     }
   ]
