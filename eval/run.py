@@ -96,7 +96,8 @@ def _route_ok(r: dict) -> bool:
 
 def _facts_ok(r: dict) -> bool:
     """Right values, about the right subject."""
-    return all(f in r["answer"].text for f in r["q"]["expected_facts"] + [r["q"]["subject"] or ""])
+    text = r["answer"].text
+    return all(f in text for f in r["q"]["expected_facts"]) and (r["q"]["subject"] or "") in text + text.replace(",", "")
 
 
 def _share(flags: list[bool]) -> float | None:
@@ -135,7 +136,7 @@ def _peak_memory_gb(pid: int) -> float | None:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--model", type=Path, required=True)
-    p.add_argument("--split", choices=["dev", "final"], required=True)
+    p.add_argument("--split", choices=["dev", "final", "fresh"], required=True)
     a = p.parse_args()
     REGISTRY.update(fakes.tools())
     server = ModelServer(a.model)

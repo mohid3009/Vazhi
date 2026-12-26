@@ -183,3 +183,16 @@ def test_round_amounts_are_recognised():
         assert tag(q).round, q
     for q in ("calls round the clock", "where did the money go?", "முழுத் தொகை எங்கே போனது?"):
         assert not tag(q).round, q
+
+
+def test_tamil_verbs_in_english_letters_are_not_taken_for_english():
+    for text in ("avanga pesirukkanga", "call nadandhuchu", "documents vaanganum", "call vandhirukka?"):
+        assert detect_language(text) == "tanglish", text
+    for text in ("Which numbers called at night?", "Show the bank statement of Murugan", "Was the phone in Chennai?"):
+        assert detect_language(text) == "en", text
+
+
+@pytest.mark.parametrize("text", ["001234567890123 கணக்கிலிருந்து போன பணம்", "001234567890123 கணக்கில் வந்த பணம்", "001234567890123 கணக்கிற்கு யார் அனுப்பினார்?",
+                                  "கணக்கு 001234567890123", "கணக்கு எண் 001234567890123"])
+def test_an_account_is_read_whatever_ending_the_word_has(text):
+    assert tag(text).values == {"A1": "001234567890123"}

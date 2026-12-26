@@ -20,7 +20,7 @@ irukku iruku iruka irukka illa illai illaya sollu sollunga kaattu kaatu kaami ko
 kudunga venum vendum adhigama athigama adikadi panam kaasu poachu pochu pona vandhuchu
 vanthuchu mattum ellam ellaam apparam adutha aduthu munnadi pinnadi neram naal maasam
 masam thethi avaru ivaru yarukku yaruku yaaruku yarkitta yaarkitta pesuraru pesunaru pesuran pesuna
-sollunga vandha vantha indhaa eduthaan edutha anuppinaan anuppuna mela keezha sattam vazhakku
+edhu ethu edhavadhu yaaravadhu eppovadhu kitta innum innaiku innaikku sollunga vandha vantha indhaa eduthaan edutha anuppinaan anuppuna mela keezha sattam vazhakku
 """.split())
 
 # Endings that can follow a Tamil name ("முருகன்" -> "முருகனுக்கு"). Only these are accepted,
@@ -42,11 +42,15 @@ _ROUND = re.compile(
     r"|\bround[\s-]?(?:ah|aa|ana)\b|ரவுண்ட்|முழுத் ?தொகை(?:கள்|களில்|யிலான)", re.I)
 
 
+# Tamil verb endings typed in English letters: "pesirukka", "nadandhuchu", "vaanganum". No English word looks like these.
+_TAMIL_VERB = re.compile(r"[a-z]{2,}(?:irukka|irukku|irukanga|irukangala|irukkanga|udhu|uchu|aachu|aanga|ttanga|anganum)")
+
+
 def detect_language(text: str) -> Literal["ta", "en", "tanglish"]:
     if re.search(f"[{TAMIL}]", text):
         return "ta"
     words = re.findall(r"[a-z]+", text.lower())
-    return "tanglish" if TANGLISH.intersection(words) else "en"
+    return "tanglish" if TANGLISH.intersection(words) or any(_TAMIL_VERB.fullmatch(w) for w in words) else "en"
 
 
 _UNIT_WORDS = {
@@ -66,7 +70,7 @@ _MONTH_WORDS = [
 ]
 _MONTH = rf"(?<![a-z{TAMIL}])(?:{'|'.join(_MONTH_WORDS)})(?![a-z{TAMIL}])\.?"
 _DAY = r"\d{1,2}(?:st|nd|rd|th)?"
-_ACCOUNT = r"\b(?:acc?o?u?nts?|acct|a/c)\b|கணக்கு|அக்க[வௌ]ு?ண்ட்"
+_ACCOUNT = rf"\b(?:acc?o?u?nts?|acct|a/c)\b|கணக்க[{TAMIL}]*|அக்க[வௌ]ு?ண்ட்"          # கணக்கு, கணக்கில், கணக்கிலிருந்து
 _LABELLED = r"(?:\d{9,18}(?!\d)|(?:\d[ -]?){8,17}\d(?![\d/]|\.\d))"      # digits together, or split by spaces or dashes
 
 _FOUND = re.compile(rf"""

@@ -13,6 +13,16 @@ RECENT_TURNS = 4
 LEGAL_WORDS = re.compile(
     r"\b(laws?|legal(ly)?|sections?|acts?|bnss?|bsa|ipc|crpc|pmla|trai|provisions?|offences?|satt?am|satta|pirivu)\b|சட்ட|பிரிவு", re.I)
 _MONEY = re.compile(r"\b(?:money|pa?nam|kaa?su)\b|பண[ம்த]|காசு", re.I)
+# The time asked about, when it is said in plain words. Reading it here is more reliable than asking a small model.
+_WHEN = {
+    "last_month": re.compile(r"\b(?:last|previous|pona|kadandha|kadantha) (?:month|maa?sam|maadham)\b|(?:கடந்த|போன|சென்ற) மா[தச]", re.I),
+    "this_month": re.compile(r"\b(?:this|indha|intha) (?:month|maa?sam|maadham)\b|(?:இந்த|நடப்பு) மா[தச]", re.I),
+    "today": re.compile(r"\b(?:today|inn?ai?kk?u|indru)\b|இன்று|இன்னைக்கு|இன்றைய", re.I),
+}
+_TIME_WORD = re.compile(r"\b(?:to-?day|yesterday|days?|weeks?|months?|recent(?:ly)?|lately|inn?ai?kk?u|indru|nett?r?u|naa?l|vaa?ram|maa?sam|maadham)|"
+                        r"இன்று|இன்றைய|இன்னைக்கு|நேற்று|நாள்|நாட்கள|வார|மா[தச]|சமீப", re.I)
+_WHERE = re.compile(r"\bwhere\b|\benga(?:e|ey)?\b|எங்க[ேு]|எங்கெ", re.I)
+_WITH = re.compile(r"\b(?:with|between|kooda|kitta|naduv\w*|nadul\w*)\b|உடன்|இடைய|இடையில்", re.I)
 _TAGS = re.compile(r"\b[PAINMDH]\d+\b")
 
 SYSTEM = """You pick one tool for a police officer's question about case records. Reply with one line only. Never answer the question.
@@ -39,6 +49,15 @@ P1 kum P2 kum nadula pechu irundhucha? -> "calls_between P1 P2 all 10"
 kaasu anuppuradhuku konjam munnadi yaar kitta pesinaanga? -> "calls_near_payments none none all 10"
 adhe aal yaar kitta adhigama pesuran? -> "top_contacts same none all 10"
 andha kaasu yaar kitta poi sendhuchu? -> "money_trail same none all 10"
+P1 யாருடையது? -> "number_profile P1 none all 10"
+P1 எப்போதெல்லாம் அழைப்புகள் செய்தது? -> "call_activity P1 none all 10"
+P1, P2 இருவரும் தொடர்பில் இருந்தார்களா? -> "calls_between P1 P2 all 10"
+A1 க்கு யாரெல்லாம் பணம் போட்டார்கள்? -> "find_transactions A1 none all 10"
+திருடிய பணம் யாருக்குப் போனது? -> "money_trail none none all 10"
+I1 இல் எந்த எண்கள் இருந்தன? -> "connections I1 none all 10"
+H1 மற்ற வழக்குகளிலும் இருக்கிறாரா? -> "connections H1 none all 10"
+P1 matha case layum iruka? -> "connections P1 none all 10"
+P1 எந்த ஊரில் இருந்தது? -> "locations P1 none all 10"
 Was P1 ever near Salem? -> "locations P1 none all 10"
 What did P1 and P2 talk about? -> "unsupported none none all 10"
 Is he guilty? -> "unsupported none none all 10"
@@ -104,10 +123,18 @@ def route(q: Tagged, recent: list[Turn], model) -> Route:
     for _ in range(2):
         r = _parse(model.complete(SYSTEM, f"{history}Question: {q.text}", schema, 80), q, recent)
         if r:
+            said = [p for p, words in _WHEN.items() if words.search(q.text)]
+            if len(said) == 1:
+                r = replace(r, period=said[0])
+            elif not said and r.period in PERIODS and not _TIME_WORD.search(q.text):
+                r = replace(r, period="all")                    # no time was mentioned, so none may be added
+            if r.tool == "top_contacts" and _WITH.search(q.text) and len([t for t in q.values if t[0] == "P"]) == 2:
+                first, second = [t for t in q.values if t[0] == "P"]
+                return replace(r, tool="calls_between", subject=first, other=second)        # "P1 spoke with P2"
             if r.tool == "legal" and not LEGAL_WORDS.search(q.text):
                 return CLARIFY
-            if r.tool == "locations" and not (r.subject or "")[:1] in ("P", "H") and _MONEY.search(q.text):
-                return replace(r, tool="money_trail")           # "panam enga pochu": where the money went, not where a phone was
+            if _MONEY.search(q.text) and (r.tool == "find_transactions" and _WHERE.search(q.text) or r.tool == "locations" and (r.subject or "")[:1] not in ("P", "H")):
+                return replace(r, tool="money_trail")           # "panam enga pochu": where the money went, not a list and not where a phone was
             if r.tool == "number_profile" and (r.subject or "")[:1] == "I":
                 return replace(r, tool="connections")           # a handset has no phone profile, only links
             return r

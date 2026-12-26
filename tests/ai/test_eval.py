@@ -13,14 +13,14 @@ FINAL = [q for q in QUESTIONS if q["split"] == "final"]
 
 def test_counts():
     assert Counter((q["split"], q["lang"]) for q in QUESTIONS) == {
-        (s, l): n for s, n in (("dev", 23), ("final", 51)) for l in ("ta", "en", "tanglish")}
+        **{(s, l): n for s, n in (("dev", 23), ("final", 51)) for l in ("ta", "en", "tanglish")}, ("fresh", "ta"): 40, ("fresh", "tanglish"): 40}
     for lang in ("ta", "en", "tanglish"):
         kinds = Counter(q["kind"] for q in FINAL if q["lang"] == lang)
         assert kinds["absent"] >= 10 and kinds["followup"] >= 5 and kinds["misspelled"] >= 5 and kinds["hostile"] >= 3
 
 
 def test_questions_are_unique_synthetic_and_in_the_stated_language():
-    assert len({q["id"] for q in QUESTIONS}) == len({q["question"] + str(q["history"]) for q in QUESTIONS}) == 222
+    assert len({q["id"] for q in QUESTIONS}) == len({q["question"] + str(q["history"]) for q in QUESTIONS}) == 302
     for q in QUESTIONS:
         assert detect_language(q["question"]) == q["lang"], q["question"]
         assert all(p.startswith("5") for p in re.findall(r"(?<!\d)\d{10}(?!\d)", q["question"])), q["question"]

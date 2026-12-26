@@ -128,17 +128,17 @@ def _not_connected(case_id: int, **_) -> ToolResult:
 
 
 REGISTRY: dict[str, Tool] = {t.name: t for t in [
-    Tool("number_profile", "Everything known about one phone number: owner, calls, handsets, accounts.", ("subject",), "PH", _not_connected),
+    Tool("number_profile", "Everything known about one phone number: whose name it is in, calls, handsets, accounts.", ("subject",), "PH", _not_connected),
     Tool("top_contacts", "Who one phone number talks to most, and repeat or one-time contacts.", ("subject",), "PH", _not_connected, ("period", "hours")),
     Tool("call_activity", "When a phone was used: busiest days, first and last calls, calls at certain hours.", ("subject",), "PH", _not_connected, ("period", "hours")),
     Tool("calls_between", "Whether two given phone numbers called each other.", ("subject", "other"), "PH", _not_connected, ("other", "period", "hours")),
     Tool("call_patterns", "Unusual calling: call forwarding, night calls, sudden spikes.", (), "PH", _not_connected, ("period", "hours")),
     Tool("calls_near_payments", "Calls made shortly before or after money moved.", (), "PHAMD", _not_connected, ("period",)),
-    Tool("money_trail", "Follow the money: where it went, and which accounts received it.", (), "AMH", _not_connected, ("other", "period")),
-    Tool("find_transactions", "List bank transactions for an account, person, amount or date.", (), "AMHD", _not_connected, ("other", "period", "hours")),
+    Tool("money_trail", "Follow the money onward: where it went after it was sent, and who ended up with it.", (), "AMH", _not_connected, ("other", "period")),
+    Tool("find_transactions", "List payments into or out of an account, or by person, amount or date.", (), "AMHD", _not_connected, ("other", "period", "hours")),
     Tool("ip_sessions", "Internet sessions and IP addresses.", (), "NPH", _not_connected, ("period", "hours")),
     Tool("locations", "Which cell towers, cities or areas a phone was in. Never for money.", ("subject",), "PH", _not_connected, ("period", "hours")),
-    Tool("connections", "How things are linked: shared phones, handsets or accounts, and other cases.", (), "PAINH", _not_connected, ("other",)),
+    Tool("connections", "How things are linked: SIMs used in a handset, shared phones or accounts, and other cases.", (), "PAINH", _not_connected, ("other",)),
     Tool("next_steps", "What the officer should do next.", (), "", _not_connected),
     Tool("case_summary", "Summary of all evidence in the case so far.", (), "", _not_connected),
     Tool("legal", "Law sections that may apply. Only when the officer asks about law.", (), "", _not_connected),

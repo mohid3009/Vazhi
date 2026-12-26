@@ -76,5 +76,20 @@ def test_only_last_four_turns_are_sent(fake_model):
 
 def test_a_search_that_cannot_fit_the_question_is_corrected(fake_model):
     assert route(tag("pnam enga pochu"), [], fake_model(tool="locations")).tool == "money_trail"
+    for text in ("account 001234567890123 panam enga pochu?", "கணக்கு 001234567890123 பணம் எங்கே போனது?", "Where did the money from account 001234567890123 go?"):
+        assert route(tag(text), [], fake_model(tool="find_transactions", subject="A1")).tool == "money_trail"
+    assert route(tag("account 001234567890123 ku vandha panam"), [], fake_model(tool="find_transactions", subject="A1")).tool == "find_transactions"
     assert route(tag("5000000001 enga irundhan"), [], fake_model(tool="locations", subject="P1")).tool == "locations"
     assert route(tag("Which SIMs were in handset IMEI 350000000000017?"), [], fake_model(tool="number_profile", subject="I1")).tool == "connections"
+
+
+@pytest.mark.parametrize("text, given, want", [
+    ("இன்று 5000000001 எப்போது அழைத்தது?", "all", "today"), ("pona maasam 5000000001 calls", "all", "last_month"),
+    ("Was 5000000001 active between 2 am and 4 am?", "last_month", "all"), ("5000000001 calls in the past week", "last_7_days", "last_7_days"),
+    ("5000000001 calls this month and last month", "all", "all")])
+def test_the_time_asked_about_is_read_from_the_words(fake_model, text, given, want):
+    assert route(tag(text), [], fake_model(tool="call_activity", subject="P1", period=given)).period == want
+
+
+def test_two_phones_ask_about_the_calls_between_them(fake_model):
+    assert route(tag("5000000001 evlo thadava 5000000003 kooda pesuna?"), [], fake_model(tool="top_contacts", subject="P1", other="P2")).tool == "calls_between"

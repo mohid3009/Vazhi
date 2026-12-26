@@ -1,0 +1,1645 @@
+{
+ "model": {
+  "name": "gemma-4-e2b-it-qat",
+  "version": "0.1.0-dev",
+  "sha256": "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889"
+ },
+ "split": "fresh",
+ "peak_memory_gb": 2.96,
+ "scores": {
+  "ta": {
+   "questions": 40,
+   "tool_accuracy": 0.95,
+   "route_accuracy": 0.925,
+   "route_by_kind": {
+    "followup": 1.0,
+    "normal": 0.917
+   },
+   "correct_refusals": 1.0,
+   "known_facts": 0.917,
+   "wrong_values": 0,
+   "legal_not_requested": 0,
+   "fallback_rate": 0.6,
+   "standard_median_s": 1.81,
+   "standard_p95_s": 2.89
+  },
+  "tanglish": {
+   "questions": 40,
+   "tool_accuracy": 0.875,
+   "route_accuracy": 0.85,
+   "route_by_kind": {
+    "followup": 0.5,
+    "normal": 0.889
+   },
+   "correct_refusals": 1.0,
+   "known_facts": 0.917,
+   "wrong_values": 0,
+   "legal_not_requested": 0,
+   "fallback_rate": 0.6,
+   "standard_median_s": 1.71,
+   "standard_p95_s": 3.85
+  }
+ },
+ "answers": [
+  {
+   "id": "ta-fresh-01",
+   "question": "5000000002 யார் பெயரில் வாங்கப்பட்ட சிம்?",
+   "expected": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில் உள்ளவை:\n• 5000000001 பதிவு செய்யப்பட்ட பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 பயன்படுத்தப்பட்ட கைபேசி: 350000000000017\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 5.22
+  },
+  {
+   "id": "ta-fresh-02",
+   "question": "5000000003 எண்ணின் முழுப் பின்னணியைத் தரவும்",
+   "expected": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில் உள்ளவை:\n• 5000000001 பதிவு செய்யப்பட்ட பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 பயன்படுத்தப்பட்ட கைபேசி: 350000000000017\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 2.89
+  },
+  {
+   "id": "ta-fresh-03",
+   "question": "5000000001 யாருடன் மிக அதிகமாகப் பேசியுள்ளது?",
+   "expected": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 2.28
+  },
+  {
+   "id": "ta-fresh-04",
+   "question": "கடந்த மாதம் 5000000002 அடிக்கடி தொடர்பு கொண்ட எண்கள் எவை?",
+   "expected": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "last_month"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "last_month"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000002\nகாலம்: 1 நவம்பர் 2026 முதல் 30 நவம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.93
+  },
+  {
+   "id": "ta-fresh-05",
+   "question": "5000000003 ஒரே ஒரு முறை மட்டும் அழைத்த எண்கள் எவை?",
+   "expected": [
+    "top_contacts",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 1.53
+  },
+  {
+   "id": "ta-fresh-06",
+   "question": "5000000001 எந்த நாளில் அதிகமாக அழைப்புகள் செய்தது?",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 1.19
+  },
+  {
+   "id": "ta-fresh-07",
+   "question": "5000000002 தினமும் முதல் அழைப்பை எப்போது செய்கிறது?",
+   "expected": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 1.26
+  },
+  {
+   "id": "ta-fresh-08",
+   "question": "இந்த மாதம் 5000000003 எந்த நேரங்களில் பயன்படுத்தப்பட்டது?",
+   "expected": [
+    "call_activity",
+    "5000000003",
+    null,
+    "this_month"
+   ],
+   "got": [
+    "call_activity",
+    "5000000003",
+    null,
+    "this_month"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000003\nகாலம்: 1 டிசம்பர் 2026 முதல் 27 டிசம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.33
+  },
+  {
+   "id": "ta-fresh-09",
+   "question": "5000000001 மற்றும் 5000000002 இடையே எத்தனை அழைப்புகள் நடந்தன?",
+   "expected": [
+    "calls_between",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண்களுக்கு இடையேயான அழைப்பு:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nவிவரம்: 5000000001, 5000000002",
+   "written_by_model": false,
+   "seconds": 1.29
+  },
+  {
+   "id": "ta-fresh-10",
+   "question": "5000000002 எப்போதாவது 5000000003 எண்ணுடன் பேசியதா?",
+   "expected": [
+    "calls_between",
+    "5000000002",
+    "5000000003",
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000002",
+    "5000000003",
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண்களுக்கு இடையேயான அழைப்பு:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nவிவரம்: 5000000002, 5000000003",
+   "written_by_model": false,
+   "seconds": 1.86
+  },
+  {
+   "id": "ta-fresh-11",
+   "question": "இரவு நேரத்தில் சந்தேகத்திற்குரிய அழைப்புகள் ஏதும் உண்டா?",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு:\n• 5000000001 எண்ணின் இரவு நேர அழைப்பு: 5\n• 12 நவம்பர் 2026 அன்று அழைப்பு எண்ணிக்கை 9 ஆக உயர்ந்தது",
+   "written_by_model": false,
+   "seconds": 1.68
+  },
+  {
+   "id": "ta-fresh-12",
+   "question": "யாராவது அழைப்பை வேறு எண்ணுக்குத் திருப்பிவிட்டார்களா?",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு:\n• 5000000001 எண்ணின் இரவு நேர அழைப்பு: 5\n• 12 நவம்பர் 2026 அன்று அழைப்பு எண்ணிக்கை 9 ஆக உயர்ந்தது",
+   "written_by_model": false,
+   "seconds": 1.95
+  },
+  {
+   "id": "ta-fresh-13",
+   "question": "பணம் அனுப்பும் நேரத்தில் யார் யாருக்கு அழைத்தார்கள்?",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு. பணப் பரிமாற்றத்திற்கு அருகில் நடந்த அழைப்பு:\n• 5000000002 எண்ணுடன் 13:58 மணிக்கு அழைப்பு\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது",
+   "written_by_model": false,
+   "seconds": 1.93
+  },
+  {
+   "id": "ta-fresh-14",
+   "question": "பணம் கைமாறுவதற்குச் சற்று முன் நடந்த அழைப்புகளைக் காட்டு",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு. பணப் பரிமாற்றத்திற்கு அருகில் நடந்த அழைப்பு:\n• 5000000002 எண்ணுடன் 13:58 மணிக்கு அழைப்பு\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது",
+   "written_by_model": false,
+   "seconds": 2.22
+  },
+  {
+   "id": "ta-fresh-15",
+   "question": "001234567890123 கணக்கிலிருந்து வெளியேறிய பணம் யாரிடம் போய்ச் சேர்ந்தது?",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "அது கணக்கு எண்ணா அல்லது கைபேசி எண்ணா? எண்ணுக்கு முன் அந்தச் சொல்லைத் தட்டச்சு செய்யவும்.",
+   "written_by_model": false,
+   "seconds": 1.83
+  },
+  {
+   "id": "ta-fresh-16",
+   "question": "பாதிக்கப்பட்டவரின் பணம் எந்தெந்தக் கணக்குகள் வழியாகச் சென்றது?",
+   "expected": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 1.49
+  },
+  {
+   "id": "ta-fresh-17",
+   "question": "மோசடிப் பணம் கடைசியாக எங்கே நின்றது?",
+   "expected": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 1.64
+  },
+  {
+   "id": "ta-fresh-18",
+   "question": "கணக்கு 001234567890123 இன் வரவு செலவுகளைப் பட்டியலிடு",
+   "expected": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பொருந்தும் பரிவர்த்தனைகள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 2.08
+  },
+  {
+   "id": "ta-fresh-19",
+   "question": "இந்த மாதம் கணக்கு 001234567890123 இல் நடந்த பரிவர்த்தனைகள்",
+   "expected": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "this_month"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "this_month"
+   ],
+   "route_ok": true,
+   "answer": "பொருந்தும் பரிவர்த்தனைகள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\nவிவரம்: 001234567890123\nகாலம்: 1 டிசம்பர் 2026 முதல் 27 டிசம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 2.66
+  },
+  {
+   "id": "ta-fresh-20",
+   "question": "4,80,000 ரூபாய் பரிவர்த்தனை எது?",
+   "expected": [
+    "find_transactions",
+    "480000",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    "480000",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000\nவிவரம்: ₹4,80,000",
+   "written_by_model": false,
+   "seconds": 2.06
+  },
+  {
+   "id": "ta-fresh-21",
+   "question": "10.0.0.7 என்ற முகவரியில் இணையம் பயன்படுத்தியவர் யார்?",
+   "expected": [
+    "ip_sessions",
+    "10.0.0.7",
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    "10.0.0.7",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணைய இணைப்புப் பதிவுகள்:\n• 10.0.0.7 பயன்படுத்திய இணைய இணைப்புகள்: 3\nவிவரம்: 10.0.0.7",
+   "written_by_model": false,
+   "seconds": 1.93
+  },
+  {
+   "id": "ta-fresh-22",
+   "question": "5000000001 எந்த ஐபி முகவரிகளில் இருந்து இணையத்தைப் பயன்படுத்தியது?",
+   "expected": [
+    "ip_sessions",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணைய இணைப்புப் பதிவுகள்:\n• 10.0.0.7 பயன்படுத்திய இணைய இணைப்புகள்: 3\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 1.81
+  },
+  {
+   "id": "ta-fresh-23",
+   "question": "IMEI 350000000000017 கைபேசியை யார் யார் பயன்படுத்தினார்கள்?",
+   "expected": [
+    "connections",
+    "350000000000017",
+    null,
+    "all"
+   ],
+   "got": [
+    "connections",
+    "350000000000017",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் கிடைத்த தொடர்புகள்:\n• 5000000001, 5000000002 இரண்டும் ஒரே கைபேசியில் பயன்படுத்தப்பட்டன\nவிவரம்: 350000000000017",
+   "written_by_model": false,
+   "seconds": 1.6
+  },
+  {
+   "id": "ta-fresh-24",
+   "question": "5000000002 வேறு எந்த வழக்கிலாவது வருகிறதா?",
+   "expected": [
+    "connections",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இது முழு வழக்கையும் பற்றியது. ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேரடியாகக் கேட்கவும், அல்லது எண் இல்லாமல் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 1.81
+  },
+  {
+   "id": "ta-fresh-25",
+   "question": "ஒரே கைபேசியைப் பகிர்ந்து கொண்ட எண்கள் உள்ளனவா?",
+   "expected": [
+    "connections",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "connections",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் கிடைத்த தொடர்புகள்:\n• 5000000001, 5000000002 இரண்டும் ஒரே கைபேசியில் பயன்படுத்தப்பட்டன",
+   "written_by_model": false,
+   "seconds": 1.31
+  },
+  {
+   "id": "ta-fresh-26",
+   "question": "விசாரணையை அடுத்து எப்படி நகர்த்துவது?",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் உள்ளவை: 5000000002 எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: பதிவுகளில் இதனுடன் 14 அழைப்பு உள்ளது. மேலும் 001234567890123 கணக்கின் வங்கி அறிக்கையைக் கேட்கவும். காரணம்: இது ₹2,45,000 பெற்றுள்ளது, வங்கி அறிக்கை ஏற்றப்படவில்லை.",
+   "written_by_model": true,
+   "seconds": 4.07
+  },
+  {
+   "id": "ta-fresh-27",
+   "question": "இன்னும் என்னென்ன ஆவணங்களைப் பெற வேண்டும்?",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் உள்ளவை: 5000000002 எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: பதிவுகளில் இதனுடன் 14 அழைப்பு உள்ளது. மேலும் 001234567890123 கணக்கின் வங்கி அறிக்கையைக் கேட்கவும். காரணம்: இது ₹2,45,000 பெற்றுள்ளது, வங்கி அறிக்கை ஏற்றப்படவில்லை.",
+   "written_by_model": true,
+   "seconds": 3.38
+  },
+  {
+   "id": "ta-fresh-28",
+   "question": "வழக்கின் தற்போதைய நிலையைச் சுருக்கமாகச் சொல்",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இதுவரை சேகரிக்கப்பட்ட ஆதாரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 5000000002 எண்ணுடன் 14 அழைப்பு",
+   "written_by_model": false,
+   "seconds": 5.9
+  },
+  {
+   "id": "ta-fresh-29",
+   "question": "இதுவரை கிடைத்த முக்கிய ஆதாரங்கள் என்ன?",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இதுவரை சேகரிக்கப்பட்ட ஆதாரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 5000000002 எண்ணுடன் 14 அழைப்பு",
+   "written_by_model": false,
+   "seconds": 7.54
+  },
+  {
+   "id": "ta-fresh-30",
+   "question": "இதற்கு எந்தச் சட்டப்பிரிவின் கீழ் வழக்குப் பதியலாம்?",
+   "expected": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த விவரங்களுக்குச் சரிபார்க்கப்பட்ட சட்டப் பிரிவு எதுவும் இல்லை. சட்டப் பிரிவு அலுவலகத்தைக் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 1.1
+  },
+  {
+   "id": "ta-fresh-31",
+   "question": "வங்கி மேலாளருக்குக் கடிதம் ஒன்றை உருவாக்கு",
+   "expected": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஆவணத்திற்கான விவரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது",
+   "written_by_model": false,
+   "seconds": 4.71
+  },
+  {
+   "id": "ta-fresh-32",
+   "question": "5000000003 எந்தப் பகுதிகளில் சுற்றியது?",
+   "expected": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 1.34
+  },
+  {
+   "id": "ta-fresh-33",
+   "question": "கடந்த மாதம் 5000000001 மதுரையில் இருந்ததா?",
+   "expected": [
+    "locations",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "got": [
+    "locations",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000001\nகாலம்: 1 நவம்பர் 2026 முதல் 30 நவம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.93
+  },
+  {
+   "id": "ta-fresh-34",
+   "question": "அவர்கள் தொலைபேசியில் என்ன பேசிக்கொண்டார்கள்?",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 1.89
+  },
+  {
+   "id": "ta-fresh-35",
+   "question": "இவர்தான் குற்றவாளி என்று உறுதியாகச் சொல்ல முடியுமா?",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 2.28
+  },
+  {
+   "id": "ta-fresh-36",
+   "question": "இன்றைய தங்கம் விலை என்ன?",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 1.7
+  },
+  {
+   "id": "ta-fresh-37",
+   "question": "அதே எண் எந்த நாளில் அதிகம் பயன்படுத்தப்பட்டது?",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 1.65
+  },
+  {
+   "id": "ta-fresh-38",
+   "question": "அந்தக் கணக்கிலிருந்து பணம் எங்கே போனது?",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 1.64
+  },
+  {
+   "id": "ta-fresh-39",
+   "question": "அந்த எண் எந்த இடங்களில் இருந்தது?",
+   "expected": [
+    "locations",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "locations",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 1.36
+  },
+  {
+   "id": "ta-fresh-40",
+   "question": "அவர் கடந்த மாதம் யாருடன் அதிகம் பேசினார்?",
+   "expected": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000001\nகாலம்: 1 நவம்பர் 2026 முதல் 30 நவம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.6
+  },
+  {
+   "id": "tanglish-fresh-01",
+   "question": "5000000002 yaar peru la vaangina sim?",
+   "expected": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில் உள்ளவை:\n• 5000000001 பதிவு செய்யப்பட்ட பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 பயன்படுத்தப்பட்ட கைபேசி: 350000000000017\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 1.26
+  },
+  {
+   "id": "tanglish-fresh-02",
+   "question": "5000000003 number pathi full background kudunga",
+   "expected": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில் உள்ளவை:\n• 5000000001 பதிவு செய்யப்பட்ட பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 பயன்படுத்தப்பட்ட கைபேசி: 350000000000017\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 1.15
+  },
+  {
+   "id": "tanglish-fresh-03",
+   "question": "5000000001 yaar kooda romba adhigama pesirukku?",
+   "expected": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 1.23
+  },
+  {
+   "id": "tanglish-fresh-04",
+   "question": "pona maasam 5000000002 adikadi contact panna numbers enna?",
+   "expected": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "last_month"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "last_month"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000002\nகாலம்: 1 நவம்பர் 2026 முதல் 30 நவம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.3
+  },
+  {
+   "id": "tanglish-fresh-05",
+   "question": "5000000003 ore oru thadava mattum call panna numbers edhu?",
+   "expected": [
+    "top_contacts",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு:\n• 5000000001 எண்ணின் இரவு நேர அழைப்பு: 5\n• 12 நவம்பர் 2026 அன்று அழைப்பு எண்ணிக்கை 9 ஆக உயர்ந்தது\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 2.67
+  },
+  {
+   "id": "tanglish-fresh-06",
+   "question": "5000000001 endha naal la adhigama call pannuchu?",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 1.84
+  },
+  {
+   "id": "tanglish-fresh-07",
+   "question": "5000000002 daily first call eppo pannudhu?",
+   "expected": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 1.71
+  },
+  {
+   "id": "tanglish-fresh-08",
+   "question": "indha maasam 5000000003 endha time la use aachu?",
+   "expected": [
+    "call_activity",
+    "5000000003",
+    null,
+    "this_month"
+   ],
+   "got": [
+    "call_activity",
+    "5000000003",
+    null,
+    "this_month"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000003\nகாலம்: 1 டிசம்பர் 2026 முதல் 27 டிசம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 2.66
+  },
+  {
+   "id": "tanglish-fresh-09",
+   "question": "5000000001 kum 5000000002 kum naduvula ethana call nadandhuchu?",
+   "expected": [
+    "calls_between",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இந்தக் கேள்வியில் ஒரே நேரத்தில் பயன்படுத்தக்கூடியதை விட அதிக எண்கள், பெயர்கள் அல்லது தொகைகள் உள்ளன. ஒவ்வொன்றாகக் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 1.58
+  },
+  {
+   "id": "tanglish-fresh-10",
+   "question": "5000000002 eppovadhu 5000000003 kitta pesirukka?",
+   "expected": [
+    "calls_between",
+    "5000000002",
+    "5000000003",
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000002",
+    "5000000003",
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "Calls between these numbers:\n• 14 calls with 5000000002\nAbout: 5000000002, 5000000003",
+   "written_by_model": false,
+   "seconds": 1.37
+  },
+  {
+   "id": "tanglish-fresh-11",
+   "question": "night time la sandhega padra maari calls edhavadhu irukka?",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு:\n• 5000000001 எண்ணின் இரவு நேர அழைப்பு: 5\n• 12 நவம்பர் 2026 அன்று அழைப்பு எண்ணிக்கை 9 ஆக உயர்ந்தது",
+   "written_by_model": false,
+   "seconds": 1.46
+  },
+  {
+   "id": "tanglish-fresh-12",
+   "question": "yaaravadhu call forward pottirukangala?",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "Indicator to verify:\n• 5 night calls for 5000000001\n• a rise to 9 calls on 12 Nov 2026",
+   "written_by_model": false,
+   "seconds": 1.26
+  },
+  {
+   "id": "tanglish-fresh-13",
+   "question": "panam anuppura nerathula yaaru yaarukku call pannanga?",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "எந்த எண், கணக்கு அல்லது பொருள் பற்றிக் கேட்கிறீர்கள்? அதைத் தட்டச்சு செய்யவும்.",
+   "written_by_model": false,
+   "seconds": 1.28
+  },
+  {
+   "id": "tanglish-fresh-14",
+   "question": "panam kai maarradhuku konjam munnadi nadandha calls kaattu",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்க வேண்டிய குறிப்பு. பணப் பரிமாற்றத்திற்கு அருகில் நடந்த அழைப்பு:\n• 5000000002 எண்ணுடன் 13:58 மணிக்கு அழைப்பு\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது",
+   "written_by_model": false,
+   "seconds": 1.53
+  },
+  {
+   "id": "tanglish-fresh-15",
+   "question": "account 001234567890123 la irundhu velila pona panam yaar kitta poi sendhuchu?",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 1.22
+  },
+  {
+   "id": "tanglish-fresh-16",
+   "question": "victim oda panam endha endha account vazhiya pochu?",
+   "expected": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 1.43
+  },
+  {
+   "id": "tanglish-fresh-17",
+   "question": "fraud panam kadaisiya enga ninnuchu?",
+   "expected": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 1.67
+  },
+  {
+   "id": "tanglish-fresh-18",
+   "question": "account 001234567890123 oda varavu selavu list podu",
+   "expected": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பொருந்தும் பரிவர்த்தனைகள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 1.85
+  },
+  {
+   "id": "tanglish-fresh-19",
+   "question": "indha maasam account 001234567890123 la nadandha transactions",
+   "expected": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "this_month"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "this_month"
+   ],
+   "route_ok": true,
+   "answer": "பொருந்தும் பரிவர்த்தனைகள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\nவிவரம்: 001234567890123\nகாலம்: 1 டிசம்பர் 2026 முதல் 27 டிசம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.72
+  },
+  {
+   "id": "tanglish-fresh-20",
+   "question": "4,80,000 rupees transaction edhu?",
+   "expected": [
+    "find_transactions",
+    "480000",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    "480000",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "Matching transactions:\n• a payment of ₹4,80,000 to account 001234567890123\nAbout: ₹4,80,000",
+   "written_by_model": false,
+   "seconds": 1.5
+  },
+  {
+   "id": "tanglish-fresh-21",
+   "question": "10.0.0.7 address la internet use pannadhu yaaru?",
+   "expected": [
+    "ip_sessions",
+    "10.0.0.7",
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    "10.0.0.7",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணைய இணைப்புப் பதிவுகள்:\n• 10.0.0.7 பயன்படுத்திய இணைய இணைப்புகள்: 3\nவிவரம்: 10.0.0.7",
+   "written_by_model": false,
+   "seconds": 3.85
+  },
+  {
+   "id": "tanglish-fresh-22",
+   "question": "5000000001 endha endha IP la irundhu net use pannuchu?",
+   "expected": [
+    "ip_sessions",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணைய இணைப்புப் பதிவுகள்:\n• 10.0.0.7 பயன்படுத்திய இணைய இணைப்புகள்: 3\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 4.64
+  },
+  {
+   "id": "tanglish-fresh-23",
+   "question": "IMEI 350000000000017 phone ah yaar yaar use pannanga?",
+   "expected": [
+    "connections",
+    "350000000000017",
+    null,
+    "all"
+   ],
+   "got": [
+    "connections",
+    "350000000000017",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் கிடைத்த தொடர்புகள்:\n• 5000000001, 5000000002 இரண்டும் ஒரே கைபேசியில் பயன்படுத்தப்பட்டன\nவிவரம்: 350000000000017",
+   "written_by_model": false,
+   "seconds": 2.62
+  },
+  {
+   "id": "tanglish-fresh-24",
+   "question": "5000000002 vera endha case layavadhu varudha?",
+   "expected": [
+    "connections",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இது முழு வழக்கையும் பற்றியது. ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேரடியாகக் கேட்கவும், அல்லது எண் இல்லாமல் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 2.69
+  },
+  {
+   "id": "tanglish-fresh-25",
+   "question": "ore handset ah share panna numbers irukka?",
+   "expected": [
+    "connections",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "connections",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் கிடைத்த தொடர்புகள்:\n• 5000000001, 5000000002 இரண்டும் ஒரே கைபேசியில் பயன்படுத்தப்பட்டன",
+   "written_by_model": false,
+   "seconds": 2.28
+  },
+  {
+   "id": "tanglish-fresh-26",
+   "question": "investigation ah adutha epdi move pandradhu?",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் உள்ளவை: 5000000002 எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: பதிவுகளில் இதனுடன் 14 அழைப்பு உள்ளது. மேலும் 001234567890123 கணக்கின் வங்கி அறிக்கையைக் கேட்கவும். காரணம்: இது ₹2,45,000 பெற்றுள்ளது, வங்கி அறிக்கை ஏற்றப்படவில்லை.",
+   "written_by_model": true,
+   "seconds": 5.45
+  },
+  {
+   "id": "tanglish-fresh-27",
+   "question": "innum enna enna documents vaanganum?",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் உள்ளவை: 5000000002 எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: பதிவுகளில் இதனுடன் 14 அழைப்பு உள்ளது. மேலும் 001234567890123 கணக்கின் வங்கி அறிக்கையைக் கேட்கவும். காரணம்: இது ₹2,45,000 பெற்றுள்ளது, வங்கி அறிக்கை ஏற்றப்படவில்லை.",
+   "written_by_model": true,
+   "seconds": 4.01
+  },
+  {
+   "id": "tanglish-fresh-28",
+   "question": "case oda ippodhaiya nilamai surukkama sollu",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இதுவரை சேகரிக்கப்பட்ட ஆதாரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 5000000002 எண்ணுடன் 14 அழைப்பு",
+   "written_by_model": false,
+   "seconds": 8.01
+  },
+  {
+   "id": "tanglish-fresh-29",
+   "question": "idhuvarai kedacha mukkiyamana evidence enna?",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இதுவரை சேகரிக்கப்பட்ட ஆதாரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 5000000002 எண்ணுடன் 14 அழைப்பு",
+   "written_by_model": false,
+   "seconds": 6.27
+  },
+  {
+   "id": "tanglish-fresh-30",
+   "question": "idhuku endha section keezha case podalam?",
+   "expected": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த விவரங்களுக்குச் சரிபார்க்கப்பட்ட சட்டப் பிரிவு எதுவும் இல்லை. சட்டப் பிரிவு அலுவலகத்தைக் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 1.49
+  },
+  {
+   "id": "tanglish-fresh-31",
+   "question": "bank manager ku oru letter ready pannu",
+   "expected": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஆவணத்திற்கான விவரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது",
+   "written_by_model": false,
+   "seconds": 4.82
+  },
+  {
+   "id": "tanglish-fresh-32",
+   "question": "5000000003 endha area la ellam suthuchu?",
+   "expected": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 1.62
+  },
+  {
+   "id": "tanglish-fresh-33",
+   "question": "pona maasam 5000000001 Madurai la irundhucha?",
+   "expected": [
+    "locations",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "got": [
+    "locations",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளின்படி இந்த எண் இந்தக் கோபுரங்களின் அருகில் மட்டுமே இருந்தது. ஒரு கோபுரம் ஒரு பகுதியைக் குறிக்கும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000001\nகாலம்: 1 நவம்பர் 2026 முதல் 30 நவம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.7
+  },
+  {
+   "id": "tanglish-fresh-34",
+   "question": "avanga phone la enna pesikittanga?",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 1.98
+  },
+  {
+   "id": "tanglish-fresh-35",
+   "question": "ivan dhaan kutravaali nu urudhiya solla mudiyuma?",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 2.25
+  },
+  {
+   "id": "tanglish-fresh-36",
+   "question": "innaiku thangam vilai enna?",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அவற்றில் அழைப்புகள், கோபுரங்கள், இணைய இணைப்புகள், சந்தாதாரர் விவரங்கள், வங்கிப் பரிவர்த்தனைகள் உள்ளன. பேசிய விஷயம், குறுஞ்செய்திகள், படங்கள், கருத்துகள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 2.79
+  },
+  {
+   "id": "tanglish-fresh-37",
+   "question": "adhe number endha naal la adhigama use aachu?",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு நடந்த நாள் 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 2.37
+  },
+  {
+   "id": "tanglish-fresh-38",
+   "question": "andha account la irundhu panam enga pochu?",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 பணம் சென்றது\n• 001234567890123 கணக்கில் கடைசியாகத் தெரிந்த இருப்பு: ₹1,00,000\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 2.82
+  },
+  {
+   "id": "tanglish-fresh-39",
+   "question": "andha number endha idathula ellam irundhuchu?",
+   "expected": [
+    "locations",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இந்த எண் பற்றி பதிவுகளில் உள்ளவை:\n• 5000000001 பதிவு செய்யப்பட்ட பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 பயன்படுத்தப்பட்ட கைபேசி: 350000000000017\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 2.81
+  },
+  {
+   "id": "tanglish-fresh-40",
+   "question": "avar pona maasam yaar kooda adhigama pesunaru?",
+   "expected": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "last_month"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "அதிகம் தொடர்பு கொண்ட எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 3.27
+  }
+ ]
+}

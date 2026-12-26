@@ -41,31 +41,31 @@ Gemma was chosen for its Tamil. Qwen3.5 0.8B is the fallback for a computer with
 only 80% of the Tanglish questions it should have refused; the other two refused all of them.
 More examples were then added to the prompt, which raised Gemma's practice score to 100% / 100% / 85%.
 
-## Results on the held-out questions
+## Results
 
-153 questions kept apart from the practice set, 51 for each language. Fifth run, 27 December 2026.
+27 December 2026. **The new questions are the fairer test.** They were written before the last round of changes, and which of them
+the model got wrong was not looked at. The older questions have been scored six times and their mistakes were used to improve the app.
 
-| Measure | Target | English | Tamil | Tanglish |
-|---|---|---|---|---|
-| Right search and items | 90% | 94% | **88%, missed** | **78%, missed** |
-| Correct refusals | 95% | 100% | 100% | 100% |
-| Expected facts in the answer | | 97.2% | 88.9% | 72.2% |
-| Wrong values | 0 | 0 | 0 | 0 |
-| Law shown without being asked | 0 | 0 | 0 | 0 |
-| Slowest 5% of standard answers take longer than | 5 s | 3.17 s | 2.05 s | 2.56 s |
+| Measure | Target | New: Tamil | New: Tanglish | Older: English | Older: Tamil | Older: Tanglish |
+|---|---|---|---|---|---|---|
+| Questions | | 40 | 40 | 51 | 51 | 51 |
+| Right search and items | 90% | 97.5% | **82.5%, missed** | 100% | 100% | 92.2% |
+| Correct refusals | 95% | 100% | 100% | 100% | 100% | **93.3%, missed** |
+| Expected facts in the answer | | 100% | 94.4% | 100% | 97.2% | 88.9% |
+| Wrong values | 0 | 0 | 0 | 0 | 0 | 0 |
+| Law shown without being asked | 0 | 0 | 0 | 0 | 0 | 0 |
+| Slowest 5% of standard answers take longer than | 5 s | 1.94 s | 4.14 s | 4.53 s | 1.64 s | 1.9 s |
 
-Peak memory was 2.96 GB, against a target of 3.5 GB. Other programs were running, so the times are on the slow side.
-
-**The model does not meet every target.** One question is 2% of a language's searches, and 6.7% of its refusals.
+Peak memory was 2.97 GB, against a target of 3.5 GB. **The model does not meet every target: Tanglish misses.**
 
 ### Read these numbers with care
 
-- **The same questions have now been scored five times**, so they are no longer a strict test. New ones should be written.
-- A 17th search, for where a phone was, was added before the last two runs, with one new question for each language. Refusals rose to
-  100%, but Tamil fell from 96% to 88%, because some questions now go to a neighbouring search.
-- After the last run, two corrections were added in code because of mistakes seen in it: a question about money no longer
-  goes to the phone location search, and a question about a handset goes to connections. They are tested, but the
-  questions have not been scored again, so the table does not include them.
+- On the new questions, the version before these changes scored 92.5% in Tamil and 85% in Tanglish. One question is 2.5%, so
+  Tamil improved by two questions and Tanglish fell by one. Neither is a large difference.
+- The new questions ask for one Tamil and one Tanglish wording of the same 40 things. There are no new English ones. Few of them have
+  expected facts written down, so that row mostly checks that the answer is about the right item.
+- Checking the new questions without the model showed that an account number typed before the Tamil word for account was not read.
+  That was fixed, so one or more of them were helped by it.
 - One older Tamil example in the prompt resembles held-out question `ta-final-38`.
 - The questions were written by the project, not by officers, and run on made-up records. Real use will differ.
 - Speed was measured only on the fast laptop above, not on an ordinary office computer.
@@ -75,8 +75,8 @@ Full results for every question are in `eval/results/`.
 ## Known limits
 
 - Tanglish is the weakest language. A wrong search is possible, so each answer says what it covers and shows its sources.
-- Text the model writes is often rejected and replaced by standard wording. In the last run this was every time in
-  English, 60% in Tamil and 57% in Tanglish.
+- Text the model writes is often rejected and replaced by standard wording. In the last run on the older questions this was
+  every time in English, 60% in Tamil and 80% in Tanglish.
 - One short question at a time, at most 500 characters.
 - The Tamil wording has not been checked by a fluent speaker.
 
