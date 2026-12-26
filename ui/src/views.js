@@ -1,11 +1,11 @@
 // Cases, files, chat, shared records, documents, and the administrator's screens.
-import { act, api, btn, details, errorText, field, fileInput, form, h, heading, hidePanel, input, inWindow, recordCard, select, showPanel, sourceChips, table, tabs, toast, tr, when } from "./api.js";
+import { act, api, btn, details, empty, errorText, field, fileInput, form, h, heading, hidePanel, input, inWindow, mark, recordCard, select, showPanel, sourceChips, table, tabs, toast, tr, when } from "./api.js";
+import { icon } from "./icons.js";
 import { NO_FILTER, pickCases } from "./casefilter.js";
 import { has, lang, said, t } from "./strings.js";
 
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
 const size = (n) => (n < 1024 ? t("u.B", { n }) : n < 1048576 ? t("u.KB", { n: Math.round(n / 1024) }) : t("u.MB", { n: (n / 1048576).toFixed(1) }));
-const empty = (text) => h("p", { class: "empty muted" }, text);
 
 function folderForm(submitText, onsubmit) {
   const path = input("path", { required: true, placeholder: "D:\\101-2026" });
@@ -19,9 +19,9 @@ const secret = (name, attrs = {}) => input(name, { type: "password", required: t
 
 export function shareCase(app) {
   showPanel(t("shareCase"), h("p", { class: "muted" }, t("shareText")), form([
-    field(t("sharePassword"), secret("password"), t("passwordHint")), field(t("repeatPassword"), secret("again")), h("p", { class: "caption-2 warn" }, t("shareWarn")),
+    field(t("sharePassword"), secret("password"), t("passwordHint")), field(t("repeatPassword"), secret("again")), h("p", { class: "caption-2 check-this" }, t("shareWarn")),
   ], t("shareSave"), async (v) => {
-    if (v.password !== v.again) return toast(t("e.passwords_differ"));
+    if (v.password !== v.again) { const again = document.querySelector("#record [name=again]"); mark(again, t("e.passwords_differ")); return again.focus(); }
     const file = await api(`/cases/${app.case.id}/share`, { body: { password: v.password } });
     const url = URL.createObjectURL(file);
     h("a", { href: url, download: `${app.case.crime_no.replace(/[^A-Za-z0-9-]+/g, "-")}.casefile` }).click();
@@ -41,7 +41,7 @@ function receiveCase(app) {
 // ---------- cases ----------
 const caseCard = (c, app) => h("li", {}, h("button", { type: "button", class: "case card", onclick: (e) => act(e.currentTarget, () => app.openCase(c.id)) },
   h("span", { class: "case-top" }, h("span", { class: "heading-6" }, c.crime_no), h("span", { class: `tag s-${c.status}` }, t(c.status))),
-  h("span", { class: "muted" }, `${c.station}, ${c.district}`), c.description && h("span", { class: "case-text" }, c.description),
+  h("span", { class: "muted" }, `${c.station}, ${c.district}`), c.description && h("span", { class: "case-text", title: c.description }, c.description),
   h("span", { class: "case-facts caption-2 muted" }, h("span", {}, `${t("incidentDate")}: ${when(c.incident_date)}`), h("span", {}, c.files ? t("filesIn", { n: c.files }) : t("noFilesIn")), h("span", {}, `${t("activity")}: ${when(c.last_activity)}`))));
 
 export async function casesView(main, app) {
@@ -60,7 +60,7 @@ export async function casesView(main, app) {
   const stations = [...new Set(cases.map((c) => c.station))].sort((a, b) => a.localeCompare(b)), STATUS = ["", "open", "closed"];
   const f = app.caseFilter ??= { ...NO_FILTER };          // kept while a case is open, forgotten at sign-out
   if (!stations.includes(f.station)) f.station = "";
-  const list = h("ul", { class: "case-list" }), count = h("p", { class: "caption-2 muted", role: "status" }), none = h("div", { class: "empty" }, h("p", { class: "muted" }, t("noMatches")), btn(t("clearFilters"), () => { app.caseFilter = null; return casesView(main, app); }));
+  const list = h("ul", { class: "case-list" }), count = h("p", { class: "caption-2 muted", role: "status" }), none = empty(t("noMatches"), btn(t("clearFilters"), () => { app.caseFilter = null; return casesView(main, app); }));
   const draw = () => {
     const left = pickCases(cases, f);
     list.replaceChildren(...left.map((c) => caseCard(c, app)));
@@ -111,8 +111,9 @@ export async function filesView(main, app) {
     usable();
     type.addEventListener("change", () => { usable(); box.checked = !!type.value; tally(); });
     box.addEventListener("change", tally);
-    const notes = [f.reason, ...f.warnings, f.changed && t("changedFile")].filter(Boolean);
-    return h("tr", { "data-id": String(f.id) }, h("td", {}, box), h("td", {}, h("span", { class: "body-5" }, f.path), notes.map((n) => h("span", { class: "caption-2 warn" }, said(n))),
+    const bad = [f.reason, f.changed && t("changedFile")].filter(Boolean);        // red is only for what went wrong
+    const line = (kind) => (n) => h("span", { class: `file-note caption-2 ${kind}` }, icon("note"), said(n));
+    return h("tr", { "data-id": String(f.id) }, h("td", {}, box), h("td", {}, h("span", { class: "body-5" }, f.path), bad.map(line("warn")), f.warnings.map(line("check-this")),
       details(t("details"), h("p", { class: "caption-2 muted hash" }, `${said(f.kind)}, ${size(f.size)}`), h("p", { class: "caption-2 muted hash" }, `${t("fingerprint")}: ${f.sha256}`))),
       h("td", {}, can || f.status === "imported" ? type : said(f.record_type)),
       h("td", {}, h("span", { class: `tag s-${f.status.replace(" ", "-")}` }, t("s." + f.status))), h("td", { class: "num" }, f.status === "imported" ? f.rows_read.toLocaleString("en-IN") : ""),
@@ -144,6 +145,26 @@ const ICON = { case_summary: "file", next_steps: "audit", money_trail: "trail", 
 const BUTTONS = Object.keys(ICON);
 const FOLLOW = { money_trail: ["openTrail", "trail"], find_transactions: ["openTrail", "trail"], connections: ["openGraph", "graph"], draft_document: ["openDocs", "documents"], document_made: ["seeDocs", "documents"], number_profile: ["openGraph", "graph"] };
 
+// "• " lines become a list and amounts stand out. A long list shows its first lines and says how many more there are.
+const strong = (text) => text.split(/(₹\d+(?:,\d+)*(?:\.\d+)?)/).map((x, i) => (i % 2 ? h("strong", {}, x) : x));
+export function answerText(text, shown = 8) {
+  const box = h("div", { class: "answer" });
+  let list = null;
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("• ")) { list = null; box.append(h("p", {}, strong(line))); continue; }
+    if (!list) box.append(list = h("ul", {}));
+    list.append(h("li", {}, strong(line.slice(2))));
+  }
+  for (const ul of box.querySelectorAll("ul")) {
+    const rest = [...ul.children].slice(shown);
+    if (rest.length < 3) continue;
+    rest.forEach((li) => { li.hidden = true; });
+    const more = btn(t("moreLines", { n: rest.length }), () => { rest.forEach((li) => { li.hidden = false; }); more.remove(); }, { kind: "btn-quiet" });
+    ul.after(more);
+  }
+  return box;
+}
+
 export async function askView(main, app) {
   const base = `/cases/${app.case.id}`;
   const log = h("div", { class: "log", role: "log", "aria-live": "polite" });
@@ -152,7 +173,7 @@ export async function askView(main, app) {
     const other = !fresh && m.other?.lang === lang;
     if (m.role === "officer") return h("div", { class: `msg mine${fresh ? " fresh" : ""}` }, BUTTONS.includes(m.text) ? t("t." + m.text) : m.text);
     const next = FOLLOW[m.tool];
-    return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, h("p", { class: "answer" }, other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
+    return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, answerText(other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
       m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
       next && !m.document && (m.sources.length > 0 || next[1] === "documents") && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };
@@ -161,7 +182,7 @@ export async function askView(main, app) {
     const [templates, g] = await Promise.all([api("/templates"), api(`${base}/graph`)]);
     const { form: f, show } = documentForm(base, templates, g, async (made) => {
       const text = (await api(`${base}/messages`)).at(-1);
-      card.replaceWith(h("div", { class: "msg card fresh" }, h("p", { class: "answer" }, text.text), h("div", { class: "form-actions" }, made.map((d) => downloads(base, d)), btn(t("seeDocs"), () => app.go("documents")))));
+      card.replaceWith(h("div", { class: "msg card fresh" }, answerText(text.text), h("div", { class: "form-actions" }, made.map((d) => downloads(base, d)), btn(t("seeDocs"), () => app.go("documents")))));
       log.scrollTop = log.scrollHeight;
     }, plan);
     const card = h("div", { class: "msg card fresh" }, f);
@@ -171,13 +192,15 @@ export async function askView(main, app) {
     if (plan.ready) f.requestSubmit(); else f.querySelector("[name^='f:']")?.focus({ preventScroll: true });
   }
   const put = (...ms) => { log.querySelector(".empty")?.remove(); log.append(...ms); log.scrollTop = log.scrollHeight; };
+  // The question goes to the top, so a long answer is read from its start.
+  const toQuestion = (el) => { if (el) log.scrollTop = el.offsetTop - log.offsetTop - 16; };
   async function send(shown, path, body) {
     const mine = bubble({ role: "officer", text: shown }, true), wait = h("div", { class: "msg card muted busy fresh" }, t("working"));
     put(mine, wait);
     try {
       const [, answer] = await api(base + path, { body });
       wait.replaceWith(bubble(answer, true));
-      log.scrollTop = log.scrollHeight;
+      toQuestion(mine);
       if (answer.document) await documentCard(answer.document);
     } catch (e) { wait.replaceWith(h("div", { class: "msg card warn" }, errorText(e))); throw e; }
   }
@@ -187,7 +210,7 @@ export async function askView(main, app) {
   composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; act(go, () => send(text, "/ask", { text, lang })).then(() => { if (!log.contains(document.activeElement)) box.focus(); }); });
   main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
   const old = await api(`${base}/messages`);
-  if (old.length) put(...old.map((m) => bubble(m))); else log.append(empty(t("askEmpty")));
+  if (old.length) { put(...old.map((m) => bubble(m))); toQuestion([...log.querySelectorAll(".mine")].at(-1)); } else log.append(empty(t("askEmpty")));
   box.focus();
 }
 
@@ -248,7 +271,7 @@ export async function documentsView(main, app) {
 
   const newDocument = () => { const { form: f, show } = documentForm(base, templates, g, async () => app.go("documents")); showPanel(t("newDocument"), f); return show(); };
   main.replaceChildren(heading(t("documents"), add, create), h("p", { class: "view-sub muted" }, t("neverSent")), h("div", { class: "scroll" }, docs.length ? table([t("title"), t("kind"), t("version"), t("author"), t("created"), ""], docs.map((d) =>
-    tr(d.title, t("d." + d.kind), String(d.version), d.author, when(d.at), downloads(base, d))), t("documents")) : empty(t("none"))));
+    tr(d.title, t("d." + d.kind), String(d.version), d.author, when(d.at), downloads(base, d))), t("documents")) : empty(t("noDocuments"), btn(t("newDocument"), newDocument, { icon: "plus" }))));
 }
 
 // ---------- administrator ----------
@@ -259,7 +282,7 @@ export async function usersView(main, app) {
   t("create"), async (v) => { await api("/users", { body: v }); app.go("users"); })), { kind: "btn-primary", icon: "plus" });
   const reset = (u) => showPanel(`${t("newPassword")}: ${u.username}`, form([field(t("newPassword"), input("password", { type: "password", required: true, minlength: "10", maxlength: "72", autocomplete: "new-password" }), t("passwordHint"))],
     t("save"), async (v) => { await api(`/users/${u.id}`, { method: "PATCH", body: v }); app.go("users"); }));
-  main.replaceChildren(heading(t("officers"), add), h("div", { class: "scroll" }, table([t("username"), t("fullName"), t("role"), t("active"), ""], users.map((u) => tr(u.username, u.full_name, t(u.role), u.active ? "✓" : "–",
+  main.replaceChildren(heading(t("officers"), add), h("div", { class: "scroll" }, table([t("username"), t("fullName"), t("role"), t("active"), ""], users.map((u) => tr(u.username, u.full_name, t(u.role), h("span", { class: `tag s-${u.active ? "open" : "closed"}` }, t(u.active ? "active" : "notActive")),
     h("span", { class: "chips" }, btn(t("newPassword"), () => reset(u), { kind: "btn-quiet" }), btn(t(u.active ? "turnOff" : "turnOn"), async () => { await api(`/users/${u.id}`, { method: "PATCH", body: { active: !u.active } }); app.go("users"); }, { kind: "btn-quiet" })))), t("officers"))));
 }
 
@@ -269,7 +292,7 @@ export async function auditView(main) {
   let before = "";
   async function load() {
     const found = await api("/audit" + before);
-    rows.append(...found.map((r) => tr(when(r.at), r.username, r.computer, said(r.action), r.crime_no, h("span", { class: "clip", title: r.files }, r.files), h("span", { class: "clip", title: r.model }, r.model))));
+    rows.append(...found.map((r) => tr(...[when(r.at), r.username, r.computer].map((x) => h("span", { class: "one-line" }, x)), said(r.action), r.crime_no, h("span", { class: "clip", title: r.files }, r.files), h("span", { class: "clip", title: r.model }, r.model))));
     before = `?before=${found.at(-1)?.id}`;
     more.hidden = found.length < 200;
   }
@@ -290,6 +313,6 @@ export async function modelView(main, app) {
   const models = await api("/models");
   main.replaceChildren(heading(t("model"), h("a", { class: "btn button-sm", href: "/api/anonymous-export", download: "" }, t("anonymous"))), h("p", { class: "view-sub muted" }, t("anonymousHint")), h("div", { class: "scroll" },
     table([t("modelWord"), t("version"), t("licence"), ""], models.map((m) => tr([m.name, details(t("fingerprint"), h("p", { class: "hash caption-2 muted" }, m.sha256))], m.version, m.licence,
-      m.in_use ? h("span", { class: "tag" }, t("inUse")) : m.installed ? btn(t("use"), async () => { await api("/models", { method: "PUT", body: { id: m.id } }); app.go("model"); }) : t("notInstalled"))), t("model")),
+      m.in_use ? h("span", { class: "tag s-open" }, t("inUse")) : m.installed ? btn(t("use"), async () => { await api("/models", { method: "PUT", body: { id: m.id } }); app.go("model"); }) : t("notInstalled"))), t("model")),
     h("h2", { class: "title-3" }, t("installModel")), h("p", { class: "muted" }, t("installHint")), folderForm(t("installModel"), async (v) => { await api("/models", { body: v }); app.go("model"); })));
 }

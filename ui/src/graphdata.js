@@ -60,7 +60,7 @@ export function trailLayout(trail) {
   const nodes = [];
   for (const [c, ns] of columns) {
     ns.sort((a, b) => (arrived.get(a.id) ?? "").localeCompare(arrived.get(b.id) ?? ""));
-    ns.forEach((n, i) => nodes.push({ ...n, degree: 2, fx: c * 200, fy: (i - (ns.length - 1) / 2) * 116 }));
+    ns.forEach((n, i) => nodes.push({ ...n, degree: 2, fx: c * 170, fy: (i - (ns.length - 1) / 2) * 140 }));
   }
   const column = new Map(trail.nodes.map((n) => [n.id, n.column]));
   const seen = new Map();
@@ -68,7 +68,7 @@ export function trailLayout(trail) {
     const pair = `${e.source}|${e.target}`, nth = seen.get(pair) ?? 0;
     seen.set(pair, nth + 1);
     const back = column.get(e.target) <= column.get(e.source);
-    return { ...e, curve: back ? 0.35 : nth * 0.28 };       // so two payments, or money coming back, never hide each other
+    return { ...e, curve: back ? 0.35 : nth * 0.38 };       // so two payments, or money coming back, never hide each other
   });
   return { nodes, links };
 }

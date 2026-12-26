@@ -21,10 +21,13 @@ import clock from "@phosphor-icons/core/assets/regular/clock.svg?raw";
 import share from "@phosphor-icons/core/assets/regular/share-network.svg?raw";
 import receive from "@phosphor-icons/core/assets/regular/download-simple.svg?raw";
 import lock from "@phosphor-icons/core/assets/regular/lock-key.svg?raw";
+import eye from "@phosphor-icons/core/assets/regular/eye.svg?raw";
+import hide from "@phosphor-icons/core/assets/regular/eye-slash.svg?raw";
+import note from "@phosphor-icons/core/assets/regular/warning-circle.svg?raw";
 import logo from "./logo.svg?raw";
 import model from "@phosphor-icons/core/assets/regular/cpu.svg?raw";
 
-const ICONS = { folder, files, file, ask, trail, graph, matches, documents, plus, close, out, theme, users, audit, settings, model, language, phone, clock, share, receive, lock, logo };
+const ICONS = { folder, files, file, ask, trail, graph, matches, documents, plus, close, out, theme, users, audit, settings, model, language, phone, clock, share, receive, lock, eye, hide, note, logo };
 
 export function icon(name) {
   const span = document.createElement("span");

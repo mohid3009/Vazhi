@@ -1,5 +1,5 @@
 // Case graph: how phones, handsets, accounts and other cases are linked, with the rows behind every link.
-import { act, api, btn, details, h, heading, input, recordCard, rupees, showPanel, table, tabs, tr, when } from "./api.js";
+import { act, api, btn, details, empty, h, heading, input, recordCard, rupees, showPanel, table, tabs, tr, when } from "./api.js";
 import { createGraph } from "./graph.js";
 import { graphData, matchesQuery } from "./graphdata.js";
 import { t } from "./strings.js";
@@ -9,7 +9,7 @@ const name = (n) => (n.name ? `${n.label} ${n.name}` : n.label);
 export async function graphView(main, app, { start = null } = {}) {
   const base = `/cases/${app.case.id}`;
   const g = await api(`${base}/graph`);
-  if (!g.nodes.length) return main.replaceChildren(heading(t("graph")), h("p", { class: "empty muted" }, t("graphNone")));
+  if (!g.nodes.length) return main.replaceChildren(heading(t("graph")), h("div", { class: "scroll" }, empty(t("graphNone"), btn(t("goFiles"), () => app.go("files")))));
   const byId = new Map(g.nodes.map((n) => [n.id, n]));
   // A large case opens on its busiest item, because thousands of dots help nobody.
   const busiest = () => [...g.links].sort((a, b) => b.count - a.count)[0]?.source;
@@ -19,7 +19,7 @@ export async function graphView(main, app, { start = null } = {}) {
 
   const picture = h("div", { class: "canvas", role: "img", "aria-label": `${t("graph")}. ${t("tableView")}` });
   const list = h("div", { class: "scroll", hidden: true });
-  const count = h("p", { class: "graph-count caption-2" });
+  const count = h("li");
   const graph = createGraph(picture, { onOpen: openNode, onLink: openLink, label: (n) => [n.label, n.name] });
   app.onLeave(() => graph.destroy());
   app.onTheme(() => graph.refreshTheme());
@@ -96,10 +96,10 @@ export async function graphView(main, app, { start = null } = {}) {
     btn(t("wholeCase"), () => { view.start = view.path = null; draw(); }),
     details(t("options"), h("label", { class: "slider caption-2" }, sliderText, slider),
       h("label", { class: "check caption-2" }, h("input", { type: "checkbox", onchange: (e) => { view.services = e.target.checked; draw(); } }), t("services"))));
-  const key = h("ul", { class: "key caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape is-" + k }), t("k." + k))), h("li", {}, t("keyGhost")));
+  const key = h("ul", { class: "key card caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape is-" + k }), t("k." + k))), h("li", {}, t("keyGhost")), count);
 
-  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = count.hidden = i === 1; list.hidden = i === 0; })), bar,
-    h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key, count)));
+  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = i === 1; list.hidden = i === 0; })), bar,
+    h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key)));
   draw();
   if (start && byId.has(start)) openNode(byId.get(start));
 }

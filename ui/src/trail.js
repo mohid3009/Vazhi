@@ -1,5 +1,5 @@
 // Money trail: follow one payment, see how sure each step is, and which accounts to act on first.
-import { act, api, btn, h, heading, input, recordCard, rupees, showPanel, sourceChips, table, tabs, tr, when } from "./api.js";
+import { act, api, btn, empty, h, heading, input, recordCard, rupees, showPanel, sourceChips, table, tabs, tr, when } from "./api.js";
 import { createGraph } from "./graph.js";
 import { trailLayout } from "./graphdata.js";
 import { t } from "./strings.js";
@@ -11,7 +11,7 @@ export async function trailView(main, app, { transaction, record } = {}) {
   const base = `/cases/${app.case.id}`;
   const from = record ? { file: record.file, row_no: record.row, page: record.page } : { transaction };
   const data = await api(`${base}/trail?${new URLSearchParams(Object.entries(from).filter(([, v]) => v != null))}`);
-  if (!data) return main.replaceChildren(heading(t("trail")), h("p", { class: "empty muted" }, t("trailNone")));
+  if (!data) return main.replaceChildren(heading(t("trail")), h("div", { class: "scroll" }, empty(t("trailNone"), btn(t("goFiles"), () => app.go("files")))));
 
   const names = new Map(data.nodes.map((n) => [n.id, n]));
   const picture = h("div", { class: "canvas", role: "img", "aria-label": `${t("trail")}. ${t("tableView")}` });
@@ -60,7 +60,7 @@ export async function trailView(main, app, { transaction, record } = {}) {
     heading(t("trail"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = i === 1; list.hidden = i === 0; key.hidden = i === 1; }), pick),
     h("p", { class: "view-sub muted" }, t("startsAt", { amount: rupees(data.start.amount), account: data.start.account, when: when(data.start.date, data.start.time) }), data.limits.length > 0 && h("span", { class: "warn" }, " " + t("limits"))),
     h("div", { class: "split" }, h("div", { class: "stage" }, picture, list), first));
-  const key = h("ul", { class: "key caption-2 muted" }, ["keySolid", "keyDash", "keyRed", "keyGhost"].map((k) => h("li", {}, t(k))));
+  const key = h("ul", { class: "key card caption-2 muted" }, ["keySolid", "keyDash", "keyRed", "keyGhost"].map((k) => h("li", {}, t(k))));
   picture.parentElement.append(key);
   graph.set(trailLayout(data));
 }

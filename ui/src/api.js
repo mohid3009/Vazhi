@@ -25,6 +25,7 @@ export const errorText = (e) => said(e.data?.reason) ?? (has("e." + e.message) ?
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;        // Windows: animation effects off
 
 let toastTimer;
+export const hideToast = () => document.getElementById("toast").classList.remove("on");
 export function toast(text) {
   const el = document.getElementById("toast");
   el.textContent = text;
@@ -58,7 +59,33 @@ export const btn = (text, onclick, { kind = "", ...rest } = {}) => {
   b.addEventListener("click", () => act(b, () => onclick(b)));
   return b;
 };
-export const field = (label, input, hint) => h("label", { class: "form-field" }, h("span", { class: "caption-1" }, label), input, hint && h("span", { class: "caption-2 muted" }, hint));
+export const field = (label, input, hint) => h("label", { class: "form-field" }, h("span", { class: "caption-1" }, label), input.type === "password" ? secret(label, input) : input, hint && h("span", { class: "caption-2 muted" }, hint));
+function secret(label, input) {
+  input.setAttribute("aria-label", label);
+  const eye = h("button", { type: "button", class: "btn-icon", "aria-label": t("showPassword"), "aria-pressed": "false", icon: "eye", onclick: () => {
+    const shown = input.type === "password";
+    input.type = shown ? "text" : "password";
+    eye.setAttribute("aria-pressed", String(shown));
+    eye.replaceChildren(icon(shown ? "hide" : "eye"));
+  } });
+  return h("span", { class: "secret" }, input, eye);
+}
+// The mistake is written under the field it is about, and goes away as soon as the officer types there.
+let marks = 0;
+export function mark(input, text) {
+  unmark(input);
+  const note = h("span", { class: "field-error caption-2 warn", id: `e${++marks}` }, icon("note"), text);
+  input.closest(".form-field")?.append(note);
+  input.setAttribute("aria-invalid", "true");
+  input.setAttribute("aria-describedby", note.id);
+  input.addEventListener("input", () => unmark(input), { once: true });
+}
+function unmark(input) {
+  input.closest(".form-field")?.querySelector(".field-error")?.remove();
+  input.removeAttribute("aria-invalid");
+  input.removeAttribute("aria-describedby");
+}
+const problem = ({ validity: v, minLength }) => (v.valueMissing ? t("v.missing") : v.tooShort ? t("v.short", { n: minLength }) : t("v.wrong"));
 export const input = (name, attrs = {}) => h("input", { class: "text-input", name, autocomplete: "off", ...attrs });
 export const select = (name, options, attrs = {}) => h("select", { name, ...attrs }, options.map(([v, text]) => h("option", { value: v }, text)));
 export const fileInput = (name, accept) => {           // the browser's own file button comes in Windows' language
@@ -73,8 +100,8 @@ export function form(fields, submitText, onsubmit, extra = []) {
   const f = h("form", { class: "form", novalidate: true }, fields, h("div", { class: "form-actions" }, go, extra));
   f.addEventListener("submit", (e) => { e.preventDefault();
     const bad = [...f.elements].filter((x) => x.willValidate && !x.validity.valid);        // the browser's own messages come in Windows' language
-    for (const x of f.elements) bad.includes(x) ? x.setAttribute("aria-invalid", "true") : x.removeAttribute("aria-invalid");
-    if (bad.length) { bad[0].closest("details")?.setAttribute("open", ""); bad[0].focus(); return toast(t("e.missing")); }
+    for (const x of f.elements) if (x.willValidate && x.type !== "submit") bad.includes(x) ? mark(x, problem(x)) : unmark(x);
+    if (bad.length) { bad.forEach((x) => x.closest("details")?.setAttribute("open", "")); return bad[0].focus(); }
     act(go, () => onsubmit(values(f), f));
   });
   return f;
@@ -116,8 +143,8 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") hidePanel(); });
 export const recordCard = (r) => h("article", { class: "record card" },
   h("p", { class: "body-5" }, r.file ?? r.path), h("p", { class: "caption-2 muted" }, place(r)),
   r.changed && h("p", { class: "warn caption-1" }, t("changedFile")),
-  h("ul", { class: "raw" }, r.raw.split(" | ").filter(Boolean).map((c) => h("li", {}, c))),
-  r.sha256 && h("p", { class: "caption-5 muted hash" }, `${t("hash")}: ${r.sha256}`));
+  h("ul", { class: "raw caption-2" }, r.raw.split(" | ").filter(Boolean).map((c) => h("li", {}, c))),
+  r.sha256 && details(t("hash"), h("p", { class: "caption-5 muted hash" }, r.sha256)));
 
 export async function showRecord(s) {
   const q = new URLSearchParams({ file: s.file });
@@ -138,6 +165,7 @@ export function sourceChips(list, shown = 4) {
   }
   return box;
 }
+export const empty = (text, ...actions) => h("div", { class: "empty card" }, h("p", {}, text), actions.length > 0 && h("div", { class: "form-actions" }, actions));
 export const heading = (title, ...actions) => h("header", { class: "view-head" }, h("h1", { class: "heading-6" }, title), h("div", { class: "view-actions" }, actions));
 export function tabs(names, onpick, current = 0) {
   const bs = names.map((n, i) => h("button", { type: "button", class: "seg button-sm", "aria-pressed": String(i === current), onclick: () => { bs.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j))); onpick(i); } }, n));

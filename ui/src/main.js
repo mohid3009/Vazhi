@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/noto-sans-tamil";
 import "./style.css";
-import { act, api, btn, errorText, field, form, h, hidePanel, input, inWindow, still, toast, whenSignedOut } from "./api.js";
+import { act, api, btn, errorText, field, form, h, hidePanel, hideToast, input, inWindow, still, toast, whenSignedOut } from "./api.js";
 import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { lang, setLang, t } from "./strings.js";
@@ -21,7 +21,7 @@ const app = {
   async go(name, args = {}) {
     leave.forEach((fn) => fn());
     leave = []; themed = [];
-    hidePanel();
+    hidePanel(); hideToast();
     view = name; viewArgs = args;
     const mine = ++turn;
     drawSide();
@@ -37,17 +37,19 @@ const app = {
 };
 
 function drawSide() {
+  const held = [...side.querySelectorAll("button")].indexOf(document.activeElement);       // the menu is drawn again: keep the keyboard where it was
   const was = side.querySelector("[aria-current]")?.offsetTop;
   side.hidden = !user;
   if (!user) return;
   const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
   const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
-  side.replaceChildren(h("p", { class: "brand title-3" }, icon("logo"), t("app")), ...(demo ? [h("p", { class: "tag demo-tag" }, t("demoTag"))] : []),
+  side.replaceChildren(h("a", { class: "btn skip", href: "#main" }, t("toMain")), h("p", { class: "brand title-3" }, icon("logo"), t("app")), ...(demo ? [h("p", { class: "tag demo-tag" }, t("demoTag"))] : []),
     h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),
     h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
       tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
       tool("theme", t("theme"), switchTheme),
       tool("out", t("signOut"), (e) => act(e.currentTarget, async () => { await api("/logout", { method: "POST" }); await begin(); }))));
+  if (held >= 0) (side.querySelectorAll("button")[held] ?? side.querySelector("[aria-current]"))?.focus({ preventScroll: true });
   // The marker slides from the last page to this one.
   const now = side.querySelector("[aria-current]");
   if (was == null || !now || was === now.offsetTop || still()) return;

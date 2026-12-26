@@ -23,7 +23,7 @@ function outline(ctx, kind, x, y, r) {
 }
 
 export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => [n.label], linkLabel = () => "" }) {
-  let colors = {}, font = "sans-serif", hover = null, focusId = null, adj = new Map(), fitted = false, playing;
+  let colors = {}, font = "sans-serif", hover = null, focusId = null, adj = new Map(), fitted = false, playing, drawn = () => true;
   const radius = (n) => (fixed ? 11 : Math.sqrt(1 + Math.min(n.degree, 60) * 0.8) * 2.4 + 2);
 
   const refreshTheme = () => {
@@ -36,7 +36,13 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
   refreshTheme();
 
   const measure = () => fg.width(el.clientWidth).height(el.clientHeight);
-  const fit = () => { measure(); fg.zoomToFit(0, 56); if (fg.zoom() > 1.6) fg.zoom(1.6); };
+  const fit = () => {
+    const key = el.parentElement?.querySelector(".key")?.offsetHeight ?? 0;       // it lies along the bottom, so the picture is centred above it
+    measure(); fg.zoomToFit(0, (fixed ? 36 : 52) + key / 2);
+    if (fg.zoom() > 1.6) fg.zoom(1.6);
+    const c = fg.centerAt();
+    fg.centerAt(c.x, c.y + key / 2 / fg.zoom());
+  };
   // The same fit, but the camera glides there.
   const glide = () => {
     if (still()) return fit();
@@ -52,11 +58,11 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
     const order = playOrder(data), shown = new Set(), seen = new Set();
     const into = new Set(order.map((l) => idOf(l.target)));
     for (const n of data.nodes) if (!into.has(n.id)) seen.add(n.id);
-    const show = () => fg.linkVisibility((l) => shown.has(l)).nodeVisibility((n) => seen.has(n.id));
+    const show = () => fg.linkVisibility((l) => shown.has(l)).nodeVisibility(drawn = (n) => seen.has(n.id));
     show();
     playing = setInterval(() => {
       const l = order.shift();
-      if (!l) { clearInterval(playing); return fg.linkVisibility(true).nodeVisibility(true); }
+      if (!l) { clearInterval(playing); return fg.linkVisibility(true).nodeVisibility(drawn = () => true); }
       shown.add(l); seen.add(idOf(l.source)); seen.add(idOf(l.target));
       show();
       fg.emitParticle(l);
@@ -94,20 +100,35 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
         ctx.fillStyle = colors[n.kind] ?? colors.muted; ctx.fill();
       }
       if (n.id === focusId) { ctx.strokeStyle = colors.fg; ctx.lineWidth = 2.5 / scale; ctx.stroke(); }
-      const leaf = n.held === false && n.degree < 2;        // a contact seen once around the edge: named on zoom or hover
+      ctx.globalAlpha = 1;
+    })
+    // Names go on last and the busiest item first, so no name runs across another. The rest show on zoom or hover.
+    .onRenderFramePost((ctx, scale) => {
+      const taken = [], first = (n) => (n.id === focusId || n === hover ? 1e6 : n.degree);
+      const { nodes } = fg.graphData();
+      for (const n of [...nodes].sort((a, b) => first(b) - first(a))) if (Number.isFinite(n.x) && drawn(n)) name(n, ctx, scale, taken);
+      ctx.globalAlpha = 1;
+    })
+    .nodePointerAreaPaint((n, color, ctx) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(n.x, n.y, radius(n) + 3, 0, 2 * Math.PI); ctx.fill(); });
+
+  function name(n, ctx, scale, taken) {
+      const r = radius(n), leaf = n.held === false && n.degree < 2;        // a contact seen once around the edge: named on zoom or hover
       if (fixed || scale > (leaf ? 2 : 1) || n.id === focusId || (hover && lit(n.id)) || n.degree >= 6) {
-        const size = fixed ? 10 : 12 / scale;
+        const size = fixed ? 12 : 12 / scale, lines = label(n).filter(Boolean).map((x) => (x.length > 32 ? x.slice(0, 30) + "…" : x));
         ctx.textAlign = "center"; ctx.textBaseline = "top";
-        label(n).filter(Boolean).forEach((line, i) => {
+        ctx.font = `600 ${size}px ${font}`;
+        const half = Math.max(...lines.map((x) => ctx.measureText(x).width)) / 2, top = n.y + r * 1.25 + size * 0.3, box = [n.x - half, top, n.x + half, top + size * 1.25 * lines.length];
+        if (!fixed && taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) return;
+        taken.push(box);
+        ctx.globalAlpha = lit(n.id) ? 1 : 0.2;
+        lines.forEach((text, i) => {
           ctx.font = `${i ? 400 : 600} ${size}px ${font}`;
-          const text = line.length > 32 ? line.slice(0, 30) + "…" : line, y = n.y + r * 1.25 + size * (0.3 + i * 1.25);
+          const y = top + size * i * 1.25;
           ctx.strokeStyle = colors.card; ctx.lineWidth = size / 3; ctx.lineJoin = "round"; ctx.strokeText(text, n.x, y);
           ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(text, n.x, y);
         });
       }
-      ctx.globalAlpha = 1;
-    })
-    .nodePointerAreaPaint((n, color, ctx) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(n.x, n.y, radius(n) + 3, 0, 2 * Math.PI); ctx.fill(); });
+  }
 
   if (fixed) {
     fg.linkCanvasObjectMode(() => "after").linkCanvasObject((l, ctx) => {
@@ -116,12 +137,12 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
       // The middle of the drawn curve: force-graph bends a line sideways by half its curvature.
       const mx = (a.x + b.x) / 2 + (l.curve * (b.y - a.y)) / 2, my = (a.y + b.y) / 2 - (l.curve * (b.x - a.x)) / 2;
       const lines = linkLabel(l);
-      ctx.font = `600 9px ${font}`;
+      ctx.font = `600 11px ${font}`;
       const w = Math.max(...lines.map((x) => ctx.measureText(x).width)) + 6;
       ctx.globalAlpha = !hover || touches(l) ? 1 : 0.2;
-      ctx.fillStyle = colors.card; ctx.fillRect(mx - w / 2, my - 11, w, 22);
+      ctx.fillStyle = colors.card; ctx.fillRect(mx - w / 2, my - 13, w, 26);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      lines.forEach((x, i) => { ctx.font = `${i ? 400 : 600} 9px ${font}`; ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(x, mx, my - 5 + i * 10); });
+      lines.forEach((x, i) => { ctx.font = `${i ? 400 : 600} 11px ${font}`; ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(x, mx, my - 6 + i * 12); });
       ctx.globalAlpha = 1;
     });
   } else {
