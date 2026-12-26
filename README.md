@@ -62,6 +62,15 @@ To try it without real records, make two sample cases and choose one as a case f
 .venv\Scripts\python -m sample.generate C:\SampleCases
 ```
 
+### Demo
+
+```powershell
+.\desktop\target\release\case-desk.exe --demo
+```
+
+Or choose **Try the demo** on the sign-in page. It opens a second window with two made-up cases and no passwords. The demo
+keeps its data in `data-demo/`; delete that folder to start it afresh. It refuses to open a folder that has real accounts.
+
 ## Test
 
 ```powershell

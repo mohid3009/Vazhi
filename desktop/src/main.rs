@@ -1,7 +1,7 @@
 //! The Case Desk window. Shows a starting page while the Python app starts, then the app's own page.
 //! Closing the window stops Python and the database.
 //!
-//! case-desk.exe [--data FOLDER]
+//! case-desk.exe [--demo] [--data FOLDER]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{BufRead, BufReader};
@@ -19,6 +19,12 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 async fn pick_folder(window: WebviewWindow) -> Option<String> {
     let chosen = rfd::AsyncFileDialog::new().set_parent(&window).pick_folder().await?;
     Some(chosen.path().to_string_lossy().into_owned())
+}
+
+/// A second window on made-up data, in a folder of its own.
+#[tauri::command]
+fn open_demo() -> bool {
+    std::env::current_exe().and_then(|exe| Command::new(exe).arg("--demo").spawn()).is_ok()
 }
 
 /// The folder that holds app/desktop.py: this program's own folder or one above it.
@@ -63,12 +69,12 @@ fn main() {
     let running = Arc::new(Mutex::new(None));
     let starting = running.clone();
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![pick_folder])
+        .invoke_handler(tauri::generate_handler![pick_folder, open_demo])
         .setup(move |app| {
             let home: Arc<OnceLock<tauri::Url>> = Arc::default();
             let allowed = home.clone();
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("Case Desk")
+                .title(if std::env::args().any(|a| a == "--demo") { "Case Desk demo" } else { "Case Desk" })
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(960.0, 640.0)
                 .incognito(true) // no case data in a browser profile

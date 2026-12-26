@@ -5,6 +5,8 @@ import { has, said, t, lang } from "./strings.js";
 let onSignedOut = () => {};
 export const whenSignedOut = (fn) => { onSignedOut = fn; };
 
+export const inWindow = window.__TAURI__?.core;       // the desktop window; absent in a browser
+
 export async function api(path, { body, method, background, form } = {}) {
   const r = await fetch("/api" + path, {
     method: method ?? (body || form ? "POST" : "GET"),

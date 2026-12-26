@@ -1,11 +1,10 @@
 // Cases, files, chat, shared records, documents, and the administrator's screens.
-import { act, api, btn, details, errorText, field, fileInput, form, h, heading, hidePanel, input, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
+import { act, api, btn, details, errorText, field, fileInput, form, h, heading, hidePanel, input, inWindow, recordCard, select, showPanel, sourceChips, table, toast, tr, when } from "./api.js";
 import { has, lang, said, t } from "./strings.js";
 
 const TYPES = ["CDR", "IPDR", "CAF", "Bank Statement"];
 const size = (n) => (n < 1024 ? t("u.B", { n }) : n < 1048576 ? t("u.KB", { n: Math.round(n / 1024) }) : t("u.MB", { n: (n / 1048576).toFixed(1) }));
 const empty = (text) => h("p", { class: "empty muted" }, text);
-const inWindow = window.__TAURI__?.core;       // the desktop window; absent in a browser
 
 function folderForm(submitText, onsubmit) {
   const path = input("path", { required: true, placeholder: "D:\\101-2026" });

@@ -89,6 +89,7 @@ input[type="checkbox"] { width: 20px; height: 20px; border-radius: var(--r-full)
 .nav-item:hover { background: var(--nav-on); color: #ffffff; }
 .nav-item[aria-current] { background: none; color: var(--nav); font-weight: 600; }
 .nav-item[aria-current]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mark); }
+.demo-tag { align-self: flex-start; margin: 0 var(--s-200); }
 .section-label { margin-top: var(--s-200); padding: var(--s-200) var(--s-200) var(--s-75); border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--mark); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .sidebar-foot { display: grid; margin-top: auto; padding: var(--s-100) var(--s-100) 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
 .sidebar-foot > p { padding: 0 var(--s-200) var(--s-75); }

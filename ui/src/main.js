@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/noto-sans-tamil";
 import "./style.css";
-import { act, api, errorText, field, form, h, hidePanel, input, still, toast, whenSignedOut } from "./api.js";
+import { act, api, btn, errorText, field, form, h, hidePanel, input, inWindow, still, toast, whenSignedOut } from "./api.js";
 import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { lang, setLang, t } from "./strings.js";
@@ -12,7 +12,7 @@ const main = document.getElementById("main"), side = document.getElementById("si
 const VIEWS = { cases: casesView, files: filesView, ask: askView, trail: trailView, graph: graphView, matches: matchesView, documents: documentsView, users: usersView, audit: auditView, settings: settingsView, model: modelView };
 const IN_CASE = ["files", "ask", "trail", "graph", "matches", "documents"], ADMIN = ["users", "audit", "settings", "model"];
 const LABEL = { users: "officers" };
-let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, lockMinutes = 30;
+let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, lockMinutes = 30, demo = false;
 
 const app = {
   case: null,
@@ -42,7 +42,7 @@ function drawSide() {
   if (!user) return;
   const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
   const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
-  side.replaceChildren(h("p", { class: "brand title-3" }, icon("logo"), t("app")),
+  side.replaceChildren(h("p", { class: "brand title-3" }, icon("logo"), t("app")), ...(demo ? [h("p", { class: "tag demo-tag" }, t("demoTag"))] : []),
     h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),
     h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
       tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
@@ -68,28 +68,35 @@ const ABOUT = { aboutAsk: "ask", aboutTrail: "trail", aboutGraph: "graph", about
 const about = () => h("section", { class: "about" }, h("p", { class: "about-name" }, icon("logo"), t("app")), h("p", { class: "about-title" }, t("aboutTitle")),
   h("ul", { class: "about-list" }, Object.entries(ABOUT).map(([k, i]) => h("li", {}, icon(i), h("div", {}, h("p", { class: "title-4" }, t(k)), h("p", { class: "about-text" }, t(k + "Text")))))));
 
-function gate(title, text, fields, button, submit, help = []) {
+function gate(title, text, fields, button, submit, help = [], extra = []) {
   leave.forEach((fn) => fn());
   leave = [];
   turn++;
   hidePanel();
   user = null; app.case = null;
   drawSide();
-  const f = form(fields, button, submit, [h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, t("otherLanguage"))]);
+  const f = form(fields, button, submit, [...extra, h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, t("otherLanguage"))]);
   main.replaceChildren(h("div", { class: "gate" }, about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));
-  f.querySelector("input").focus();
+  f.querySelector("input, button").focus();
 }
 const account = (fresh) => [field(t("username"), input("username", { required: true, autocomplete: "username" })), fresh && field(t("fullName"), input("full_name")),
   field(t("password"), input("password", { type: "password", required: true, minlength: fresh ? "10" : null, autocomplete: fresh ? "new-password" : "current-password" }), fresh && t("passwordHint"))].filter(Boolean);
 
+// Opens a second window on its own made-up data. Real cases stay behind the password.
+const tryDemo = () => (inWindow ? [btn(t("demoOpen"), () => inWindow.invoke("open_demo"))] : []);
+
 function signIn(text = t("signInText")) {
+  if (demo) {
+    const enter = async (role) => { await api(`/demo/${role}`, { method: "POST" }); await begin(); };
+    return gate(t("demoTitle"), t("demoText"), [], t("demoIO"), () => enter("IO"), [], [btn(t("demoADMIN"), () => enter("ADMIN"))]);
+  }
   gate(t("signIn"), text, account(false), t("signIn"), async (v) => { await api("/login", { body: v }); await begin(); },
-    [t("helpAccount"), t("helpTries"), t("helpLock", { n: lockMinutes }), t("helpLog")]);
+    [t("helpAccount"), t("helpTries"), t("helpLock", { n: lockMinutes }), t("helpLog")], tryDemo());
 }
 async function begin() {
   const s = await api("/state");
-  lockMinutes = s.lock_minutes;
-  if (s.setup) return gate(t("setupTitle"), t("setupText"), account(true), t("create"), async (v) => { await api("/setup", { body: v }); await api("/login", { body: v }); await begin(); });
+  lockMinutes = s.lock_minutes; demo = s.demo;
+  if (s.setup) return gate(t("setupTitle"), t("setupText"), account(true), t("create"), async (v) => { await api("/setup", { body: v }); await api("/login", { body: v }); await begin(); }, [], tryDemo());
   if (!s.user) return signIn();
   if (s.user.must_change) {
     return gate(t("ownPassword"), t("ownPasswordText"), [field(t("oldPassword"), input("old", { type: "password", required: true, autocomplete: "current-password" })),

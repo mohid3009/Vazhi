@@ -2,6 +2,7 @@
 
     --port N        use this port
     --data FOLDER   keep the database and documents somewhere else
+    --demo          made-up cases and no passwords, in a folder of its own
     --window        started by the desktop window (desktop/): stop when it closes our input
 """
 import argparse
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import uvicorn
 
-from app import db
+from app import db, demo
 
 
 def say(tamil: str, english: str) -> None:
@@ -24,14 +25,17 @@ def say(tamil: str, english: str) -> None:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--window", action="store_true")
+    p.add_argument("--demo", action="store_true")
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--data", type=Path)
     a = p.parse_args()
     try:
-        db.start(a.data)
+        db.start(a.data or (demo.FOLDER if a.demo else None))
     except db.AlreadyOpen:
         return say("வழக்கு மேசை ஏற்கனவே திறந்துள்ளது.", "Case Desk is already open.")
     try:
+        if a.demo:
+            demo.prepare()
         from app import main as web
         web.startup()
         with socket.socket() as s:
@@ -47,6 +51,8 @@ def main() -> None:
         print(f"http://127.0.0.1:{port}", flush=True)
         server.run()
         web.model.stop()
+    except demo.RealData:
+        say("இந்தத் தரவுக் கோப்புறையில் உண்மையான கணக்குகள் உள்ளன. மாதிரிப் பயன்முறையில் திறக்க முடியாது.", "This data folder has real accounts, so it cannot be opened as a demo.")
     finally:
         db.stop()
 

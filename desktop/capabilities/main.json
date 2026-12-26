@@ -1,8 +1,8 @@
 {
   "identifier": "main",
-  "description": "The app's own page may open the folder picker, and nothing else.",
+  "description": "The app's own page may open the folder picker and the demo window, and nothing else.",
   "windows": ["main"],
   "local": false,
   "remote": { "urls": ["http://127.0.0.1:*"] },
-  "permissions": ["allow-pick-folder"]
+  "permissions": ["allow-pick-folder", "allow-open-demo"]
 }

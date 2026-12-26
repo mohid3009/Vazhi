@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import analysis, db, docs, graph, intake, share
+from app import analysis, db, demo, docs, graph, intake, share
 from app.ai import chat
 from app.ai.route import Route, Turn
 from app.ai.server import ModelServer, ModelUnavailable
@@ -81,12 +81,16 @@ async def refused(_request: Request, e: HTTPException):
     return JSONResponse(e.detail if isinstance(e.detail, dict) else {"error": str(e.detail)}, e.status_code)
 
 
+def _cookie() -> str:
+    return "demo" if demo.on else "session"         # browsers ignore the port, so the two windows would overwrite each other's
+
+
 def current(request: Request) -> dict:
-    s = _sessions.get(request.cookies.get("session", ""))
+    s = _sessions.get(request.cookies.get(_cookie(), ""))
     if not s:
         refuse(401, "login")
     if time.monotonic() - s["seen"] > db.setting("lock_minutes") * 60:
-        del _sessions[request.cookies["session"]]
+        del _sessions[request.cookies[_cookie()]]
         refuse(401, "locked")
     user = db.one("SELECT id, username, full_name, role, must_change FROM users WHERE id = %s AND active", s["user"])
     if not user:
@@ -154,7 +158,7 @@ def state(request: Request):
         user = current(request)
     except HTTPException:
         user = None
-    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready()}
+    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "demo": demo.on}
 
 
 @app.post("/api/setup")
@@ -182,13 +186,24 @@ def login(who: Login, response: Response):
         db.audit(name, "login failed")
         refuse(401, "wrong_login")
     _tries.pop(name, None)
+    return _enter(user, response)
+
+
+def _enter(user: dict, response: Response) -> dict:
     token = secrets.token_urlsafe(32)
     _sessions[token] = {"user": user["id"], "seen": time.monotonic()}
-    response.set_cookie("session", token, httponly=True, samesite="strict")
-    db.audit(name, "login")
+    response.set_cookie(_cookie(), token, httponly=True, samesite="strict")
+    db.audit(user["username"], "login")
     if user["role"] == "IO":
         threading.Thread(target=_warm, daemon=True).start()
     return {}
+
+
+@app.post("/api/demo/{role}")
+def enter_demo(role: Literal["IO", "ADMIN"], response: Response):
+    if not demo.on:
+        refuse(404, "not_found")
+    return _enter(db.one("SELECT * FROM users WHERE username = %s", demo.USERS[role][0]), response)
 
 
 def _warm() -> None:
@@ -200,7 +215,7 @@ def _warm() -> None:
 
 @app.post("/api/logout")
 def logout(request: Request, user: dict = Depends(current)):
-    _sessions.pop(request.cookies.get("session", ""), None)
+    _sessions.pop(request.cookies.get(_cookie(), ""), None)
     db.audit(user["username"], "logout")
     return {}
 
