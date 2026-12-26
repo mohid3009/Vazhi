@@ -21,8 +21,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import analysis, db, demo, docs, graph, intake, share
+from app import analysis, db, demo, docask, docs, graph, intake, share
 from app.ai import chat
+from app.ai.answer import Answer, message
 from app.ai.route import Route, Turn
 from app.ai.server import ModelServer, ModelUnavailable
 from app.ai.tools import REGISTRY, Item
@@ -551,8 +552,27 @@ def _last(case: dict) -> list[dict]:
 
 @app.post("/api/cases/{case_id}/ask")
 def ask(q: Question, case: dict = Depends(own_case)):
-    chat.ask(case["id"], case["user"]["id"], q.text, store, model, q.lang)
-    return _last(case)
+    wanted = _Documents(case)
+    chat.ask(case["id"], case["user"]["id"], q.text, store, model, q.lang, wanted)
+    said = _last(case)
+    if wanted.plan:
+        said[-1]["document"] = wanted.plan
+    return said
+
+
+class _Documents:
+    """What the officer asked to have written, for the form that opens under the reply."""
+
+    def __init__(self, case: dict):
+        self.case, self.plan, self.asked = case, None, docask.asked
+
+    def prepare(self, question, q, lang, earlier, dates) -> str:
+        case = self.case
+        p = docask.plan(case["id"], case["user"]["id"], question, q, lang, earlier, dates)
+        t = db.one("SELECT * FROM templates WHERE id = %s", p["template_id"])
+        filled = docs.prepare(case, case["user"], t, p["values"], p["subject"])
+        self.plan = {"template_id": t["id"], "subject": p["subject"], "values": p["values"], "lang": lang, "ready": p["sure"] and all(filled.values())}
+        return "doc_ready" if self.plan["ready"] else "doc_form"
 
 
 @app.post("/api/cases/{case_id}/press")
@@ -673,6 +693,7 @@ class NewDocument(BaseModel):
     title: str = Field("", max_length=80)
     values: dict[str, str] = {}
     subject: dict[Literal["kind", "value"], str] | None = None
+    chat: Literal["en", "ta"] | None = None       # asked for in the chat, so the chat keeps a note of it
 
 
 def _template(d: NewDocument, case: dict) -> dict:
@@ -698,6 +719,10 @@ def create_document(d: NewDocument, case: dict = Depends(own_case)):
     except docs.BadTemplate as e:
         refuse(422, "template", reason=str(e))
     log(case, "created document", "; ".join(f"{Path(r['path']).name} {r['sha256']}" for r in rows), _model_name())
+    if d.chat:
+        v, second = str(rows[0]["version"]), "ta" if d.chat == "en" else "en"
+        note = Answer(message("doc_made", d.chat, version=v), [], other={"lang": second, "text": message("doc_made", second, version=v)})
+        store.save_message(case["id"], case["user"]["id"], "assistant", note.text, "document_made", note)
     return [{k: r[k] for k in ("id", "title", "version", "format", "sha256")} for r in rows]
 
 

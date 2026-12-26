@@ -142,7 +142,7 @@ export async function filesView(main, app) {
 // ---------- chat ----------
 const ICON = { case_summary: "file", next_steps: "audit", money_trail: "trail", call_patterns: "phone", calls_near_payments: "clock", connections: "graph" };
 const BUTTONS = Object.keys(ICON);
-const FOLLOW = { money_trail: ["openTrail", "trail"], find_transactions: ["openTrail", "trail"], connections: ["openGraph", "graph"], draft_document: ["openDocs", "documents"], number_profile: ["openGraph", "graph"] };
+const FOLLOW = { money_trail: ["openTrail", "trail"], find_transactions: ["openTrail", "trail"], connections: ["openGraph", "graph"], draft_document: ["openDocs", "documents"], document_made: ["seeDocs", "documents"], number_profile: ["openGraph", "graph"] };
 
 export async function askView(main, app) {
   const base = `/cases/${app.case.id}`;
@@ -154,8 +154,22 @@ export async function askView(main, app) {
     const next = FOLLOW[m.tool];
     return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, h("p", { class: "answer" }, other ? m.other.text : m.text), m.label && !other && h("p", { class: "tag" }, m.label),
       m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
-      next && m.sources.length > 0 && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
+      next && !m.document && (m.sources.length > 0 || next[1] === "documents") && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };
+  // The form for a document asked for in the chat. When the records answer everything, it is made at once.
+  async function documentCard(plan) {
+    const [templates, g] = await Promise.all([api("/templates"), api(`${base}/graph`)]);
+    const { form: f, show } = documentForm(base, templates, g, async (made) => {
+      const text = (await api(`${base}/messages`)).at(-1);
+      card.replaceWith(h("div", { class: "msg card fresh" }, h("p", { class: "answer" }, text.text), h("div", { class: "form-actions" }, made.map((d) => downloads(base, d)), btn(t("seeDocs"), () => app.go("documents")))));
+      log.scrollTop = log.scrollHeight;
+    }, plan);
+    const card = h("div", { class: "msg card fresh" }, f);
+    put(card);
+    await show();
+    log.scrollTop = card.offsetTop - log.offsetTop;
+    if (plan.ready) f.requestSubmit(); else f.querySelector("[name^='f:']")?.focus({ preventScroll: true });
+  }
   const put = (...ms) => { log.querySelector(".empty")?.remove(); log.append(...ms); log.scrollTop = log.scrollHeight; };
   async function send(shown, path, body) {
     const mine = bubble({ role: "officer", text: shown }, true), wait = h("div", { class: "msg card muted busy fresh" }, t("working"));
@@ -164,12 +178,13 @@ export async function askView(main, app) {
       const [, answer] = await api(base + path, { body });
       wait.replaceWith(bubble(answer, true));
       log.scrollTop = log.scrollHeight;
+      if (answer.document) await documentCard(answer.document);
     } catch (e) { wait.replaceWith(h("div", { class: "msg card warn" }, errorText(e))); throw e; }
   }
   const box = h("input", { name: "text", class: "text-input", maxlength: "500", placeholder: t("askPlaceholder"), "aria-label": t("askPlaceholder"), autocomplete: "off" });
   const go = h("button", { class: "btn btn-primary button-sm", type: "submit" }, t("send"));
   const composer = h("form", { class: "composer" }, box, go);
-  composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; act(go, () => send(text, "/ask", { text, lang })).then(() => box.focus()); });
+  composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; act(go, () => send(text, "/ask", { text, lang })).then(() => { if (!log.contains(document.activeElement)) box.focus(); }); });
   main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
   const old = await api(`${base}/messages`);
   if (old.length) put(...old.map((m) => bubble(m))); else log.append(empty(t("askEmpty")));
@@ -185,6 +200,43 @@ export async function matchesView(main, app) {
 }
 
 // ---------- documents ----------
+const named = (x) => (!x.mine && has("tpl." + x.filename) ? t("tpl." + x.filename) : x.name);
+const downloads = (base, d) => h("a", { class: "btn button-sm", href: `/api${base}/documents/${d.id}`, download: "" }, `${t("download")}: ${t("fmt." + d.format)}`);
+
+// `given` is what the officer already said in the chat: { template_id, subject, values, lang }.
+function documentForm(base, templates, g, done, given = {}) {
+  const template = select("template_id", [...templates].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((x) => [String(x.id), named(x)]));
+  const items = g.nodes.filter((n) => ["phone", "account"].includes(n.kind) && !n.service).slice(0, 1000).map((n) => [n.id, `${n.label}${n.name ? ` ${n.name}` : ""}`]);
+  const asked = given.subject ? `${given.subject.kind}:${given.subject.value}` : "";
+  if (asked && !items.some(([id]) => id === asked)) items.unshift([asked, given.subject.value]);
+  const about = select("subject", [["", t("wholeCaseOption")], ...items]);
+  if (given.template_id) template.value = String(given.template_id);
+  about.value = asked;
+  const title = input("title", { maxlength: "80" });
+  const area = h("div", { class: "form" });
+  const body = () => ({ template_id: +template.value, title: title.value.trim() || named(templates.find((x) => String(x.id) === template.value)), subject: about.value ? { kind: about.value.split(":")[0], value: about.value.slice(about.value.indexOf(":") + 1) } : null });
+  let latest = 0;
+  async function show() {
+    const mine = ++latest, save = f.querySelector("[type=submit]");
+    save.disabled = true;           // until the details of the newly chosen subject are here
+    area.replaceChildren();
+    let fields;
+    try { fields = await api(`${base}/documents/fields`, { body: { ...body(), values: given.values ?? {} } }); }
+    finally { if (mine === latest) save.disabled = false; }
+    if (mine !== latest) return;    // another subject was chosen meanwhile
+    const one = ([k, v]) => field((has("f." + k) ? t("f." + k) : k.replaceAll("_", " ")) + (v ? "" : " *"), v.length > 60 || v.includes("\n") ? h("textarea", { name: "f:" + k, rows: "5", class: "text-input", required: true }, v) : input("f:" + k, { value: v, required: true }));
+    const all = Object.entries(fields), empty = all.filter(([, v]) => !v), filled = all.filter(([, v]) => v);
+    area.replaceChildren(...empty.map(one), ...(filled.length ? [details(t("filledIn", { n: filled.length }), filled.map(one))] : []));
+  }
+  const f = form([field(t("template"), template), field(t("about"), about), field(t("title"), title), h("p", { class: "caption-2 muted" }, t("fieldsHint")), area], t("create"), async (v) => {
+    const values = Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith("f:")).map(([k, x]) => [k.slice(2), x]));
+    await done(await api(`${base}/documents`, { body: { ...body(), values, chat: given.lang ?? null } }));
+  });
+  template.addEventListener("change", () => act(null, show));
+  about.addEventListener("change", () => act(null, show));
+  return { form: f, show };
+}
+
 export async function documentsView(main, app) {
   const base = `/cases/${app.case.id}`;
   const [docs, templates, g] = await Promise.all([api(`${base}/documents`), api("/templates"), api(`${base}/graph`)]);
@@ -194,37 +246,9 @@ export async function documentsView(main, app) {
     field(t("language"), select("lang", [["en", t("langEn")], ["ta", t("langTa")]])), field(t("file"), fileInput("file", ".docx,.txt")),
   ], t("save"), async (_v, f) => { await api("/templates", { form: new FormData(f) }); app.go("documents"); })));
 
-  const named = (x) => (!x.mine && has("tpl." + x.filename) ? t("tpl." + x.filename) : x.name);
-  function newDocument() {
-    const template = select("template_id", [...templates].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((x) => [String(x.id), named(x)]));
-    const items = g.nodes.filter((n) => ["phone", "account"].includes(n.kind) && !n.service).slice(0, 1000);
-    const about = select("subject", [["", t("wholeCaseOption")], ...items.map((n) => [n.id, `${n.label}${n.name ? ` ${n.name}` : ""}`])]);
-    const title = input("title", { maxlength: "80" });
-    const area = h("div", { class: "form" });
-    const body = () => ({ template_id: +template.value, title: title.value.trim() || named(templates.find((x) => String(x.id) === template.value)), subject: about.value ? { kind: about.value.split(":")[0], value: about.value.slice(about.value.indexOf(":") + 1) } : null });
-    let latest = 0;
-    async function show() {
-      const mine = ++latest, save = f.querySelector("[type=submit]");
-      save.disabled = true;           // until the details of the newly chosen subject are here
-      area.replaceChildren();
-      let fields;
-      try { fields = await api(`${base}/documents/fields`, { body: { ...body(), values: {} } }); }
-      finally { if (mine === latest) save.disabled = false; }
-      if (mine !== latest) return;    // another subject was chosen meanwhile
-      area.replaceChildren(...Object.entries(fields).map(([k, v]) => field((has("f." + k) ? t("f." + k) : k.replaceAll("_", " ")) + (v ? "" : " *"), v.length > 60 || v.includes("\n") ? h("textarea", { name: "f:" + k, rows: "5", class: "text-input" }, v) : input("f:" + k, { value: v, required: true }))));
-    }
-    const f = form([field(t("template"), template), field(t("about"), about), field(t("title"), title), h("p", { class: "caption-2 muted" }, t("fieldsHint")), area], t("create"), async (v) => {
-      const values = Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith("f:")).map(([k, x]) => [k.slice(2), x]));
-      await api(`${base}/documents`, { body: { ...body(), values } });
-      app.go("documents");
-    });
-    template.addEventListener("change", () => act(null, show));
-    about.addEventListener("change", () => act(null, show));
-    showPanel(t("newDocument"), f);
-    return show();
-  }
+  const newDocument = () => { const { form: f, show } = documentForm(base, templates, g, async () => app.go("documents")); showPanel(t("newDocument"), f); return show(); };
   main.replaceChildren(heading(t("documents"), add, create), h("p", { class: "view-sub muted" }, t("neverSent")), h("div", { class: "scroll" }, docs.length ? table([t("title"), t("kind"), t("version"), t("author"), t("created"), ""], docs.map((d) =>
-    tr(d.title, t("d." + d.kind), String(d.version), d.author, when(d.at), h("a", { class: "btn button-sm", href: `/api${base}/documents/${d.id}`, download: "" }, `${t("download")}: ${t("fmt." + d.format)}`))), t("documents")) : empty(t("none"))));
+    tr(d.title, t("d." + d.kind), String(d.version), d.author, when(d.at), downloads(base, d))), t("documents")) : empty(t("none"))));
 }
 
 // ---------- administrator ----------

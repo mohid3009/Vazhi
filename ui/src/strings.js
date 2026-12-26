@@ -146,6 +146,7 @@ const S = {
   about: ["About (phone or account)", "எதைப் பற்றி (தொலைபேசி அல்லது கணக்கு)"], wholeCaseOption: ["The whole case", "முழு வழக்கு"],
   title: ["Title", "தலைப்பு"], name: ["Name", "பெயர்"], kind: ["Kind", "வகை"], language: ["Language", "மொழி"],
   "d.report": ["Report", "அறிக்கை"], "d.letter": ["Letter", "கடிதம்"], "d.email": ["Email draft", "மின்னஞ்சல் வரைவு"],
+  filledIn: ["{n} details already filled in", "ஏற்கெனவே நிரப்பப்பட்ட விவரங்கள்: {n}"], seeDocs: ["Open documents", "ஆவணங்களைத் திற"],
   fieldsHint: ["Check each value. Fields marked * need to be filled in.", "ஒவ்வொரு விவரத்தையும் சரிபார்க்கவும். * குறியிட்டவற்றை நிரப்ப வேண்டும்."],
   neverSent: ["The app never sends anything. Send it yourself through official channels.", "செயலி எதையும் அனுப்பாது. அதிகாரப்பூர்வ வழியில் நீங்களே அனுப்பவும்."],
   version: ["Version", "பதிப்பு"], author: ["Author", "உருவாக்கியவர்"], created: ["Created", "உருவாக்கப்பட்டது"], download: ["Download", "பதிவிறக்கு"],

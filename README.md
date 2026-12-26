@@ -89,6 +89,7 @@ cd ui; npm test
 
 ## Limits
 
+- Letters, reports and emails can be asked for in the chat ("generate notice to Airtel"). Only the telecom letter has a Tamil template.
 - Scanned PDFs are marked as pictures and are not read.
 - The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".
 - If Windows ends the Python part by force, its database keeps running until the app is next opened and closed.

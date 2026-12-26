@@ -136,6 +136,9 @@
       "wrong_kind": "That question does not fit the item you gave. Please check it and ask again.",
       "too_long": "The question is too long. Please ask one short question at a time.",
       "model_down": "Typed questions are not available right now. You can still use the menu buttons.",
+      "doc_form": "Check the details below, fill in what is missing, then choose Create. Nothing is sent.",
+      "doc_ready": "Everything this document needs is in the records.",
+      "doc_made": "The document is ready: version {version}. It is saved in Documents. Nothing has been sent.",
       "which_phone": "More than one phone number is recorded under this name, and they may be different people. Please type the number you mean."
     },
     "ta": {
@@ -158,6 +161,9 @@
       "wrong_kind": "நீங்கள் கொடுத்த விவரத்திற்கு இந்தக் கேள்வி பொருந்தவில்லை. சரிபார்த்து மீண்டும் கேட்கவும்.",
       "too_long": "கேள்வி மிக நீளமாக உள்ளது. ஒரு நேரத்தில் ஒரு சிறிய கேள்வியைக் கேட்கவும்.",
       "model_down": "இப்போது தட்டச்சு செய்த கேள்விகளுக்குப் பதில் தர முடியவில்லை. கீழே உள்ள பொத்தான்களைப் பயன்படுத்தலாம்.",
+      "doc_form": "கீழே உள்ள விவரங்களைச் சரிபார்த்து, விடுபட்டவற்றை நிரப்பி, உருவாக்கு என்பதைத் தேர்ந்தெடுக்கவும். எதுவும் அனுப்பப்படாது.",
+      "doc_ready": "இந்த ஆவணத்துக்குத் தேவையான எல்லா விவரங்களும் பதிவுகளில் உள்ளன.",
+      "doc_made": "ஆவணம் தயார்: பதிப்பு {version}. அது ஆவணங்கள் பகுதியில் சேமிக்கப்பட்டுள்ளது. எதுவும் அனுப்பப்படவில்லை.",
       "which_phone": "இந்தப் பெயரில் ஒன்றுக்கு மேற்பட்ட எண்கள் உள்ளன. அவை வெவ்வேறு நபர்களாக இருக்கலாம். எந்த எண் என்று தட்டச்சு செய்யவும்."
     }
   }

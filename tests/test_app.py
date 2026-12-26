@@ -191,6 +191,47 @@ def test_letter_asks_for_missing_fields_then_fills_everything(people):
     assert hashlib.sha256(data["pdf"]).hexdigest() == next(d["sha256"] for d in made if d["format"] == "pdf")
 
 
+@pytest.mark.parametrize("question, template, subject, values, ready", [
+    ("generate notice to Airtel", "Letter to telecom operator", None, {"operator": "Airtel"}, False),
+    (f"Write a letter to Jio about {S1} from 1/11/2026 to 10/11/2026", "Letter to telecom operator", S1, {"operator": "Jio", "from_date": "01/11/2026", "to_date": "10/11/2026"}, False),
+    (f"draft an email to HDFC for account {A_4471}", "Email to bank", A_4471, {"bank_name": "HDFC Bank"}, True),
+    ("bank ku statement kettu oru letter ezhudhi kodu", "Letter to bank", None, {}, False),
+    (f"ஏர்டெல் நிறுவனத்திற்கு {S1} பற்றி நோட்டீஸ் தயார் செய்", "தொலைத்தொடர்பு நிறுவனத்திற்குக் கடிதம்", S1, {"operator": "Airtel"}, False),
+    ("Prepare a case report", "Case report", None, {}, True),
+    ("வழக்கு அறிக்கை தயார் செய்", "Case report", None, {}, True),
+])
+def test_a_document_can_be_asked_for_in_the_chat(people, question, template, subject, values, ready):
+    db.run("DELETE FROM turns")                 # nothing earlier to be "that number"
+    said = people["me"].post(people["url"] + "/ask", json={"text": question, "lang": "en"}).json()[-1]
+    plan = said["document"]
+    assert plan["template_id"] == _template(people, template)["id"] and (plan["subject"] or {}).get("value") == subject
+    assert plan["values"] == values and plan["ready"] is ready
+    assert people["me"].get(people["url"] + "/messages").json()[-1]["text"] == said["text"]
+
+
+def test_a_document_made_from_the_chat_is_noted_there(people):
+    said = people["me"].post(people["url"] + "/ask", json={"text": f"generate notice to Airtel for {S1}"}).json()[-1]["document"]
+    body = {"template_id": said["template_id"], "subject": said["subject"], "values": said["values"] | {"reply_address": "test@example.invalid", "rank": "Inspector"}, "title": "From chat", "chat": "en"}
+    made = people["me"].post(people["url"] + "/documents", json=body).json()
+    word = docx.Document(io.BytesIO(people["me"].get(f"{people['url']}/documents/{made[0]['id']}").content))
+    assert "Airtel" in word.paragraphs[1].text and any(S1 in p.text for p in word.paragraphs)
+    last = people["me"].get(people["url"] + "/messages").json()[-1]
+    assert "version 1" in last["text"] and last["other"]["lang"] == "ta"
+
+
+def test_unclear_document_requests_are_asked_about(people):
+    ask = lambda text: people["me"].post(people["url"] + "/ask", json={"text": text}).json()[-1]
+    for text in (f"write a letter to Airtel about {S1} and 5000000099", f"prepare a case report about {S1}", f"write a letter to Airtel about {S1} on 10/11/2026", "Did he notice who called?"):
+        assert "document" not in ask(text), text
+    people["me"].post(people["url"] + "/ask", json={"text": f"draft a letter to the bank for {A_4471}"})
+    assert ask("generate notice to that bank")["document"]["subject"]["value"] == A_4471
+    main.model.up = False
+    try:
+        assert ask("generate notice to Airtel")["document"]
+    finally:
+        main.model.up = True
+
+
 def test_report_has_hashes_and_disclaimer(people):
     made = people["me"].post(people["url"] + "/documents", json={"template_id": _template(people, "Case report")["id"]}).json()
     d = docx.Document(io.BytesIO(people["me"].get(f"{people['url']}/documents/{next(x['id'] for x in made if x['format'] == 'docx')}").content))

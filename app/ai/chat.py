@@ -38,7 +38,8 @@ def _say(name: str, lang: str) -> Answer:
     return _both(lang, Answer(message(name, lang), []), lambda l: message(name, l))
 
 
-def ask(case_id: int, user_id: int, question: str, store, model, view: str | None = None) -> Answer:
+def ask(case_id: int, user_id: int, question: str, store, model, view: str | None = None, documents=None) -> Answer:
+    """`documents` prepares a letter or report the officer asked for. It has asked(question) and prepare(question, q, lang, earlier, dates)."""
     lang = detect_language(question)
     if lang == "tanglish" and view:         # a mix of both languages is answered in the one on screen
         lang = view
@@ -47,11 +48,35 @@ def ask(case_id: int, user_id: int, question: str, store, model, view: str | Non
         return _finish(case_id, user_id, "too_long", _say("too_long", lang), store, model)
     q = tag(question, store.known_names(case_id))
     recent = store.turns(case_id, user_id)
+    wanted = bool(documents and documents.asked(question))
     try:
         r = route(q, recent, model) if question.strip() else CLARIFY
     except ModelUnavailable:
-        return _finish(case_id, user_id, "model_unavailable", _say("model_down", lang), store, model)
+        r = CLARIFY
+        if not wanted:
+            return _finish(case_id, user_id, "model_unavailable", _say("model_down", lang), store, model)
+    if wanted:                  # the words are plain enough, whatever the model picked
+        r = replace(r, tool="draft_document")
+    if documents and r.tool == "draft_document":
+        return _document(case_id, user_id, question, r, q, recent, lang, store, model, documents)
     return _run(case_id, user_id, r, q, recent, lang, store, model)
+
+
+def _document(case_id: int, user_id: int, question: str, r: Route, q: Tagged, recent: list[Turn], lang: str, store, model, documents) -> Answer:
+    subject = None
+    try:
+        if q.unread:
+            raise MissingArgument(q.unread)
+        dates = sorted(date.fromisoformat(v) for t, v in q.values.items() if t[0] == "D")
+        if len(dates) == 1 or len(dates) > 2:
+            raise MissingArgument("which_dates")
+        name = documents.prepare(question, q, reply_language(lang), last_subject(recent), dates or period_range(r.period, dates=[]))
+        answer = _say(name, lang)
+        subject = next((Item(t[0], v) for t, v in q.values.items() if t[0] in "PAH"), None)
+    except MissingArgument as e:
+        answer = _say(_ASK_WHICH.get(str(e), str(e)), lang)
+    store.save_turn(case_id, user_id, Turn(q.text, replace(r, subject=None, other=None), subject))
+    return _finish(case_id, user_id, r.tool, answer, store, model)
 
 
 def press(case_id: int, user_id: int, tool: str, lang: str, store, model,
