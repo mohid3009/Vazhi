@@ -67,3 +67,11 @@ def test_a_file_cannot_be_written_outside_the_case(sent):
     with pytest.raises(share.BadPackage):
         share.unpack(share.seal(plain.getvalue(), PASSWORD), PASSWORD, sent["other"])
     assert not list(db.DATA.parent.rglob("escaped.txt"))
+
+
+def test_every_value_arrives_unchanged(sent):
+    new = share.unpack(sent["file"], PASSWORD, sent["other"])
+    ours = {"id", "case_id", "file_id"}         # numbered afresh on each computer
+    for t in TABLES:
+        a, b = ([{k: v for k, v in r.items() if k not in ours} for r in db.query(f"SELECT * FROM {t} WHERE case_id = %s ORDER BY id", c)] for c in (sent["one"], new))
+        assert a == b, t

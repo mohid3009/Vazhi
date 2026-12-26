@@ -108,8 +108,8 @@ def _restore(z: zipfile.ZipFile, case: dict, tables: dict, user_id: int, made: l
         file_ids: dict[int, int] = {}
         for table in TABLES:
             # Only columns this database has are taken from the file, never a name it made up.
-            known = [r["column_name"] for r in c.execute("SELECT column_name FROM information_schema.columns WHERE table_name = %s AND table_schema = 'public' ORDER BY ordinal_position", (table,))
-                     if r["column_name"] != "id"]
+            known = {r["column_name"]: r["data_type"] for r in c.execute("SELECT column_name, data_type FROM information_schema.columns WHERE table_name = %s AND table_schema = 'public' ORDER BY ordinal_position", (table,))
+                     if r["column_name"] != "id"}
             for row in tables.get(table, []):
                 old = row.get("id")
                 row = {k: row.get(k) for k in known} | {"case_id": case_id}
@@ -126,8 +126,8 @@ def _restore(z: zipfile.ZipFile, case: dict, tables: dict, user_id: int, made: l
                 if table == "documents":
                     row["author"] = user_id
                     row["path"] = str(output / _inside(row["path"]).replace("/", "_"))
-                for k in ("sources", "other", "turn", "warnings"):
-                    if k in row and row[k] is not None:
+                for k, kind in known.items():       # by type, not name: calls.other is a phone number, messages.other is not
+                    if kind == "jsonb" and row[k] is not None:
                         row[k] = json.dumps(row[k], ensure_ascii=False)
                 new = c.execute(sql.SQL("INSERT INTO {} ({}) VALUES ({}) RETURNING id").format(
                     sql.Identifier(table), sql.SQL(", ").join(map(sql.Identifier, row)), sql.SQL(", ").join(sql.Placeholder() * len(row))),
