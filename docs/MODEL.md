@@ -68,9 +68,25 @@ Peak memory was 2.97 GB, against a target of 3.5 GB. **The model does not meet e
   That was fixed, so one or more of them were helped by it.
 - One older Tamil example in the prompt resembles held-out question `ta-final-38`.
 - The questions were written by the project, not by officers, and run on made-up records. Real use will differ.
-- Speed was measured only on the fast laptop above, not on an ordinary office computer.
+- The speeds in this table are from the fast laptop above. See the next section for four cores.
 
 Full results for every question are in `eval/results/`.
+
+### On four cores
+
+The same laptop, with the app and model allowed to use only its slowest cores. Six practice questions each, choosing the search only:
+
+| Cores | Model ready | Reading the instructions | First question | Later questions, middle | Slowest later question |
+|---|---|---|---|---|---|
+| 4 | 7.7 s | 9.0 s | 2.8 s | 2.7 s | 3.0 s |
+| 2 | 7.8 s | 8.2 s | 3.0 s | 2.2 s | 2.3 s |
+
+The model starts and reads its instructions when an officer signs in, so a first question asked in the first 20 seconds waits longer.
+Four and two cores differ by less than this small test can show. An older processor will be slower than these cores.
+
+### With an older summary in the case
+
+Half of the practice questions (35) were asked again with a summary of older questions added: 34 got the right search, against 35 without it.
 
 ## Known limits
 

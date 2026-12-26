@@ -21,10 +21,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import analysis, db, demo, docask, docs, graph, intake, share
+from app import analysis, anonymise, db, demo, docask, docs, graph, intake, share
 from app.ai import chat, memory
 from app.ai.answer import Answer, message
-from app.ai.route import RECENT_TURNS, Route, Turn
+from app.ai.route import RECENT_TURNS, Route, Turn, warm
 from app.ai.server import ModelServer, ModelUnavailable
 from app.ai.tools import REGISTRY, Item
 from app.trail import Book, trail
@@ -209,7 +209,7 @@ def enter_demo(role: Literal["IO", "ADMIN"], response: Response):
 
 def _warm() -> None:
     try:
-        model.start()
+        warm(model)
     except ModelUnavailable:
         pass
 
@@ -326,7 +326,8 @@ def anonymous_export(me: dict = Depends(admin)):
         lines.append({"question": safe, "tool": r["tool"], "subject": r["subject"], "other": r["other"], "period": r["period"]})
     counts = db.query("SELECT record_type, status, count(*) AS files, sum(rows_read) AS rows, sum(rows_rejected) AS rejected FROM source_files GROUP BY 1, 2 ORDER BY 1, 2")
     db.audit(me["username"], "exported anonymised data")
-    body = json.dumps({"note": "Anonymised. Names, numbers, dates, places and file names are removed.", "questions": lines, "imports": counts}, ensure_ascii=False, indent=1, default=int)
+    note = "Anonymised. Names and numbers are replaced by labels, dates are moved, amounts are rounded. Places, free text and file names are removed."
+    body = json.dumps({"note": note, "questions": lines, "imports": counts, "cases": anonymise.cases()}, ensure_ascii=False, indent=1, default=int)
     return Response(body, media_type="application/json", headers={"Content-Disposition": 'attachment; filename="anonymised.json"'})
 
 

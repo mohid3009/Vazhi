@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/noto-sans-tamil";
 import "./style.css";
-import { act, api, btn, errorText, field, form, h, hidePanel, hideToast, input, inWindow, still, toast, whenSignedOut } from "./api.js";
+import { act, api, btn, errorText, field, form, h, heading, hidePanel, hideToast, input, inWindow, languageButton, still, toast, whenLanguage, whenSignedOut } from "./api.js";
 import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { lang, setLang, t } from "./strings.js";
@@ -28,7 +28,7 @@ const app = {
     const page = h("div", { class: "view" }, h("p", { class: "empty muted busy" }, t("loading")));
     main.replaceChildren(page);
     try { await VIEWS[name](page, app, args); }
-    catch (e) { if (mine === turn && e.status !== 401) page.replaceChildren(h("p", { class: "empty warn" }, errorText(e))); }
+    catch (e) { if (mine === turn && e.status !== 401) page.replaceChildren(heading(t(LABEL[name] ?? name)), h("p", { class: "empty warn" }, errorText(e))); }
   },
   async openCase(id) {
     app.case = await api(`/cases/${id}`);
@@ -43,10 +43,9 @@ function drawSide() {
   if (!user) return;
   const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
   const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
-  side.replaceChildren(h("a", { class: "btn skip", href: "#main" }, t("toMain")), h("p", { class: "brand title-3" }, icon("logo"), t("app")), ...(demo ? [h("p", { class: "tag demo-tag" }, t("demoTag"))] : []),
+  side.replaceChildren(h("a", { class: "btn skip", href: "#main" }, t("toMain")), h("p", { class: "brand title-3" }, icon("logo"), t("app")),
     h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),
     h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
-      tool("language", t("otherLanguage"), () => { setLang(lang === "en" ? "ta" : "en"); app.go(view, viewArgs); }),
       tool("theme", t("theme"), switchTheme),
       tool("out", t("signOut"), (e) => act(e.currentTarget, async () => { await api("/logout", { method: "POST" }); await begin(); }))));
   if (held >= 0) (side.querySelectorAll("button")[held] ?? side.querySelector("[aria-current]"))?.focus({ preventScroll: true });
@@ -77,8 +76,8 @@ function gate(title, text, fields, button, submit, help = [], extra = []) {
   hidePanel();
   user = null; app.case = null; app.caseFilter = null;
   drawSide();
-  const f = form(fields, button, submit, [...extra, h("button", { type: "button", class: "btn btn-quiet button-sm", onclick: () => { setLang(lang === "en" ? "ta" : "en"); begin(); } }, t("otherLanguage"))]);
-  main.replaceChildren(h("div", { class: "gate" }, about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));
+  const f = form(fields, button, submit, extra);
+  main.replaceChildren(h("div", { class: "gate" }, languageButton(), about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));
   f.querySelector("input, button").focus();
 }
 const account = (fresh) => [field(t("username"), input("username", { required: true, autocomplete: "username" })), fresh && field(t("fullName"), input("full_name")),
@@ -118,6 +117,11 @@ function watchIdle(minutes) {
   onpointerdown = onkeydown = restart;
   restart();
 }
+whenLanguage(async () => {
+  setLang(lang === "en" ? "ta" : "en");
+  await (user ? app.go(view, viewArgs) : begin());
+  main.querySelector(".language")?.focus();
+});
 whenSignedOut((why) => { if (user) signIn(t(why === "locked" ? "e.locked" : "e.login")); });
 
 setLang(lang);

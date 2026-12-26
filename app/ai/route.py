@@ -117,6 +117,12 @@ def _parse(raw: str, q: Tagged, recent: list[Turn]) -> Route | None:
     return Route(m[1], none(m[2]), none(m[3]), m[4], int(m[5]))
 
 
+def warm(model) -> None:
+    """Reads the instructions once, so the first question does not wait for that."""
+    model.start()
+    model.complete(SYSTEM, "Question: hello", None, 1)
+
+
 def route(q: Tagged, recent: list[Turn], model, long_before: str = "") -> Route:
     schema = route_schema(q, recent)
     history = long_before + "".join(f"Earlier: {_TAGS.sub('it', t.question_tagged)[:200]} -> {t.route.tool}\n" for t in recent[-RECENT_TURNS:])

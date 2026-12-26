@@ -79,7 +79,7 @@ def test_subscribers_and_sessions(cases):
     a, b = db.query("SELECT * FROM subscribers WHERE case_id = %s ORDER BY phone", cases["one"])
     assert (a["name"], a["relative"], a["address"], a["iccid"]) == ("Murugan S", "Selvam Test", "1 Synthetic Street, Chennai", "8991000000000000001")
     assert (b["phone"], b["name"], b["id_type"], b["activated"], b["circle"], b["page"]) == (S2, "Ravi Test", "Driving Licence", "05/06/2026", "Tamil Nadu", 1)
-    s = db.query("SELECT * FROM ip_sessions ORDER BY started")
+    s = db.query("SELECT * FROM ip_sessions WHERE case_id = %s ORDER BY started", cases["one"])
     assert (s[0]["public_ip"], s[0]["public_port"], s[0]["bytes"]) == ("192.0.2.15", 40001, 150000)
 
 

@@ -73,6 +73,19 @@ Case STUDY 1/2024 follows a Rs 4.67 crore fraud reported in Chennai in September
 news reports listed in its `READ FIRST.txt`; its names, numbers, accounts and exact dates are made up. The demo
 keeps its data in `data-demo/`; delete that folder to start it afresh. It refuses to open a folder that has real accounts.
 
+## Put it on another computer
+
+```powershell
+.venv\Scripts\python desktop\package.py
+```
+
+This makes `dist/Vazhi` (about 2.9 GB) with its own Python, PostgreSQL and model. Copy the folder and open `vazhi.exe`:
+nothing else is installed and no internet is needed. `SHA256.txt` in it lists every file.
+
+**Minimum computer:** 64-bit Windows 10 or 11, 4 processor cores, 8 GB of memory, 6 GB of free disk space on an SSD, plus room
+for the case files. Windows 10 also needs the Microsoft Edge WebView2 Runtime. The [measurements](docs/MODEL.md#on-four-cores)
+behind this limited a fast laptop to four slower cores. The 8 GB figure is an estimate and has not been tried on such a computer.
+
 ## Test
 
 ```powershell
@@ -84,14 +97,14 @@ cd ui; npm test
 
 ## Before real use
 
-- **A fluent Tamil speaker must check** `ui/src/strings.js`, `app/ai/wording.json` and the Tamil letter.
+- **A fluent Tamil speaker must check** `ui/src/strings.js`, `app/ai/wording.json` and the Tamil templates in `app/docs.py`.
 - **A legal expert must check** `app/ai/legal.json`. Until `checked_by` is filled in, the app shows no law sections.
 - **Turn on BitLocker.** The app does not encrypt its database or documents itself.
 - Try it on the slowest computer it will run on, and with real layouts from each bank and operator.
 
 ## Limits
 
-- Letters, reports and emails can be asked for in the chat ("generate notice to Airtel"). Only the telecom letter has a Tamil template.
+- Letters, reports and emails can be asked for in the chat ("generate notice to Airtel"). The letters, emails and case report have English and Tamil templates.
 - Scanned PDFs are marked as pictures and are not read.
 - The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".
 - If Windows ends the Python part by force, its database keeps running until the app is next opened and closed.

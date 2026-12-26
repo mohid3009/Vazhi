@@ -44,7 +44,7 @@ def _named(question: str, known: dict[str, str], in_case: list[str]) -> str | No
 
 def _choose(question: str, templates: list[dict], to: str | None, lang: str) -> dict:
     kind = next((k for k, p in _KINDS.items() if p.search(question)), None)
-    words = set(re.findall(r"\w{4,}", question.lower())) - {"letter", "notice", "report", "email", "bank", "telecom", "operator"}
+    words = set(re.findall(r"\w{4,}", question.lower())) - {"letter", "notice", "report", "email", "bank", "telecom", "operator", "case", "tamil", "english", "வழக்கு", "அறிக்கை"}
 
     def score(t: dict) -> int:
         goes_to = "telecom" if "operator" in t["fields"] else "bank" if t["fields"] & {"bank_name", "bank"} else None

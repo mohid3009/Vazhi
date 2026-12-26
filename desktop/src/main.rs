@@ -38,7 +38,10 @@ fn root() -> Option<PathBuf> {
 fn start(running: &Mutex<Option<Child>>) -> Result<tauri::Url, String> {
     const FAILED: &str = "Vazhi could not start.";
     let root = root().ok_or("The Vazhi files were not found next to this program.")?;
-    let mut child = Command::new(root.join(".venv/Scripts/python.exe"))
+    // A package made with desktop/package.py brings its own Python. While developing there is .venv.
+    let packed = root.join("python/python.exe");
+    let python = if packed.is_file() { packed } else { root.join(".venv/Scripts/python.exe") };
+    let mut child = Command::new(python)
         .args(["-X", "utf8", "-m", "app.desktop", "--window"])
         .args(std::env::args_os().skip(1))
         .current_dir(&root)

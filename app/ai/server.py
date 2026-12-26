@@ -135,7 +135,8 @@ class ModelServer:
             p.kill()
             p.wait(timeout=10)
 
-    def complete(self, system: str, user: str, schema: dict | None, max_tokens: int, timeout: float = 20) -> str:
+    def complete(self, system: str, user: str, schema: dict | None, max_tokens: int, timeout: float = 60) -> str:
+        # The first question after a start or a long pause also reads the instructions: 15 seconds on four slow cores.
         body: dict = {
             "temperature": 0, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

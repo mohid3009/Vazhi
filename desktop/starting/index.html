@@ -3,22 +3,26 @@
   <meta charset="utf-8" />
   <title>Vazhi</title>
   <style>
-    :root { color-scheme: light dark; --bg: #f1ebdf; --fg: #2a2925; --muted: #5f594e; --track: #ded4c0; --bar: #35332d; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #1c1b18; --fg: #efeadf; --muted: #bdb5a3; --track: #403c32; --bar: #e0d0ac; } }
+    :root { color-scheme: light dark; --bg: #f1ebdf; --fg: #2a2925; --muted: #5f594e; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1c1b18; --fg: #efeadf; --muted: #bdb5a3; } }
     body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--bg); color: var(--fg); font: 17px/1.5 "Segoe UI", "Nirmala UI", sans-serif; text-align: center; }
-    svg { width: 88px; height: 88px; margin-bottom: 8px; }
+    svg { width: 128px; height: 128px; margin-bottom: 12px; }
     h1 { margin: 0; font-size: 26px; font-weight: 600; }
     p { margin: 0; color: var(--muted); }
-    div { width: 220px; height: 6px; margin-top: 12px; border-radius: 9px; background: var(--track); overflow: hidden; }
-    div::after { content: ""; display: block; width: 40%; height: 100%; border-radius: 9px; background: var(--bar); animation: go 1.4s ease-in-out infinite alternate; }
-    @keyframes go { to { transform: translateX(150%); } }
-    @media (prefers-reduced-motion: reduce) { div::after { animation: none; width: 100%; } }
+    /* The trail runs from the circle to the diamond, the diamond lights up, and the trail clears for the next round. */
+    .trail { stroke-dasharray: 1 1; animation: trail 2.4s ease-in-out infinite; }
+    .from, .to { transform-box: fill-box; transform-origin: center; }
+    .from { animation: from 2.4s ease-out infinite; }
+    .to { animation: to 2.4s ease-out infinite; }
+    @keyframes trail { 0%, 5% { stroke-dashoffset: 1; } 45%, 65% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+    @keyframes from { 0%, 20%, 100% { transform: none; } 7% { transform: scale(1.18); } }
+    @keyframes to { 0%, 38% { fill: #6d634b; transform: scale(0.8); } 48% { fill: #d6bd8a; transform: scale(1.22); } 58%, 80% { fill: #d6bd8a; transform: none; } 100% { fill: #6d634b; transform: scale(0.8); } }
+    @media (prefers-reduced-motion: reduce) { .trail, .from, .to { animation: none; } }
   </style>
   <body role="status">
-    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2a2925"/><g transform="translate(-2.1 .2) scale(1.04)"><path fill="none" stroke="#f1ebdf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" d="M17 20c2 12 8 27 15 27s13-15 15-25"/><circle cx="17" cy="19" r="6.5" fill="#f1ebdf"/><path fill="#d6bd8a" d="m47 10.5 8.5 8.5-8.5 8.5-8.5-8.5z"/></g></svg>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#2a2925"/><g transform="translate(-2.1 .2) scale(1.04)"><g fill="none" stroke="#f1ebdf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path opacity=".16" d="M17 20c2 12 8 27 15 27s13-15 15-25"/><path class="trail" pathLength="1" d="M17 20c2 12 8 27 15 27s13-15 15-25"/></g><circle class="from" cx="17" cy="19" r="6.5" fill="#f1ebdf"/><path class="to" fill="#d6bd8a" d="m47 10.5 8.5 8.5-8.5 8.5-8.5-8.5z"/></g></svg>
     <h1>Starting Vazhi</h1>
     <p>This takes a few seconds, and longer the first time.</p>
-    <div></div>
     <script>
       if (navigator.language.startsWith("ta")) {
         document.documentElement.lang = "ta";

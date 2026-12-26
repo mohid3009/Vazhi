@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import re
 import time
 
 import docx
@@ -9,7 +10,7 @@ import pypdf
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, main
+from app import db, docs, main
 from app.ai.server import ModelInfo, ModelUnavailable
 from sample.generate import A_4471, A_7750, S1
 
@@ -28,7 +29,7 @@ class Model:
     def complete(self, system, user, schema, *a, **k):
         if not self.up:
             raise ModelUnavailable("down")
-        return json.dumps(self.line if schema["type"] == "string" else {"text": ""})
+        return json.dumps(self.line if schema and schema["type"] == "string" else {"text": ""})
 
 
 def client() -> TestClient:
@@ -211,7 +212,10 @@ def test_letter_asks_for_missing_fields_then_fills_everything(people):
     ("bank ku statement kettu oru letter ezhudhi kodu", "Letter to bank", None, {}, False),
     (f"ஏர்டெல் நிறுவனத்திற்கு {S1} பற்றி நோட்டீஸ் தயார் செய்", "தொலைத்தொடர்பு நிறுவனத்திற்குக் கடிதம்", S1, {"operator": "Airtel"}, False),
     ("Prepare a case report", "Case report", None, {}, True),
-    ("வழக்கு அறிக்கை தயார் செய்", "Case report", None, {}, True),
+    ("வழக்கு அறிக்கை தயார் செய்", "வழக்கு அறிக்கை", None, {}, True),
+    ("Prepare a case report in Tamil", "வழக்கு அறிக்கை", None, {}, True),
+    (f"கணக்கு {A_4471} பற்றி வங்கிக்கு மின்னஞ்சல் தயார் செய்", "வங்கிக்கு மின்னஞ்சல்", A_4471, {}, True),
+    (f"draft an email to Jio about {S1}", "Email to telecom operator", S1, {"operator": "Jio"}, True),
 ])
 def test_a_document_can_be_asked_for_in_the_chat(people, question, template, subject, values, ready):
     db.run("DELETE FROM turns")                 # nothing earlier to be "that number"
@@ -251,6 +255,24 @@ def test_report_has_hashes_and_disclaimer(people):
     text = "\n".join(p.text for p in d.paragraphs)
     assert "This document is a processed extract. Original files are preserved unaltered." in text and A_4471 in text and "possible match, verify" in text
     assert len(d.tables[-1].rows) == 12 and len(d.tables[-1].rows[1].cells[1].text) == 64
+
+
+def test_tamil_report_has_no_english_notes(people):
+    made = people["me"].post(people["url"] + "/documents", json={"template_id": _template(people, "வழக்கு அறிக்கை")["id"]}).json()
+    d = docx.Document(io.BytesIO(people["me"].get(f"{people['url']}/documents/{next(x['id'] for x in made if x['format'] == 'docx')}").content))
+    text = "\n".join(p.text for p in d.paragraphs)
+    assert docs.DISCLAIMER in text and A_4471 in text and "இருக்கலாம், சரிபார்க்கவும்" in text
+    for english in ("verify", "row ", "page ", "sheet ", "unknown", "balance"):
+        assert english not in text.replace(docs.DISCLAIMER, ""), english
+
+
+def test_new_built_in_templates_reach_an_old_database_once(people):
+    count = lambda: db.one("SELECT count(*) AS n FROM templates WHERE owner IS NULL")["n"]
+    before = count()
+    db.run("DELETE FROM templates WHERE owner IS NULL AND filename = 'bank-letter-ta.docx'")
+    docs.add_sample_templates()
+    docs.add_sample_templates()
+    assert count() == before == len(docs.sample_templates())
 
 
 def test_tamil_letter_and_email(people):
@@ -303,6 +325,22 @@ def test_anonymised_export_removes_everything_identifying(people):
     for secret in ("Zebediah", "Madurai", "Murugan", S1, "12/11/2026", "2026", "101/2026", "CDR_"):
         assert secret.lower() not in text.lower(), secret
     assert "P1" in text and "call" in text
+
+
+def test_anonymous_export_keeps_the_pattern_and_no_identity(people):
+    text = people["admin"].get("/api/anonymous-export").text
+    held = set()
+    for sql in ("SELECT crime_no, station, folder FROM cases", "SELECT subject, other, imei, imsi, cell_id, tower, forwarded_to FROM calls", "SELECT account, party, party_account, ref, narration FROM transactions",
+                "SELECT number, bank, holder, phone FROM accounts", "SELECT phone, name, relative, dob, address, id_number, iccid, imei, operator FROM subscribers", "SELECT src_ip, dst_ip, public_ip FROM ip_sessions",
+                "SELECT path, sha256 FROM source_files", "SELECT incident_date::text FROM cases", "SELECT to_char(at, 'YYYY-MM-DD') FROM calls", "SELECT date::text FROM transactions"):
+        held |= {str(v) for r in db.query(sql) for v in r.values() if v and len(str(v)) > 3} - {"INTEREST"}        # a kind of payment, not a person
+    assert len(held) > 60 and "balance" not in text
+    for value in held:
+        assert not re.search(rf"(?<![\w]){re.escape(value)}(?![\w])", text, re.I), value
+    case = json.loads(text)["cases"][0]
+    a = db.query("SELECT account FROM transactions WHERE case_id = %s ORDER BY id", int(people["url"].split("/")[-1]))
+    same = lambda xs: [xs.index(x) for x in xs]
+    assert same([t["account"] for t in case["transactions"]]) == same([r["account"] for r in a])       # the same account keeps one label
 
 
 def test_model_update_checks_the_hash_and_keeps_the_old_one(people, tmp_path, monkeypatch):

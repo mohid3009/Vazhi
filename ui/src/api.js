@@ -166,7 +166,11 @@ export function sourceChips(list, shown = 4) {
   return box;
 }
 export const empty = (text, ...actions) => h("div", { class: "empty card" }, h("p", {}, text), actions.length > 0 && h("div", { class: "form-actions" }, actions));
-export const heading = (title, ...actions) => h("header", { class: "view-head" }, h("h1", { class: "heading-6" }, title), h("div", { class: "view-actions" }, actions));
+// The language button is always the last thing at the top right, on every page.
+let onLanguage = () => {};
+export const whenLanguage = (fn) => { onLanguage = fn; };
+export const languageButton = () => btn(t("otherLanguage"), () => onLanguage(), { kind: "language", icon: "language" });
+export const heading = (title, ...actions) => h("header", { class: "view-head" }, h("h1", { class: "heading-6" }, title), h("div", { class: "view-actions" }, actions), languageButton());
 export function tabs(names, onpick, current = 0) {
   const bs = names.map((n, i) => h("button", { type: "button", class: "seg button-sm", "aria-pressed": String(i === current), onclick: () => { bs.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j))); onpick(i); } }, n));
   return h("div", { class: "segments", role: "group" }, bs);
