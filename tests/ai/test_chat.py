@@ -98,7 +98,7 @@ def test_model_down_gives_clear_message(store, dead_model):
 
 def test_empty_and_very_long_questions_skip_the_model(store, fake_model):
     m = fake_model(tool="top_contacts")
-    assert "did not understand" in ask(1, 1, "  ", store, m).text
+    assert "For example" in ask(1, 1, "  ", store, m).text
     assert "too long" in ask(1, 1, "who called? " * 200, store, m).text
     assert m.calls == []
 

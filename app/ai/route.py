@@ -30,6 +30,7 @@ The line holds five words, in this order:
 
 Examples:
 Who did P1 call the most? -> "top_contacts P1 none all 10"
+Who is P1? -> "number_profile P1 none all 10"
 A1 ku vandha panam enga pochu? -> "money_trail A1 none all 10"
 அதே எண் கடந்த மாதம் யாரை அழைத்தது? -> "top_contacts same none last_month 10"
 P1 pathi muzhu details venum -> "number_profile P1 none all 10"

@@ -9,7 +9,18 @@ def client():
     return TestClient(main.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
 
 
-def test_the_demo_is_ready_and_stays_apart_from_real_accounts(database):
+@pytest.fixture
+def empty_folder(database, tmp_path):
+    """Other tests leave accounts behind, and a demo must refuse those. The shared database comes back afterwards."""
+    shared = db.DATA
+    db.stop()
+    db.start(tmp_path)
+    yield
+    db.stop()
+    db.start(shared)
+
+
+def test_the_demo_is_ready_and_stays_apart_from_real_accounts(empty_folder):
     assert client().post("/api/demo/IO").status_code == 404 and not client().get("/api/state").json()["demo"]       # off unless asked for
     try:
         demo.prepare()

@@ -75,7 +75,9 @@ class ModelServer:
             "--host", "127.0.0.1", "--port", str(port), "--offline", "--no-webui", "--log-disable",
             "--ctx-size", "4096", "--parallel", "1",
             "--cache-ram", "256",           # the default is 8192 MiB
-            "--reasoning", "off", "--sleep-idle-seconds", "300",
+            "--reasoning", "off",
+            "--reasoning-budget", "0",      # "off" alone lets Gemma think now and then, which uses up the reply and returns nothing
+            "--sleep-idle-seconds", "300",
         ]
 
     def _verify(self) -> None:

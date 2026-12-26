@@ -63,11 +63,11 @@ def test_good_draft_is_filled_labelled_and_sourced(fake_model):
     assert len(a.sources) == 2
 
 
-def test_two_bad_drafts_fall_back_to_standard_wording(fake_model):
+def test_a_bad_draft_falls_back_to_standard_wording(fake_model):
     m = fake_model(text="There were 14 calls.")
     a = write(SUMMARY, "en", m)
     assert a == render(SUMMARY, "en") and a.written_by_model is False and a.sources
-    assert len(m.calls) == 2
+    assert len(m.calls) == 1
 
 
 def test_unreadable_model_reply_falls_back(fake_model):

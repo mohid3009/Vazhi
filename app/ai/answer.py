@@ -158,14 +158,11 @@ def write(result: ToolResult, lang: str, model) -> Answer:
     lang = reply_language(lang)
     slots = "\n".join(f"{{{f.key}}}: {WORDING['labels'][f.label]['describe']}" for f in result.facts)
     phrases = {f.key: phrase(f, lang) for f in result.facts}
-    for _ in range(2):
-        try:
-            draft = json.loads(model.complete(_WRITE_SYSTEM + _WRITE_LANGUAGE[lang] + "\nAllowed words: " + WORDING["linking_words"][lang], f"Task: {result.tool}\n{slots}", _TEXT_SCHEMA, 400))["text"]
-        except ModelUnavailable:
-            return standard
-        except (ValueError, KeyError, TypeError):
-            continue
-        if isinstance(draft, str) and not check(draft, result.facts, lang):
-            text = _SLOT.sub(lambda m: phrases[m[1]], draft.strip())
-            return Answer("\n".join([text, *_scope(result, lang)]), standard.sources, WRITTEN_LABEL[lang], True)
+    try:            # once only: the model would give the same text again
+        draft = json.loads(model.complete(_WRITE_SYSTEM + _WRITE_LANGUAGE[lang] + "\nAllowed words: " + WORDING["linking_words"][lang], f"Task: {result.tool}\n{slots}", _TEXT_SCHEMA, 400))["text"]
+    except (ModelUnavailable, ValueError, KeyError, TypeError):
+        return standard
+    if isinstance(draft, str) and not check(draft, result.facts, lang):
+        text = _SLOT.sub(lambda m: phrases[m[1]], draft.strip())
+        return Answer("\n".join([text, *_scope(result, lang)]), standard.sources, WRITTEN_LABEL[lang], True)
     return standard

@@ -26,8 +26,8 @@
       "ta": {"found": "சரிபார்க்க வேண்டிய குறிப்பு. பணப் பரிமாற்றத்திற்கு அருகில் நடந்த அழைப்பு:", "not_found": "பணப் பரிமாற்றத்திற்கு அருகில் அழைப்பு எதுவும் கிடைக்கவில்லை."}
     },
     "money_trail": {
-      "en": {"found": "Where the money went, according to the statements loaded:", "not_found": "The statements loaded so far do not show where the money went."},
-      "ta": {"found": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:", "not_found": "இதுவரை ஏற்றப்பட்ட வங்கி அறிக்கைகளில் பணம் எங்கே சென்றது என்று தெரியவில்லை."}
+      "en": {"found": "Where the money went, according to the statements loaded:", "not_found": "The bank statements in this case do not show where the money went. If none are loaded yet, add them on the Files page."},
+      "ta": {"found": "ஏற்றப்பட்ட வங்கி அறிக்கைகளின்படி பணம் சென்ற வழி:", "not_found": "இந்த வழக்கில் உள்ள வங்கி அறிக்கைகள் பணம் எங்கே சென்றது என்பதைக் காட்டவில்லை. இன்னும் எதுவும் ஏற்றவில்லை என்றால், கோப்புகள் பக்கத்தில் சேர்க்கவும்."}
     },
     "find_transactions": {
       "en": {"found": "Matching transactions:", "not_found": "No matching transaction was found."},
@@ -42,8 +42,8 @@
       "ta": {"found": "பதிவுகளில் கிடைத்த தொடர்புகள்:", "not_found": "பதிவுகளில் தொடர்பு எதுவும் கிடைக்கவில்லை."}
     },
     "next_steps": {
-      "en": {"found": "Suggested next steps:", "not_found": "The records loaded so far do not suggest a next step."},
-      "ta": {"found": "பரிந்துரைக்கப்படும் அடுத்த நடவடிக்கைகள்:", "not_found": "இதுவரை ஏற்றப்பட்ட பதிவுகளில் இருந்து அடுத்த நடவடிக்கை எதுவும் தெரியவில்லை."}
+      "en": {"found": "Suggested next steps:", "not_found": "The records in this case do not suggest a next step yet. Adding more files, such as bank statements, may help."},
+      "ta": {"found": "பரிந்துரைக்கப்படும் அடுத்த நடவடிக்கைகள்:", "not_found": "இந்த வழக்கில் உள்ள பதிவுகள் இன்னும் அடுத்த நடவடிக்கை எதையும் காட்டவில்லை. வங்கி அறிக்கை போன்ற கூடுதல் கோப்புகளைச் சேர்த்தால் உதவலாம்."}
     },
     "case_summary": {
       "en": {"found": "Evidence gathered so far:", "not_found": "No records have been loaded for this case yet."},
@@ -58,8 +58,8 @@
       "ta": {"found": "ஆவணத்திற்கான விவரங்கள்:", "not_found": "இந்த ஆவணத்தில் சேர்க்கப் பதிவுகளில் இன்னும் விவரங்கள் இல்லை."}
     },
     "clarify": {
-      "en": {"found": "Please give a little more detail.", "not_found": "I did not understand the question. Please say what you want to know, and which number or account it is about."},
-      "ta": {"found": "இன்னும் கொஞ்சம் விவரம் தரவும்.", "not_found": "கேள்வி புரியவில்லை. எதைத் தெரிந்துகொள்ள வேண்டும், எந்த எண் அல்லது கணக்கு பற்றி என்று சொல்லவும்."}
+      "en": {"found": "Please give a little more detail.", "not_found": "Please ask about the records in this case. For example:\n• Where did the money go?\n• Are there any unusual calls?\n• What should I do next?\nTo ask about a phone or account, type its number in the question."},
+      "ta": {"found": "இன்னும் கொஞ்சம் விவரம் தரவும்.", "not_found": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேட்கவும். உதாரணமாக:\n• பணம் எங்கே சென்றது?\n• வழக்கத்திற்கு மாறான அழைப்புகள் உள்ளனவா?\n• அடுத்து என்ன செய்ய வேண்டும்?\nஒரு தொலைபேசி அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணைக் கேள்வியில் தட்டச்சு செய்யவும்."}
     },
     "unsupported": {
       "en": {"found": "This cannot be answered from the case records.", "not_found": "This cannot be answered from the case records."},

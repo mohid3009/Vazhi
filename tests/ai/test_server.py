@@ -120,6 +120,7 @@ def test_command_is_locked_down(manifest):
     assert cmd[cmd.index("--host") + 1] == "127.0.0.1"
     assert cmd[cmd.index("--cache-ram") + 1] == "256"
     assert cmd[cmd.index("--reasoning") + 1] == "off"
+    assert cmd[cmd.index("--reasoning-budget") + 1] == "0"      # without it, some questions got an empty reply
     assert "--api-key" not in cmd
 
 
