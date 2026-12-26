@@ -98,7 +98,7 @@ export async function graphView(main, app, { start = null } = {}) {
     btn(t("wholeCase"), () => { view.start = view.path = null; draw(); }));
   const key = h("ul", { class: "key caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape is-" + k }), t("k." + k))), h("li", {}, t("keyGhost")));
 
-  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = i === 1; list.hidden = i === 0; })), bar,
+  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = count.hidden = i === 1; list.hidden = i === 0; })), bar,
     h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key, count)));
   draw();
   if (start && byId.has(start)) openNode(byId.get(start));
