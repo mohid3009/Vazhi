@@ -69,7 +69,7 @@ def test_a_number_the_model_ignored_is_still_used(store, fake_model):
 
 def test_two_ignored_numbers_are_asked_about(store, fake_model):
     a = ask(1, 1, "money from account 001234567890123 and account 009999999999999", store, fake_model(tool="money_trail"))
-    assert "Which number" in a.text
+    assert "one at a time" in a.text
 
 
 def test_a_date_the_model_ignored_is_still_used(store, fake_model):
@@ -133,3 +133,67 @@ def test_only_three_tools_use_model_writing(store, fake_model):
         m = fake_model(text="x")
         press(1, 1, name, "en", store, m, subject=P1 if REGISTRY[name].needs else None, other=Item("P", "5000000002") if "other" in REGISTRY[name].needs else None)
         assert bool(m.calls) == (name in {"case_summary", "next_steps", "draft_document"}), name
+
+
+@pytest.mark.parametrize("question", ["who called 5000000099?", "who called 500 000 0099?"])
+def test_a_typed_number_is_never_replaced_by_an_earlier_one(store, fake_model, question):
+    ask(1, 1, "who called 5000000001?", store, fake_model(tool="top_contacts", subject="P1"))
+    a = ask(1, 1, question, store, fake_model(tool="top_contacts", subject="same"))
+    assert a.sources == [] and "calls with" not in a.text
+
+
+def test_answers_name_their_subject(store, fake_model):
+    m = fake_model(tool="top_contacts", subject="P1")
+    assert "About: 5000000001" in ask(1, 1, "who called 5000000001?", store, m).text
+    assert "5000000001" in ask(1, 1, "and today?", store, fake_model(tool="top_contacts", subject="same")).text
+
+
+@pytest.mark.parametrize("question,route", [
+    ("money from 5000000099?", {"tool": "money_trail"}),
+    ("Summarise what we have on 5000000099", {"tool": "case_summary"}),
+    ("Summarise what we have on 5000000099", {"tool": "case_summary", "subject": "P1"}),
+    ("who called 5000000001 and 5000000099?", {"tool": "top_contacts", "subject": "P1"}),
+    ("transactions of ₹9.9 lakh from account 001234567890123", {"tool": "find_transactions", "subject": "A1"}),
+    ("where did money in account XXXX4471 go?", {"tool": "money_trail"}),
+    ("who called 5000000001 in Nov 2026", {"tool": "top_contacts", "subject": "P1"}),
+    ("did 5000000001 call 5000000001", {"tool": "calls_between", "subject": "P1", "other": "P1"}),
+])
+def test_nothing_typed_is_silently_dropped(store, fake_model, question, route):
+    a = ask(1, 1, question, store, fake_model(text="The records show {F1}.", **route))
+    assert a.sources == [] and a.text
+
+
+def test_typed_dates_beat_the_models_period(store, fake_model):
+    a = ask(1, 1, "who called 5000000001 on 12/11/2026", store, fake_model(tool="top_contacts", subject="P1", period="last_month"))
+    assert "12 Nov 2026 to 12 Nov 2026" in a.text
+
+
+def test_date_as_subject_is_a_period(store, fake_model):
+    a = ask(1, 1, "where did money go on 12/11/2026", store, fake_model(tool="money_trail", subject="D1"))
+    assert a.sources and "12 Nov 2026" in a.text
+
+
+def test_hours_used_are_shown(store, fake_model):
+    a = ask(1, 1, "calls of 5000000001 from 11 to 4 am", store, fake_model(tool="call_activity", subject="P1"))
+    assert "Hours: 23:00 to 4:00" in a.text
+
+
+def test_spurious_same_does_not_block_a_case_summary(store, fake_model):
+    ask(1, 1, "who called 5000000001?", store, fake_model(tool="top_contacts", subject="P1"))
+    assert ask(1, 1, "summarise the case", store, fake_model(tool="case_summary", subject="same")).sources
+
+
+def test_refusals_ignore_unread_text(store, fake_model):
+    assert "case records" in ask(1, 1, "who won in 2026?", store, fake_model(tool="unsupported")).text
+
+
+def test_buttons_do_not_wait_for_a_stopped_model(store, fake_model):
+    m = fake_model(text="x")
+    m.ready = lambda: False
+    assert press(1, 1, "case_summary", "en", store, m).sources and m.calls == []
+
+
+def test_damaged_manifest_does_not_break_buttons(store, tmp_path):
+    (tmp_path / "m.json").write_text("{}")
+    assert press(1, 1, "top_contacts", "en", store, ModelServer(tmp_path / "m.json"), subject=P1).sources
+    assert len(store.audits) == 1

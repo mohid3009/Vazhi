@@ -89,10 +89,23 @@
     "en": ["Please verify each point against its source."],
     "ta": ["ஒவ்வொரு விவரத்தையும் அதன் ஆதாரத்துடன் சரிபார்க்கவும்."]
   },
+  "linking_words": {
+    "en": "a an the this these there it they is are was were has have had in on at of to with and also records record show shows evidence case summary so far loaded according based as follows following including suggested steps step facts report letter statement statements request below here further addition additionally along please",
+    "ta": "பதிவுகளில் பதிவுகளின்படி பதிவுகள் பதிவில் உள்ளவை உள்ளது உள்ளன இந்த இந்தப் மேலும் மற்றும் அத்துடன் கூடுதலாக வழக்கில் வழக்கின் வழக்கு ஆதாரங்கள் ஆதாரங்களின் சுருக்கம் இதுவரை கிடைத்த கிடைத்தவை விவரங்கள் விவரம் பின்வருமாறு இவை இது இதில் ஆகியவை ஆகும் காட்டுகின்றன காட்டுகிறது தெரிகிறது தெரிகின்றன அடுத்த நடவடிக்கைகள் நடவடிக்கை பரிந்துரைக்கப்படும் அறிக்கை கடிதம் ஏற்றப்பட்ட என்று என"
+  },
   "messages": {
     "en": {
       "searched": "What you asked about {item} is not in this case's records.",
       "period": "Period: {start} to {end}",
+      "about": "About: {item}",
+      "hours": "Hours: {start}:00 to {end}:00",
+      "which_dates": "Please type both a start date and an end date, as day/month/year.",
+      "which_number": "Part of the number or amount could not be read. Please type it in full, without spaces.",
+      "which_kind": "Is that an account number or a handset (IMEI) number? Please type the word before the number.",
+      "which_time": "Please type the hours as a range, such as 2 am to 4 am.",
+      "which_name": "Which person do you mean? Please type the full name as it is in the records.",
+      "not_used": "This question has more numbers, names or amounts than can be used at once. Please ask about them one at a time.",
+      "whole_case": "This covers the whole case and cannot be limited to one item. Ask about the item itself, or ask again without it.",
       "which": "Which number, account or item do you mean? Please type it.",
       "which_other": "Which two numbers should be compared? Please type both.",
       "which_date": "Which date do you mean? Please type it as day/month/year.",
@@ -103,6 +116,15 @@
     "ta": {
       "searched": "{item} பற்றி நீங்கள் கேட்டது இந்த வழக்கின் பதிவுகளில் இல்லை.",
       "period": "காலம்: {start} முதல் {end} வரை",
+      "about": "விவரம்: {item}",
+      "hours": "நேரம்: {start}:00 முதல் {end}:00 வரை",
+      "which_dates": "தொடக்கத் தேதி, முடிவுத் தேதி இரண்டையும் நாள்/மாதம்/ஆண்டு என்று தட்டச்சு செய்யவும்.",
+      "which_number": "எண் அல்லது தொகையின் ஒரு பகுதியைப் படிக்க முடியவில்லை. இடைவெளி இல்லாமல் முழுமையாகத் தட்டச்சு செய்யவும்.",
+      "which_kind": "அது account எண்ணா அல்லது handset (IMEI) எண்ணா? எண்ணுக்கு முன் அந்தச் சொல்லைத் தட்டச்சு செய்யவும்.",
+      "which_time": "நேரத்தை 2 am to 4 am என்பது போலத் தட்டச்சு செய்யவும்.",
+      "which_name": "யாரைப் பற்றிக் கேட்கிறீர்கள்? பதிவுகளில் உள்ளபடி முழுப் பெயரைத் தட்டச்சு செய்யவும்.",
+      "not_used": "இந்தக் கேள்வியில் ஒரே நேரத்தில் பயன்படுத்தக்கூடியதை விட அதிக எண்கள், பெயர்கள் அல்லது தொகைகள் உள்ளன. ஒவ்வொன்றாகக் கேட்கவும்.",
+      "whole_case": "இது முழு வழக்கையும் பற்றியது. ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேரடியாகக் கேட்கவும், அல்லது எண் இல்லாமல் கேட்கவும்.",
       "which": "எந்த எண், account அல்லது பொருள் பற்றிக் கேட்கிறீர்கள்? அதைத் தட்டச்சு செய்யவும்.",
       "which_other": "எந்த இரண்டு எண்களை ஒப்பிட வேண்டும்? இரண்டையும் தட்டச்சு செய்யவும்.",
       "which_date": "எந்தத் தேதி? நாள்/மாதம்/ஆண்டு என்று தட்டச்சு செய்யவும்.",

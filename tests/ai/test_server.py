@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sys
+import threading
 import time
 
 import pytest
@@ -120,6 +121,24 @@ def test_command_is_locked_down(manifest):
     assert cmd[cmd.index("--cache-ram") + 1] == "256"
     assert cmd[cmd.index("--reasoning") + 1] == "off"
     assert "--api-key" not in cmd
+
+
+def test_failed_start_is_not_repeated_at_once(fake_server, monkeypatch):
+    monkeypatch.setattr("app.ai.server.START_SECONDS", 0)
+    s = fake_server("ok")
+    with pytest.raises(ModelUnavailable, match="ready"):
+        s.start()
+    monkeypatch.setattr("app.ai.server.START_SECONDS", 30)
+    with pytest.raises(ModelUnavailable, match="recently"):
+        s.start()
+
+
+def test_stop_during_a_question_is_model_unavailable(fake_server):
+    s = fake_server("hangs")
+    s.start()
+    threading.Timer(0.5, s.stop).start()
+    with pytest.raises(ModelUnavailable):
+        s.complete("s", "u", None, 5)
 
 
 def test_info(manifest):

@@ -52,10 +52,16 @@ def _day(d: date, lang: str) -> str:
     return f"{d.day} {_MONTHS[lang][d.month - 1]} {d.year}"
 
 
-def _period(result: ToolResult, lang: str) -> list[str]:
-    if not result.period:
-        return []
-    return [message("period", lang, start=_day(result.period[0], lang), end=_day(result.period[1], lang))]
+def _scope(result: ToolResult, lang: str) -> list[str]:
+    """What the answer covers, so a misread question is visible to the officer."""
+    lines = []
+    if result.facts and result.searched_for:
+        lines.append(message("about", lang, item=result.searched_for))
+    if result.period:
+        lines.append(message("period", lang, start=_day(result.period[0], lang), end=_day(result.period[1], lang)))
+    if result.hours:
+        lines.append(message("hours", lang, start=str(result.hours[0]), end=str(result.hours[1])))
+    return lines
 
 
 def all_sources(result: ToolResult) -> list[Source]:
@@ -68,8 +74,8 @@ def render(result: ToolResult, lang: str) -> Answer:
     label = LEGAL_LABEL[lang] if result.tool == "legal" else None
     if not result.facts:
         first = message("searched", lang, item=result.searched_for) if result.searched_for else words["not_found"]
-        return Answer("\n".join([first, *_period(result, lang)]), [], label)
-    lines = [words["found"], *(f"• {phrase(f, lang)}" for f in result.facts), *_period(result, lang)]
+        return Answer("\n".join([first, *_scope(result, lang)]), [], label)
+    lines = [words["found"], *(f"• {phrase(f, lang)}" for f in result.facts), *_scope(result, lang)]
     return Answer("\n".join(lines), all_sources(result), label)
 
 
@@ -85,18 +91,7 @@ def checked_provisions(entries: list[dict] | None = None) -> list[dict]:
 # rejecting, because the cost of a rejection is only plainer wording.
 _SLOT = re.compile(r"\{(F\d+)\}")
 _BANNED = re.compile(r"\b(guilty|criminals?|culprits?)\b|குற்றவாளி", re.I)
-_NUMBER_WORDS = re.compile(
-    r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|(twen|thir|for|fif|six|seven|eigh|nine)ty"
-    r"|hundreds?|thousands?|lakhs?|crores?|dozens?|once|twice|thrice)\b"
-    rf"|(?<![{TAMIL}])(ஒன்று|ஒரு|இரண்டு|இரு|மூன்று|நான்கு|ஐந்து|ஆறு|ஏழு|எட்டு|ஒன்பது|பத்து|பதின|பன்னிரண்டு|இருபது|முப்பது"
-    r"|நாற்பது|ஐம்பது|அறுபது|எழுபது|எண்பது|தொண்ணூறு|நூறு|ஆயிரம்|லட்சம்|கோடி)", re.I)
-_DENIAL = re.compile(r"\b(not?|never|none|without|false|untrue|den(y|ies|ied))\b|n['’]t\b|இல்லை|வில்லை|அல்ல", re.I)
-_CAPITALISED_OK = set("""
-a an the this that these those there it its they their in on at of for from to with and also please records record
-evidence case summary next steps step suggested first then finally after before during call calls bank account accounts
-payment payments statement statements request verify indicator indicators according based as which both together
-report letter notice subject facts respected sir madam officer police phone number numbers sim imei ip atm upi cdr sms ai
-""".split())
+_LINKING_WORDS = {w for words in WORDING["linking_words"].values() for w in words.split()}
 
 
 def _sentences(draft: str) -> list[str]:
@@ -105,11 +100,13 @@ def _sentences(draft: str) -> list[str]:
 
 def check(draft: str, facts: list[Fact], lang: str = "en") -> list[str]:
     """Problems in model-written text. An empty list means it may be shown.
-    Known limit: an invented name in Tamil or lower case is not caught, so the text is labelled."""
+    Joining words must be on a fixed list, so opinions, names and denials cannot get in."""
     lang = reply_language(lang)
     slots, bare = _SLOT.findall(draft), _SLOT.sub(" ", draft)
     keys = {f.key for f in facts}
     linking = {x for line in WORDING["linking"][lang] for x in _sentences(line)}
+    joins = _SLOT.sub(" ", ". ".join(s for s in _sentences(draft) if s not in linking))
+    unlisted = [w for w in re.findall(r"[^\W\d_][\w\u0bbe-\u0bcd\u0bd7'’-]*", joins) if w.lower() not in _LINKING_WORDS]
     has_tamil = bool(re.search(f"[{TAMIL}]", bare))
     found = {
         "digit outside a slot": any(c.isnumeric() for c in bare),
@@ -118,9 +115,9 @@ def check(draft: str, facts: list[Fact], lang: str = "en") -> list[str]:
         "sentence without a source": any(not _SLOT.search(s) and s not in linking for s in _sentences(draft)),
         "banned word": bool(_BANNED.search(bare)),
         "legal text not requested": bool(LEGAL_WORDS.search(bare)),
-        "unexpected name": any(w.lower() not in _CAPITALISED_OK for w in re.findall(r"\b[A-Z]\w*", bare)),
-        "number word": bool(_NUMBER_WORDS.search(bare)),
-        "denies a fact": bool(_DENIAL.search(bare)),
+        "unexpected name": any(w[0].isupper() for w in unlisted),
+        "unlisted word": bool(unlisted),
+        "repeated slot": len(slots) != len(set(slots)),
         "wrong language": has_tamil if lang == "en" else not has_tamil,
     }
     return [problem for problem, present in found.items() if present]
@@ -130,6 +127,7 @@ _WRITE_SYSTEM = """You join facts into a few short, plain sentences for a police
 Each fact is a slot such as {F1}. A slot is replaced later by a complete phrase, such as "14 calls with" and a number.
 Rules:
 - Use every slot exactly once, written exactly as given. Every sentence must contain a slot.
+- Join the slots using only words from the list below.
 - Never write a number, name, date, amount, law or opinion. Never say who did wrong.
 """
 _WRITE_LANGUAGE = {
@@ -149,12 +147,12 @@ def write(result: ToolResult, lang: str, model) -> Answer:
     phrases = {f.key: phrase(f, lang) for f in result.facts}
     for _ in range(2):
         try:
-            draft = json.loads(model.complete(_WRITE_SYSTEM + _WRITE_LANGUAGE[lang], f"Task: {result.tool}\n{slots}", _TEXT_SCHEMA, 400))["text"]
+            draft = json.loads(model.complete(_WRITE_SYSTEM + _WRITE_LANGUAGE[lang] + "\nAllowed words: " + WORDING["linking_words"][lang], f"Task: {result.tool}\n{slots}", _TEXT_SCHEMA, 400))["text"]
         except ModelUnavailable:
             return standard
         except (ValueError, KeyError, TypeError):
             continue
         if isinstance(draft, str) and not check(draft, result.facts, lang):
             text = _SLOT.sub(lambda m: phrases[m[1]], draft.strip())
-            return Answer("\n".join([text, *_period(result, lang)]), standard.sources, WRITTEN_LABEL[lang], True)
+            return Answer("\n".join([text, *_scope(result, lang)]), standard.sources, WRITTEN_LABEL[lang], True)
     return standard

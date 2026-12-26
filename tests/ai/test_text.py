@@ -56,8 +56,8 @@ def test_other_identifiers():
     assert t.values == {"I1": "350000000000017", "A1": "001234567890123", "N1": "10.0.0.7", "D1": "2026-11-12"}
 
 
-def test_unlabelled_15_digits_is_account_unless_valid_imei():
-    assert tag("001234567890123").values == {"A1": "001234567890123"}
+def test_unlabelled_15_digits_is_asked_about_unless_valid_imei():
+    assert tag("001234567890123").unread == "which_kind"
     assert tag("490154203237518").values == {"I1": "490154203237518"}
 
 
@@ -87,3 +87,81 @@ def test_hours():
 
 def test_unclear_number_is_not_guessed():
     assert tag("what about 50000").values == {}
+
+
+@pytest.mark.parametrize("raw", ["12.11.2026", "12/11/26", "12-11-2026", "12th Nov 2026", "Nov 12, 2026", "12 நவம்பர் 2026", "12 November 2026"])
+def test_common_date_forms(raw):
+    t = tag(f"calls on {raw}")
+    assert t.values == {"D1": "2026-11-12"} and t.unread is None
+
+
+@pytest.mark.parametrize("raw,ask", [
+    ("on 12 Nov", "which_date"), ("in Nov 2026", "which_date"), ("in 2026", "which_date"), ("on 31/11/2026", "which_date"),
+    ("on 12/11", "which_date"), ("after 12/11/2026", "which_dates"), ("12/11/2026 ku apparam", "which_dates"),
+    ("5000 000 001", "which_number"), ("500-000-0001", "which_number"), ("account XXXX4471", "which_number"), ("Rs 4.8xyz", "which_number"),
+    ("what about 50000", "which_number"), ("after 2 am", "which_time"), ("iravu 2 mani", "which_time"),
+])
+def test_what_cannot_be_read_is_reported(raw, ask):
+    assert tag(raw).unread == ask
+
+
+@pytest.mark.parametrize("raw", ["top 5 contacts of 5000000001", "last 7 days", "calls from 2 to 4 am", "₹4.8 lakh", "who called?"])
+def test_ordinary_questions_have_nothing_unread(raw):
+    assert tag(raw).unread is None
+
+
+def test_part_of_a_known_name_is_reported():
+    assert tag("where did Murugan send it", ["Murugan S"]).unread == "which_name"
+
+
+@pytest.mark.parametrize("raw,rupees", [
+    ("Rs 4.8 lac", "480000"), ("₹4.8L", "480000"), ("Rs 50k", "50000"), ("Rs 5 latcham", "500000"), ("2 lakh 50 thousand", "250000"),
+    ("50,000/-", "50000"), ("4 லட்சத்து 80 ஆயிரம்", "480000"),
+])
+def test_more_amounts(raw, rupees):
+    assert tag(raw).values == {"M1": rupees}
+
+
+@pytest.mark.parametrize("raw,hours", [
+    ("10 to 12 pm", (10, 12)), ("from 10 - 5 pm", (10, 17)), ("from 11 to 4 am", (23, 4)), ("between 11 and 1 am", (23, 1)),
+    ("10 and 11 pm", (22, 23)), ("11:30 pm and 4:15 am", (23, 5)), ("22:00 to 23:30", (22, 0)),
+])
+def test_clock_ranges(raw, hours):
+    assert tag(raw).hours == hours
+
+
+def test_spaced_and_labelled_numbers():
+    assert tag("account no. 5000 0000 0112 345").values == {"A1": "500000000112345"}
+    assert tag("IMEI 350000-00-000001-7").values == {"I1": "350000000000017"}
+    assert tag("who used handset 350000000000010?").values == {"I1": "350000000000010"}
+    assert tag("account 001234567890 12/11/2026").values == {"A1": "001234567890", "D1": "2026-11-12"}
+
+
+def test_tamil_digits():
+    assert tag("௫௦௦௦௦௦௦௦௦௧").values == {"P1": "5000000001"}
+
+
+@pytest.mark.parametrize("text,name", [("ராஜாவின்", "ராஜா"), ("லட்சுமியின்", "லட்சுமி"), ("செல்வத்தின்", "செல்வம்"), ("Muruganku", "Murugan")])
+def test_more_name_endings(text, name):
+    assert tag(text, [name]).values == {"H1": name}
+
+
+def test_typed_tag_is_not_confused_with_ours():
+    assert tag("P1 called 5000000001").text == "P-1 called P1"
+
+
+def test_more_tanglish():
+    assert detect_language("avaru yarkitta pesuraru") == detect_language("yarukku pesunaru") == "tanglish"
+
+
+@pytest.mark.parametrize("word", ["acount no", "account", "accnt", "a/c", "அக்கவுண்ட்", "கணக்கு"])
+def test_account_label_spellings(word):
+    assert tag(f"{word} 001234567890123").values == {"A1": "001234567890123"}
+
+
+def test_reading_stays_fast_on_long_input():
+    import time
+    start = time.perf_counter()
+    for piece in ("1,", "5 ", "1 to ", "account 1 ", "1.1-", "₹1 "):
+        tag((piece * 500)[:500], ["Murugan S"])
+    assert time.perf_counter() - start < 1

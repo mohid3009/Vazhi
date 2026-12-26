@@ -22,9 +22,9 @@ GOOD_TA = "பதிவுகளில் உள்ளவை: {F1}. மேலு
     ("{F1} is an offence under BNS.", "legal text not requested"),
     ("{F1} calls were made to Ravi.", "unexpected name"),
     ("Ravi made {F1}.", "unexpected name"),
-    ("{F1} happened fourteen times.", "number word"),
+    ("{F1} happened fourteen times.", "unlisted word"),
     ("The records show {F2}.", "unknown slot"),
-    ("It is not true that there were {F1}.", "denies a fact"),
+    ("It is not true that there were {F1}.", "unlisted word"),
     ("பதிவுகளில் {F1}.", "wrong language"),
 ])
 def test_bad_drafts_are_caught(draft, problem):
@@ -33,8 +33,8 @@ def test_bad_drafts_are_caught(draft, problem):
 
 @pytest.mark.parametrize("draft,problem", [
     ("{F1} குற்றவாளி.", "banned word"),
-    ("{F1} பதினான்கு முறை.", "number word"),
-    ("{F1} நடக்கவில்லை.", "denies a fact"),
+    ("{F1} பதினான்கு முறை.", "unlisted word"),
+    ("{F1} நடக்கவில்லை.", "unlisted word"),
     ("The records show {F1}.", "wrong language"),
 ])
 def test_bad_tamil_drafts_are_caught(draft, problem):
@@ -96,3 +96,22 @@ def test_model_sees_descriptions_not_values(fake_model):
     assert "how many calls with one contact" in m.everything_sent
     for secret in ("5000000002", "4,80,000", "001234567890123", "cdr.csv"):
         assert secret not in m.everything_sent
+
+
+@pytest.mark.parametrize("draft,lang", [
+    ("The suspect made {F1} and {F2}.", "en"), ("{F1} proves he is the mastermind, with {F2}.", "en"), ("{F1} caused {F2}.", "en"),
+    ("{F1} is fake and {F2} is a cover-up.", "en"), ("குற்றம் செய்தவர் {F1}, {F2}.", "ta"), ("{F1} பொய். {F2} தவறு.", "ta"),
+    ("ரவி {F1}, {F2}.", "ta"), ("ravi {F1}, {F2}.", "en"),
+])
+def test_only_listed_linking_words_pass(draft, lang):
+    assert "unlisted word" in check(draft, [F1, F2], lang)
+
+
+def test_repeated_slot_is_caught():
+    assert "repeated slot" in check("The records show {F1} and {F1}.", [F1])
+
+
+def test_model_is_told_the_allowed_words(fake_model):
+    m = fake_model(text=GOOD_TA)
+    assert write(SUMMARY, "ta", m).written_by_model
+    assert "மேலும்" in m.calls[0][0]

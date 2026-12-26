@@ -56,6 +56,7 @@ class ToolResult:
     rows: list[dict] = field(default_factory=list)
     period: tuple[date, date] | None = None
     searched_for: str | None = None
+    hours: tuple[int, int] | None = None                # set only if the tool really limited itself to them
 
 
 @dataclass(frozen=True)
@@ -74,8 +75,10 @@ class Tool:
             if given[name] is None:
                 raise MissingArgument(name)
         for item in (subject, other):
-            if item and self.kinds and item.kind not in self.kinds:
+            if item and item.kind not in self.kinds:
                 raise WrongKind(f"{self.name} does not take {item.kind}")
+        if subject and subject == other:
+            raise MissingArgument("other")
         return self.run(case_id, subject=subject, other=other, period=period, limit=limit, hours=hours, lang=lang)
 
 
@@ -104,13 +107,13 @@ KNOWN = {"5000000001", "5000000002", "5000000003", "001234567890123", "350000000
 
 
 def _fake(tool: str, *facts: tuple[str, str, str]):
-    def run(case_id: int, *, subject=None, other=None, period=None, **_) -> ToolResult:
+    def run(case_id: int, *, subject=None, other=None, period=None, hours=None, **_) -> ToolResult:
         for item in (subject, other):
             if item and item.kind != "D" and item.value not in KNOWN:
-                return ToolResult(tool, [], period=period, searched_for=item.value)
+                return ToolResult(tool, [], period=period, searched_for=item.value, hours=hours)
         made = [Fact(f"F{i}", label, value, [Source(case_id, "SYNTHETIC_records.csv", 10 + i)], about)
                 for i, (label, value, about) in enumerate(facts, 1)]
-        return ToolResult(tool, made, period=period, searched_for=subject.value if subject else None)
+        return ToolResult(tool, made, period=period, searched_for=subject.value if subject else None, hours=hours)
     return run
 
 

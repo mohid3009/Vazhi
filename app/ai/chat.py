@@ -15,6 +15,7 @@ from app.ai.tools import REGISTRY, Item, MissingArgument, WrongKind, period_rang
 WRITTEN_TOOLS = {"case_summary", "next_steps", "draft_document"}
 MAX_QUESTION = 500          # characters; keeps the prompt inside the model's 4,096 tokens
 _ASK_WHICH = {"subject": "which", "other": "which_other", "date": "which_date"}
+_NO_ITEMS = {"legal", "clarify", "unsupported"}         # these answer without looking anything up
 
 
 def ask(case_id: int, user_id: int, question: str, store, model) -> Answer:
@@ -39,7 +40,7 @@ def press(case_id: int, user_id: int, tool: str, lang: str, store, model,
     tags = {id(i): t for t, i in given.items()}
     r = Route(tool, tags.get(id(subject)), tags.get(id(other)), "all", 10)
     store.save_message(case_id, user_id, "officer", " ".join([tool, *q.values.values()]))
-    return _run(case_id, user_id, r, q, store.turns(case_id, user_id), lang, store, model)
+    return _run(case_id, user_id, r, q, store.turns(case_id, user_id), lang, store, model, button=True)
 
 
 def _item(name: str, given: str | None, q: Tagged, recent: list[Turn]) -> Item | None:
@@ -51,27 +52,45 @@ def _item(name: str, given: str | None, q: Tagged, recent: list[Turn]) -> Item |
     return Item(given[0], q.values[given]) if given else None
 
 
-def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], lang: str, store, model) -> Answer:
+def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item | None]:
+    """The two items to look up. Everything the officer typed must be used, or they are asked."""
+    tool = REGISTRY[r.tool]
+    # A date is a period, not an item. "same" means nothing to a tool that covers the whole case.
+    subject, other = (None if g and (g[0] == "D" or g == "same" and not tool.kinds) else g for g in (r.subject, r.other))
+    unused = [t for t in q.values if t[0] != "D" and t not in (subject, other)]
+    if unused:
+        if len(unused) > 1 or subject not in (None, "same"):
+            raise MissingArgument("not_used")
+        subject = unused[0]         # overlooked by the model, or swapped for an earlier one
+    if subject and not tool.kinds:
+        raise MissingArgument("whole_case")
+    return _item("subject", subject, q, recent), _item("other", other, q, recent)
+
+
+def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], lang: str, store, model, button: bool = False) -> Answer:
     tool, subject = REGISTRY[r.tool], None
     try:
-        subject, other = _item("subject", r.subject, q, recent), _item("other", r.other, q, recent)
-        if not subject:
-            # The model overlooked an item the officer typed. Never answer as if it was not there.
-            unused = [t for t in q.values if t != r.other and t[0] != "D" and t[0] in tool.kinds]
-            if len(unused) > 1:
-                raise MissingArgument("subject")
-            subject = _item("subject", unused[0], q, recent) if unused else None
-        dates = [date.fromisoformat(v) for t, v in q.values.items() if t[0] == "D"]
-        if dates and r.period == "all":
-            r = replace(r, period="dates_in_question")
-        result = tool.call(case_id, subject=subject, other=other, period=period_range(r.period, dates=dates),
-                           limit=r.limit, hours=q.hours, lang=lang)
+        if r.tool in _NO_ITEMS:
+            result = tool.call(case_id, lang=lang)
+        else:
+            if q.unread:
+                raise MissingArgument(q.unread)
+            subject, other = _items(r, q, recent)
+            dates = [date.fromisoformat(v) for t, v in q.values.items() if t[0] == "D"]
+            if dates:
+                r = replace(r, period="dates_in_question")
+            result = tool.call(case_id, subject=subject, other=other, period=period_range(r.period, dates=dates),
+                               limit=r.limit, hours=q.hours, lang=lang)
+            if result.facts:        # always say whose data this is
+                result = replace(result, searched_for=", ".join(i.value for i in (subject, other) if i) or None)
     except MissingArgument as e:
-        answer = Answer(message(_ASK_WHICH[str(e)], lang), [])
+        answer = Answer(message(_ASK_WHICH.get(str(e), str(e)), lang), [])
     except WrongKind:
         answer = Answer(message("wrong_kind", lang), [])
     else:
-        answer = write(result, lang, model) if r.tool in WRITTEN_TOOLS else render(result, lang)
+        # A button must be instant, so it never waits for a stopped model to load.
+        written = r.tool in WRITTEN_TOOLS and (not button or model.ready())
+        answer = write(result, lang, model) if written else render(result, lang)
     store.save_turn(case_id, user_id, Turn(q.text, r, subject))
     return _finish(case_id, user_id, r.tool, answer, store, model)
 

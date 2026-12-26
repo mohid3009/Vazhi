@@ -5,6 +5,7 @@ goes online. Every failure becomes ModelUnavailable, so callers handle one thing
 """
 import atexit
 import hashlib
+import http.client
 import json
 import os
 import secrets
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 START_SECONDS = 90
+RETRY_SECONDS = 300         # after a failed start, do not make every question wait again
 
 
 class ModelUnavailable(Exception):
@@ -46,6 +48,7 @@ class ModelServer:
         self._path = Path(manifest_path)
         self._process: subprocess.Popen | None = None
         self._verified = False
+        self._retry_at = 0.0
         self._url = self._key = ""
         self._lock = threading.RLock()      # one question at a time
         # ponytail: a hard kill of the app skips atexit and leaves llama-server behind (it unloads
@@ -55,8 +58,9 @@ class ModelServer:
     @property
     def manifest(self) -> dict:
         try:
-            return json.loads(self._path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
+            m = json.loads(self._path.read_text(encoding="utf-8"))
+            return {k: m[k] for k in ("name", "version", "sha256", "file", "runtime")}
+        except (OSError, ValueError, KeyError, TypeError) as e:
             raise ModelUnavailable("model manifest is missing or damaged") from e
 
     @property
@@ -85,12 +89,15 @@ class ModelServer:
         self._verified = True
 
     def _alive(self) -> bool:
-        return self._process is not None and self._process.poll() is None
+        process = self._process
+        return process is not None and process.poll() is None
 
     def start(self) -> None:
         with self._lock:
             if self._alive():
                 return
+            if time.monotonic() < self._retry_at:
+                raise ModelUnavailable("model failed to start recently")
             if not self._verified:
                 self._verify()
             port = _free_port()
@@ -108,6 +115,7 @@ class ModelServer:
                     return
                 time.sleep(0.1)
             self.stop()
+            self._retry_at = time.monotonic() + RETRY_SECONDS
             raise ModelUnavailable("model did not become ready")
 
     def ready(self) -> bool:
@@ -137,14 +145,17 @@ class ModelServer:
                 self.start()
                 try:
                     return self._post(body, timeout)
-                except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+                except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError) as e:
                     if last_try or not self._just_died():
                         raise ModelUnavailable("model did not answer") from e
         raise AssertionError("unreachable")
 
     def _just_died(self) -> bool:
+        process = self._process
+        if process is None:         # stopped on purpose
+            return False
         try:
-            self._process.wait(timeout=0.5)     # the socket can close just before the process ends
+            process.wait(timeout=0.5)     # the socket can close just before the process ends
             return True
         except subprocess.TimeoutExpired:
             return False

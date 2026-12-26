@@ -60,7 +60,7 @@ RIGHT = Turn("", Route("top_contacts", "P1", None, "all", 10), Item("P", "500000
 SRC = [Source(1, "a.csv", 1)]
 
 
-def result(q=Q, turn=RIGHT, other=None, text="14 calls with 5000000002", sources=SRC, seconds=1.0, **k):
+def result(q=Q, turn=RIGHT, other=None, text="About: 5000000001\n14 calls with 5000000002", sources=SRC, seconds=1.0, **k):
     return {"q": {**Q, **q}, "turn": turn, "other": other, "answer": Answer(text, sources, **k), "seconds": seconds}
 
 
@@ -94,3 +94,16 @@ def test_wrong_values():
     assert wrong_values("14 calls with 5000000002\nPeriod: 1 Nov 2026 to 30 Nov 2026", "who called 5000000001?") == []
     assert wrong_values("15 calls with 5000000002", "q") == ["15"]
     assert wrong_values("5000000099 is not in this case's records", "who called 5000000099?") == []
+
+
+def test_answer_about_the_wrong_subject_is_not_a_known_fact():
+    assert score([result(text="About: 5000000003\n14 calls with 5000000002")])["en"]["known_facts"] == 0
+
+
+def test_an_outage_is_not_a_correct_refusal():
+    assert score([result(q={"answerable": False}, turn=None, sources=[])])["en"]["correct_refusals"] == 0
+
+
+def test_routes_are_scored_by_kind():
+    s = score([result(), result(q={"kind": "followup"}, turn=None)])["en"]
+    assert s["route_by_kind"] == {"followup": 0, "normal": 1}

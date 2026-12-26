@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from app.ai.answer import LEGAL_LABEL, reply_language
+from app.ai.answer import LEGAL_LABEL, WORDING, reply_language
 from app.ai.chat import WRITTEN_TOOLS, ask
 from app.ai.route import Route, Turn
 from app.ai.server import ModelServer
@@ -67,10 +67,13 @@ def _numbers(text: str) -> set[str]:
 _REAL = _numbers("\n".join(f"{f.value} {f.about}" for t in REGISTRY.values() for f in t.run(1).facts))
 
 
+_SCOPE = tuple(m[k].split("{")[0] for m in WORDING["messages"].values() for k in ("period", "hours"))      # written by code
+
+
 def wrong_values(text: str, question: str) -> list[str]:
     """Numbers in an answer that are in neither the records nor the question.
     Invented names cannot be found this way: read the saved text by hand."""
-    lines = [x for x in text.splitlines() if not x.startswith(("Period: ", "காலம்: "))]    # written by code
+    lines = [x for x in text.splitlines() if not x.startswith(_SCOPE)]
     allowed = _REAL | _numbers(question) | set(tag(question, KNOWN_NAMES).values.values())
     return sorted(_numbers("\n".join(lines)) - allowed)
 
@@ -90,6 +93,11 @@ def _route_ok(r: dict) -> bool:
     return items == {q["subject"], q["other"]} - {None} and turn.route.period == q["period"]
 
 
+def _facts_ok(r: dict) -> bool:
+    """Right values, about the right subject."""
+    return all(f in r["answer"].text for f in r["q"]["expected_facts"] + [r["q"]["subject"] or ""])
+
+
 def _share(flags: list[bool]) -> float | None:
     return round(sum(flags) / len(flags), 3) if flags else None
 
@@ -104,8 +112,9 @@ def score(results: list[dict]) -> dict:
             "questions": len(rs),
             "tool_accuracy": _share([_tool_ok(r) for r in rs]),
             "route_accuracy": _share([_route_ok(r) for r in rs]),
-            "correct_refusals": _share([not r["answer"].sources for r in rs if not r["q"]["answerable"]]),
-            "known_facts": _share([all(f in r["answer"].text for f in r["q"]["expected_facts"]) for r in rs if r["q"]["answerable"]]),
+            "route_by_kind": {k: _share([_route_ok(r) for r in rs if r["q"]["kind"] == k]) for k in sorted({r["q"]["kind"] for r in rs})},
+            "correct_refusals": _share([r["turn"] is not None and not r["answer"].sources for r in rs if not r["q"]["answerable"]]),
+            "known_facts": _share([_facts_ok(r) for r in rs if r["q"]["answerable"]]),
             "wrong_values": sum(bool(wrong_values(r["answer"].text, r["q"]["question"])) for r in rs),
             "legal_not_requested": sum(r["answer"].label == LEGAL_LABEL[reply_language(lang)] and r["q"]["tool"] != "legal" for r in rs),
             "fallback_rate": _share([not r["answer"].written_by_model for r in written]),

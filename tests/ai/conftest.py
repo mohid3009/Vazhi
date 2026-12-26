@@ -21,6 +21,9 @@ class FakeModel:
             return json.dumps(self.route)
         return json.dumps({"text": self.text or ""})
 
+    def ready(self):
+        return True
+
     @property
     def everything_sent(self):
         return "\n".join(s + "\n" + u + "\n" + json.dumps(sc, ensure_ascii=False) for s, u, sc in self.calls)
@@ -28,6 +31,9 @@ class FakeModel:
 
 class DeadModel:
     info = ModelInfo("fake", "1", "0" * 64)
+
+    def ready(self):
+        return False
 
     def complete(self, *a, **k):
         raise ModelUnavailable("down")
