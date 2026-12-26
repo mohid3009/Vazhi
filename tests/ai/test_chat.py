@@ -11,7 +11,7 @@ P1 = Item("P", "5000000001")
 
 def swap_tool(monkeypatch, name, run):
     t = REGISTRY[name]
-    monkeypatch.setitem(REGISTRY, name, Tool(t.name, t.description, t.needs, t.kinds, run))
+    monkeypatch.setitem(REGISTRY, name, Tool(t.name, t.description, t.needs, t.kinds, run, t.takes))
 
 
 def capture(monkeypatch, name):

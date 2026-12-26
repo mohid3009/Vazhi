@@ -37,7 +37,7 @@ export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => 
   const fit = () => { measure(); fg.zoomToFit(0, 56); if (fg.zoom() > 1.6) fg.zoom(1.6); };
   const lit = (id) => !hover || id === hover.id || adj.get(hover.id)?.has(id);
   const touches = (l) => hover && (idOf(l.source) === hover.id || idOf(l.target) === hover.id);
-  const dashed = (l) => l.match === "possible" || l.match === "unknown";
+  const dashed = (l) => l.possible || l.match === "unknown";
 
   const fg = new ForceGraph(el)
     .backgroundColor("rgba(0,0,0,0)")

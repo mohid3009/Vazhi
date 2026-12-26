@@ -44,12 +44,14 @@ def detect_language(text: str) -> Literal["ta", "en", "tanglish"]:
 
 
 _UNIT_WORDS = {
-    10**5: "lakhs? lacs? lakhs l latcham latchathu laksham latsam லட்சம் லட்சத்து",
+    10**5: "lakhs? lacs? lakhs l latcham latchathu laksham latsam லட்சம் லட்சத்து லட்ச",
     10**7: "crores? cr kodi கோடியே கோடி",
-    1000: "thousand k aayiram ஆயிரத்து ஆயிரம்",
+    1000: "thousand k aayiram ஆயிரத்து ஆயிரம் ஆயிர",
 }
 _UNIT = {w: n for n, words in _UNIT_WORDS.items() for w in words.split()}
-_UNITS = rf"(?:{'|'.join(sorted(_UNIT, key=len, reverse=True))})(?![a-z])"
+_KU = "(?:u?k?kum?)?"            # "lakhukku": the ending is typed as part of the word
+_by_length = sorted(_UNIT, key=len, reverse=True)
+_UNITS = rf"(?:(?:{'|'.join(w for w in _by_length if len(w) > 3)}){_KU}|(?:{'|'.join(w for w in _by_length if len(w) <= 3)}))(?![a-z])"
 _NUM = r"\d[\d,]*(?:\.\d+)?"
 _SUMS = rf"{_NUM}\s*{_UNITS}(?:\s*{_NUM}\s*{_UNITS})*"
 _MONTH_WORDS = [
@@ -77,12 +79,28 @@ _FOUND = re.compile(rf"""
 """, re.I | re.X)
 
 # "above 2 lakh" is not "2 lakh". The amount keeps the sign, so a search never leaves out the larger ones.
-_LESS = re.compile(
-    r"\b(?<!no )(?<!not )(?:below|under|less than|lower than|smaller than|(?:no|not) (?:more|greater|higher) than|at ?most|up ?to|within|max(?:imum)?(?: of)?)\s+(M\d+)"
-    r"|(M\d+)\s*(?:-?k?ku|-?(?:க்கு|க்கும்|க்குக்))?\s*(?:(?:and|or)\s+)?(?:below|under|less|keezha|kee?zh?e|kizha|kila|kammi|kuraiv|கீழ்|கீழே|குறைவ|குறைந்த|உட்பட்ட)", re.I)
+_THAN = r"(?:\s+(?:or\s+)?equals?\s+to|\s+(?:about|around|the|amounts?|of))*\s*"
+_OVER = r"(?:above|over|beyond|exceed(?:s|ed|ing)?|cross(?:es|ed|ing)?|(?:more|greater|higher|larger|bigger)\s+than)"
+_UNDER = r"(?:below|under|(?:less|lower|smaller|fewer)\s+than)"
+_NOT = r"\b(?:not|no|never|without|cannot|didn['’]?t|doesn['’]?t|don['’]?t)\s+(?:(?:be|go|going)\s+)?"
+_ENDING = rf"(?:-?[{TAMIL}]+|\s*-?k?kum?\b)?\s*(?:(?:and|or)\s+)?"        # what may stand between an amount and "mela"
+_ALONE = r"(?!\s*(?:than\b|M\d))"                       # "2 lakh more than once", "above 1 lakh and below 2 lakh"
+_NOT_LESS = re.compile(rf"{_NOT}{_UNDER}{_THAN}\b(M\d+)", re.I)
+_NOT_MORE = re.compile(rf"{_NOT}{_OVER}{_THAN}\b(M\d+)", re.I)
 _MORE = re.compile(
-    r"\b(?:above|over|beyond|exceed(?:s|ing)?|(?:more|greater|higher|larger|bigger) than|(?:no|not) (?:less|lower) than|at ?least|min(?:imum)?(?: of)?)\s+(M\d+)"
-    r"|(M\d+)\s*(?:-?k?ku|-?(?:க்கு|க்கும்))?\s*(?:(?:and|or)\s+)?(?:above|more|plus\b|\+|mela|mel\b|a[dt]h?igam|மேல்|மேலே|மேலான|மேற்பட்ட|அதிக)", re.I)
+    rf"(?:\b(?:{_OVER}|at ?least|min(?:imum)?)|>\s*=?|≥){_THAN}\b(M\d+)"
+    rf"|(M\d+){_ENDING}(?:above|more|higher|greater|upwards?|onwards?|minimum|plus\b|\+|mela|mel\b|a[dt]h?igam|மேல்|மேலே|மேலான|மேற்பட்ட|அதிக){_ALONE}", re.I)
+_LESS = re.compile(
+    rf"(?:\b(?:{_UNDER}|at ?most|up ?to|within|max(?:imum)?)|<\s*=?|≤){_THAN}\b(M\d+)"
+    rf"|(M\d+){_ENDING}(?:below|under|less|lower|maximum|keezha|kee?zh?e|kizha|kila|kammi|kuraiv|கீழ்|கீழே|குறைவ|குறைந்த|உட்பட்ட){_ALONE}", re.I)
+_RANGE = re.compile(
+    rf"\bbetween\s+(M\d+)\s*(?:and|to|-|–)\s*(M\d+)|(M\d+)\s*(?:to|-|–|mu[dt]h?al|முதல்)\s*(M\d+)"
+    rf"|(M\d+){_ENDING}(M\d+){_ENDING}(?:na[dt]u|idaiy|இடை|நடு)", re.I)
+# A comparison that no pattern above understood. "More than once" is about something else.
+_COMPARED = re.compile(
+    rf"\b(?:above|below|exceed\w*|(?:more|greater|higher|larger|less|lower|smaller)\s+than(?!\s+(?:once|twice|one\b|two\b|\w+\s+times))|at ?least|at ?most|around|approx\w*|roughly|nearly|almost)\b"
+    r"|[<>≤≥]|\d\s*(?:to|-|–|or|and)\s*M\d", re.I)
+_UNIT_LEFT = re.compile(r"\b(?:lakhs?|lacs?|latcham|laksham|crores?|thousand)\b|லட்ச|கோடி|ஆயிரம்|ஆயிரத்", re.I)
 
 # What is left after tagging that still looks like something the officer meant.
 _UNREAD_DATE = re.compile(
@@ -115,7 +133,7 @@ def _month(text: str) -> str:
 
 def _amount(raw: str) -> str:
     pairs = re.findall(rf"({_NUM})\s*({_UNITS})?", raw, re.I)
-    n = sum(Decimal(num.replace(",", "")) * next((v for w, v in _UNIT.items() if unit and re.fullmatch(w, unit, re.I)), 1)
+    n = sum(Decimal(num.replace(",", "")) * next((v for w, v in _UNIT.items() if unit and re.fullmatch(w + (_KU if len(w) > 3 else ""), unit, re.I)), 1)
             for num, unit in pairs)
     return str(int(n)) if n == n.to_integral_value() else str(n.normalize())
 
@@ -231,8 +249,17 @@ def tag(text: str, known_names: Iterable[str] = ()) -> Tagged:
         return m.group() if value is None else lead + give(letter, value)
 
     out = _FOUND.sub(swap, out)
-    for sign, pattern in (("≥", _MORE), ("≤", _LESS)):      # less last: "not more than" holds "more than"
-        for m in pattern.finditer(out):
-            t = m[1] or m[2]
-            values[t] = sign + values[t].lstrip("≥≤")
+    # Each amount is read once, in this order, so "not more than" is settled before "more than" is looked for.
+    rest = out
+    for sign, pattern in (("<>", _RANGE), ("≥", _NOT_LESS), ("≤", _NOT_MORE), ("≥", _MORE), ("≤", _LESS)):
+        def note(m: re.Match) -> str:
+            tags = [t for t in m.groups() if t]
+            if sign == "<>" and Decimal(values[tags[0]].lstrip("≥≤")) > Decimal(values[tags[-1]].lstrip("≥≤")):
+                tags.reverse()
+            for t, s in zip(tags, "≥≤" if sign == "<>" else sign):
+                values[t] = s + values[t].lstrip("≥≤")
+            return " "
+        rest = pattern.sub(note, rest)
+    if any(t[0] == "M" for t in values) and _COMPARED.search(rest) or _UNIT_LEFT.search(rest):
+        unclear.append("which_amount")
     return Tagged(out, values, hours, unclear[0] if unclear else _unread(_hours(out)[1], names))

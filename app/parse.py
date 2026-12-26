@@ -5,11 +5,13 @@ heading row is. A row that cannot be read is returned with a reason, never dropp
 """
 import csv
 import io
+import ipaddress
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
+from itertools import groupby
 from pathlib import Path
 
 import pdfplumber
@@ -52,7 +54,7 @@ HEADINGS = {
         "narration": "narration description particulars remarks transactiondetails transactionremarks transactionparticulars details",
         "debit": "debit withdrawal withdrawals withdrawalamt withdrawalamount withdrawalamtinr debitamount debitamt dr debitinr debitrs",
         "credit": "credit deposit deposits depositamt depositamount depositamtinr creditamount creditamt cr creditinr creditrs",
-        "amount": "amount amountinr transactionamount txnamount amountrs", "sign": "drcr crdr type dr/cr transactiontype txntype",
+        "amount": "amount amountinr transactionamount txnamount amountrs", "sign": "drcr crdr debitcredit creditdebit dc cd type transactiontype txntype",
         "balance": "balance closingbalance runningbalance balanceinr availablebalance balancers balanceamount",
         "ref": "refno referenceno referencenumber chqrefno chequeno chqrefnumber utr utrno utrnumber refnochequeno upirefno rrn chqno transactionid",
         "mode": "mode channel transactionmode", "party": "counterparty beneficiary beneficiaryname payeename remitter party"},
@@ -77,7 +79,7 @@ class Parsed:
     rows: list[dict] = field(default_factory=list)
     rejected: list[dict] = field(default_factory=list)       # row_no, page, raw, reason
     warnings: list[str] = field(default_factory=list)
-    account: dict | None = None
+    accounts: list[dict] = field(default_factory=list)
     read: int = 0
 
 
@@ -110,20 +112,22 @@ def _csv_rows(data: bytes) -> list[tuple[int, None, list[str]]]:
     head = text[:20000]
     sep = max(",;\t|", key=lambda s: sum(sorted((line.count(s) for line in head.splitlines()), reverse=True)[:20]))
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=sep)
-    return [(reader.line_num, None, [c.strip() for c in r]) for r in reader]
+    try:
+        return [(reader.line_num, None, [c.strip() for c in r]) for r in reader]
+    except csv.Error as e:
+        raise Unreadable("The columns in this file could not be separated") from e
 
 
-def _sheet_rows(path: Path) -> list[tuple[int, None, list[str]]]:
+def _sheet_rows(path: Path) -> list[tuple[int, int | None, list[str]]]:
+    """All worksheets. The "page" is the sheet number, left out for the first sheet."""
     try:
         book = python_calamine.CalamineWorkbook.from_filelike(io.BytesIO(path.read_bytes()))
-        best = []
-        for name in book.sheet_names:
+        out = []
+        for no, name in enumerate(book.sheet_names, 1):
             sheet = book.get_sheet_by_name(name)
             first = (sheet.start or (0, 0))[0]
-            rows = [(first + i, None, [_cell(c) for c in r]) for i, r in enumerate(sheet.to_python(skip_empty_area=True), 1)]
-            if len(rows) > len(best):
-                best = rows
-        return best
+            out += [(first + i, no if no > 1 else None, [_cell(c) for c in r]) for i, r in enumerate(sheet.to_python(skip_empty_area=True), 1)]
+        return out
     except Exception as e:
         raise Unreadable("This Excel file is damaged or password protected") from e
 
@@ -220,14 +224,18 @@ def _form(rows) -> dict[str, tuple[str, int, int | None]]:
     return out
 
 
+def _sheets(rows, kind: str) -> list[list]:
+    return [list(g) for _, g in groupby(rows, key=lambda r: r[1])] if kind == "XLSX/XLS" else [rows]
+
+
 def detect(path: Path, kind: str) -> str:
     try:
         rows = read_rows(path, kind)
     except Unreadable:
         return "Other"
-    hit = find_header(rows)
-    if hit:
-        return hit[0]
+    for sheet in sorted(_sheets(rows, kind), key=len, reverse=True):
+        if hit := find_header(sheet):
+            return hit[0]
     return "CAF" if NEEDED["CAF"](set(_form(rows))) else "Other"
 
 
@@ -337,18 +345,26 @@ def _parse_cdr(rows, above: str, out: Parsed) -> None:
         if subject:
             out.warnings.append("The file does not say whose call record it is. The most frequent number was used.")
     damaged = 0
+    timed = any(r.when()[1] for r in rows)
     for r in rows:
-        first, second = phone(r["target"] or r["caller"]), phone(r["called"])
+        first, second, caller = phone(r["target"] or r["caller"]), phone(r["called"]), phone(r["caller"])
         d, t = r.when()
+        if timed and not t and re.fullmatch(r"\d{4}-\d\d-\d\d", r["at"]):
+            t = time()          # Excel shows exactly midnight as a date only
         kind = r["call_type"].lower()
         if not first[0] or not second[0]:
             out.rejected.append({**r.base(), "reason": "A phone number is missing or damaged"})
             continue
-        if not d or not (t or r["at"]):
+        if not d or t is None:
             out.rejected.append({**r.base(), "reason": "The date or time could not be read"})
             continue
         incoming = bool(re.search(r"\b(in|inc|incoming|mt|mtc|terminating|smt|sms[-_ ]?mt|a_in|call_in)\b|incoming", kind.replace("-", " ")))
-        if r["target"] or not subject or subject == first[0]:
+        if r["target"] and caller[0]:           # target, caller and called are all given
+            who, (other, direction) = first, (caller, "in") if second[0] == first[0] else (second, "out")
+            if first[0] not in (caller[0], second[0]):
+                out.rejected.append({**r.base(), "reason": "Neither number is the one this record is about"})
+                continue
+        elif r["target"] or not subject or subject == first[0]:
             who, other, direction = first, second, "in" if incoming else "out"
         elif subject == second[0]:
             who, other, direction = second, first, "in"
@@ -361,7 +377,7 @@ def _parse_cdr(rows, above: str, out: Parsed) -> None:
         number, bad = imei(r["imei"])
         damaged += bad
         out.rows.append({**r.base(), "subject": who[0], "other": other[0], "other_kind": other[1], "direction": direction,
-                         "at": datetime.combine(d, t or time()), "duration": seconds(r["duration"]), "call_type": r["call_type"] or None,
+                         "at": datetime.combine(d, t), "duration": seconds(r["duration"]), "call_type": r["call_type"] or None,
                          "imei": number, "imsi": re.sub(r"\D", "", r["imsi"]) or None, "cell_id": r["cell_id"] or None,
                          "tower": r["tower"] or None, "forwarded_to": fwd})
     if damaged:
@@ -373,8 +389,10 @@ def _port(raw: str) -> int | None:
 
 
 def _ip(raw: str) -> str | None:
-    s = raw.strip()
-    return s.lower() if re.fullmatch(r"(\d{1,3}\.){3}\d{1,3}", s) or (":" in s and re.fullmatch(r"[0-9a-fA-F:.]+", s)) else None
+    try:
+        return str(ipaddress.ip_address(raw.strip()))
+    except ValueError:
+        return None
 
 
 def _parse_ipdr(rows, above: str, out: Parsed) -> None:
@@ -409,25 +427,50 @@ def _parse_caf(rows, above: str, out: Parsed) -> None:
 _MODES = ["UPI", "IMPS", "NEFT", "RTGS", "ATM", "CASH", "CHQ", "CHEQUE", "POS", "ECOM", "INTEREST", "CHARGES"]
 
 
+def _reference(raw: str) -> str | None:
+    """A usable bank reference. "N/A", numbers damaged by Excel and very short ones would match unrelated payments."""
+    s = re.sub(r"[^A-Za-z0-9]", "", raw).upper()
+    return s.lstrip("0") if len(s) >= 6 and re.search(r"[1-9]", s) and not _EXCEL_DAMAGE.match(raw.strip()) else None
+
+
 def _read_narration(text: str, given_ref: str) -> dict:
     up = text.upper()
     mode = next((m for m in _MODES if re.search(rf"(?<![A-Z]){m}(?![A-Z])", up)), None)
     mode = {"CHQ": "CHEQUE", "ECOM": "POS"}.get(mode, mode)
-    ref = re.sub(r"[^A-Za-z0-9]", "", given_ref).upper().lstrip("0") or None
+    ref = _reference(given_ref)
     if not ref:
-        m = re.search(r"(?<!\d)(\d{12})(?!\d)", up) if mode in ("UPI", "IMPS") else re.search(r"\b([A-Z]{4}[A-Z0-9]{8,18})\b", up) if mode in ("NEFT", "RTGS") else None
+        m = re.search(r"(?<!\d)(\d{12})(?!\d)", up) if mode in ("UPI", "IMPS") else re.search(r"\b([A-Z]{4}[A-Z0-9]{8,18}|[A-Z]{1,3}\d{12,18})\b", up) if mode in ("NEFT", "RTGS") else None
         ref = m[1] if m and re.search(r"\d", m[1]) else None
     m = re.search(r"[\w.\-]{2,}@[A-Za-z]{2,}", text)
     target = m[0].lower() if m else None
     if not target:
-        m = re.search(r"(?:A/?C|ACCT|ACCOUNT|\bTO\b|\bFROM\b)[\s:./NO-]*([X*]{2,}\d{3,6}|\d{9,18})(?!\d)", up)
-        target = m[1].replace("*", "X") if m else None
-        if not target:
-            target = next((x for x in re.findall(r"(?<!\d)\d{11,18}(?!\d)", up) if x.lstrip("0") != ref), None)
+        # Only a number after an account word. Any other long number is more likely a bank reference.
+        m = re.search(r"(?<![A-Z])(?:A/?C|ACCT|ACCOUNT)[\s:./NO-]*([X*]{2,}\d{3,6}|\d{9,18})(?!\d)", up) or re.search(r"\b(?:TO|FROM)[\s:]+([X*]{2,}\d{3,6}|\d{11,18})(?!\d)", up)
+        target = m[1].replace("*", "X") if m and m[1].lstrip("0") != ref else None
     parts = [p.strip() for p in re.split(r"[/|]| - ", text)]
     skip = set(_MODES) | {"DR", "CR", "TO", "FROM", "TRANSFER", "PAYMENT", "SBIN", "HDFC", "ICIC", "WDL", "P2A", "P2M"}
     party = next((p for p in parts if re.fullmatch(r"[A-Za-z][A-Za-z .&']{2,60}", p) and p.upper() not in skip and not set(p.upper().split()) <= skip), None)
     return {"mode": mode, "ref": ref, "party_account": target, "party": party}
+
+
+_OUT = set("dr debit debited w wd wdl withdrawal withdrawals withdrawn".split())
+_IN = set("cr c credit credited deposit deposits deposited".split())
+
+
+def _signs(rows) -> list[str | None]:
+    """"out", "in" or None for each row's single amount column. Never guessed: a wrong side reverses the evidence."""
+    words = [set(re.findall(r"[a-z]+", f"{r['sign']} {r['amount']}".lower())) for r in rows]
+    used = set().union(*words)
+    d = {"d"} & used
+    d_out, d_in = (d if "c" in used else set()), (d if "w" in used and "c" not in used else set())      # D/C is debit/credit, D/W is deposit/withdrawal
+    minus = [(money(r["amount"]) or 0) < 0 for r in rows]
+    out = []
+    for w, below in zip(words, minus):
+        went, came = bool(w & (_OUT | d_out)), bool(w & (_IN | d_in))
+        if not went and not came and any(minus):        # a column of plus and minus amounts
+            went, came = below, not below
+        out.append("out" if went and not came else "in" if came and not went and not below else None)
+    return out
 
 
 def _parse_bank(rows, above: str, out: Parsed) -> None:
@@ -441,14 +484,16 @@ def _parse_bank(rows, above: str, out: Parsed) -> None:
         raise Unreadable("The account number was damaged by Excel")
     holder = find(r"(?:account holder(?: name)?|holder name|customer name|account name|^name)\s*[:\-]*\s*([^\n]+?)(?:\s{2,}|$)")
     own_phone = find(r"(?:mobile|phone|registered mobile)[^\d\n]{0,20}((?:\+?91[- ]?)?\d{10})\b")
-    for r in rows:
+    signs, before = _signs(rows), len(out.rows)
+    for r, sign in zip(rows, signs):
         d, t = r.when()
         debit, credit = money(r["debit"]), money(r["credit"])
-        if r["amount"] and debit is None and credit is None:
-            amount, sign = money(r["amount"]), (r["sign"] or r["amount"]).lower()
-            if amount is not None:
-                out_going = amount < 0 or re.search(r"\bdr\b|dr$|debit|withdraw", sign)
-                debit, credit = (abs(amount), None) if out_going else (None, abs(amount))
+        amount = money(r["amount"]) if debit is None and credit is None else None
+        if amount and d and not sign:
+            out.rejected.append({**r.base(), "reason": "It is not clear whether this money came in or out"})
+            continue
+        if amount:
+            debit, credit = (abs(amount), None) if sign == "out" else (None, abs(amount))
         debit, credit = debit or None, credit or None
         if not d:
             if any(r.cells):
@@ -466,22 +511,23 @@ def _parse_bank(rows, above: str, out: Parsed) -> None:
     def breaks(seq):
         return [b for a, b in zip(seq, seq[1:]) if None not in (a["balance"], b["balance"])
                 and a["balance"] + (b["credit"] or 0) - (b["debit"] or 0) != b["balance"]]
-    turned = out.rows[::-1]
-    if len(out.rows) > 1:
-        now, then = len(breaks(out.rows)), len(breaks(turned))
-        if then < now or (then == now and out.rows[0]["date"] > out.rows[-1]["date"]):
-            out.rows = turned
+    mine = out.rows[before:]
+    if len(mine) > 1:
+        now, then = len(breaks(mine)), len(breaks(mine[::-1]))
+        if then < now or (then == now and mine[0]["date"] > mine[-1]["date"]):
+            mine.reverse()
             out.warnings.append("This statement lists the newest entry first. It was put in time order.")
-    wrong = breaks(out.rows)
+    wrong = breaks(mine)
     if wrong:
         out.warnings.append(f"The balance does not add up at {len(wrong)} rows, first at row {wrong[0]['row_no']}. A row may be missing.")
-    if out.rows and not any(r["time"] for r in out.rows):
+    if mine and not any(r["time"] for r in mine):
         out.warnings.append("This statement gives dates without times, so matching is less certain.")
-    for i, r in enumerate(out.rows):
+    for i, r in enumerate(mine, before):
         r["seq"] = i
-    days = [r["date"] for r in out.rows]
-    out.account = {"number": number, "bank": find(r"^\s*(.*\bbank\b[^\n:]*)$"), "holder": holder, "phone": phone(own_phone or "")[0],
-                   "starts": min(days, default=None), "ends": max(days, default=None), "row_no": 1, "page": rows[0].page if rows else None, "raw": above}
+    out.rows[before:] = mine
+    days = [r["date"] for r in mine]
+    out.accounts.append({"number": number, "bank": find(r"^\s*(.*\bbank\b[^\n:]*)$"), "holder": holder, "phone": phone(own_phone or "")[0],
+                         "starts": min(days, default=None), "ends": max(days, default=None), "row_no": 1, "page": rows[0].page if rows else None, "raw": above})
 
 
 _PARSERS = {"CDR": _parse_cdr, "IPDR": _parse_ipdr, "CAF": _parse_caf, "Bank Statement": _parse_bank}
@@ -490,21 +536,29 @@ _PARSERS = {"CDR": _parse_cdr, "IPDR": _parse_ipdr, "CAF": _parse_caf, "Bank Sta
 def parse(path: Path, kind: str, record_type: str) -> Parsed:
     if record_type not in _PARSERS:
         raise Unreadable("This record type is not imported")
-    rows, out = read_rows(path, kind), Parsed(record_type)
-    hit = find_header(rows, (record_type,))
-    if hit:
-        _, at, cols = hit
-        heading = [c.lower() for c in rows[at][2]]
-        body = [_Row(n, p, cells, cols) for n, p, cells in rows[at + 1:] if any(cells) and [c.lower() for c in cells] != heading]     # PDFs repeat it
-        if kind == "native PDF":
-            body = [r for r in body if len(r.cells) > 1]
-        above = _above(rows, at)
-    elif record_type == "CAF" and NEEDED["CAF"](set(form := _form(rows))):
-        names = list(form)
-        n, page = form["name"][1:]
-        body, above = [_Row(n, page, [form[f][0] for f in names], {f: i for i, f in enumerate(names)})], ""
-    else:
+    out, first_above, found = Parsed(record_type), "", False
+    sheets = _sheets(read_rows(path, kind), kind)
+    for rows in sheets:
+        hit = find_header(rows, (record_type,))
+        if hit:
+            _, at, cols = hit
+            heading = [c.lower() for c in rows[at][2]]
+            body = [_Row(n, p, cells, cols) for n, p, cells in rows[at + 1:] if any(cells) and [c.lower() for c in cells] != heading]     # PDFs repeat it
+            if kind == "native PDF":
+                body = [r for r in body if len(r.cells) > 1]
+            above = _above(rows, at)
+        elif record_type == "CAF" and NEEDED["CAF"](set(form := _form(rows))):
+            names = list(form)
+            n, page = form["name"][1:]
+            body, above = [_Row(n, page, [form[f][0] for f in names], {f: i for i, f in enumerate(names)})], ""
+        else:
+            if len(sheets) > 1 and any(any(c) for _, _, c in rows):
+                out.warnings.append(f"Sheet {rows[0][1] or 1} was not read, because it has no {record_type} heading row.")
+            continue
+        found = True
+        first_above = first_above or above          # a long record continues on the next sheet, without the lines at the top
+        out.read += len(body)
+        _PARSERS[record_type](body, above or first_above, out)
+    if not found:
         raise Unreadable(f"No {record_type} heading row was found")
-    out.read = len(body)
-    _PARSERS[record_type](body, above, out)
     return out

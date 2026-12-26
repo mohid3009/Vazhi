@@ -40,7 +40,7 @@ def test_wrong_kind_is_refused():
 
 def test_tool_receives_its_arguments():
     got = {}
-    t = Tool("x", "d", ("subject",), "P", lambda case_id, **a: got.update(a, case_id=case_id) or ToolResult("x", []))
+    t = Tool("x", "d", ("subject",), "P", lambda case_id, **a: got.update(a, case_id=case_id) or ToolResult("x", []), ("hours",))
     t.call(7, subject=Item("P", "5000000001"), hours=(2, 4))
     assert got["case_id"] == 7 and got["subject"].value == "5000000001" and got["hours"] == (2, 4)
 

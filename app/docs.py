@@ -121,7 +121,7 @@ def _case_values(case: dict, user: dict, now: datetime, lang: str, wanted: set[s
     if span and span["a"]:
         out |= {"from_date": f"{span['a']:%d/%m/%Y}", "to_date": f"{span['b']:%d/%m/%Y}"}
     if wanted & {"case_summary", "summary", "facts"}:
-        text = "\n".join(f"• {phrase(f, lang)} [{f.sources[0].file}, {'row' if f.sources[0].row else 'page'} {f.sources[0].row or f.sources[0].page}]" for f in draft_document(cid).facts)
+        text = "\n".join(f"• {phrase(f, lang)} [{f.sources[0].file}, {_place(f.sources[0])}]" for f in draft_document(cid).facts)
         out |= {"case_summary": text, "summary": text, "facts": text}
     if wanted & {"money_trail", "accounts_to_act_on"}:
         book = Book(cid)
@@ -130,12 +130,17 @@ def _case_values(case: dict, user: dict, now: datetime, lang: str, wanted: set[s
             t = trail(cid, start["id"], book)
             who = {n["id"]: n["number"] or {"unknown": "unknown recipient"}.get(n["kind"], n["kind"]) for n in t["nodes"]}
             note = {"possible": " (possible match, verify)", "missing": " (not found in the receiving statement)"}
-            out["money_trail"] = "\n".join(f"{_at(e)}: {rupees(e['amount'])}, {who[e['source']]} → {who[e['target']]}{note.get(e['match'], '')}" for e in t["edges"])
+            out["money_trail"] = "\n".join(f"{_at(e)}: {rupees(e['amount'])}, {who[e['source']]} → {who[e['target']]}{note.get('possible' if e['possible'] else e['match'], '')}" for e in t["edges"])
             out["accounts_to_act_on"] = "\n".join([f"{a['number']}: {rupees(a['balance'])}, {_at(a)}{note['possible'] if a['possible'] else ''}" for a in t["act_first"]]
-                                                  + [f"{a['number']}: balance unknown, request statement" for a in t["no_statement"]])
+                                                  + [f"{a['number']}: balance unknown, request statement{note['possible'] if a['possible'] else ''}" for a in t["no_statement"]])
     if "source_files" in wanted:
         out["source_files"] = "\n".join(f["path"] for f in _files(cid))
     return {k: str(v) for k, v in out.items() if v not in (None, "")}
+
+
+def _place(s) -> str:
+    page = f"{'sheet' if '.xls' in s.file.lower() else 'page'} {s.page}" if s.page else ""
+    return ", ".join(x for x in (page, f"row {s.row}" if s.row else "") if x)
 
 
 def _files(case_id: int) -> list[dict]:
@@ -146,8 +151,8 @@ def prepare(case: dict, user: dict, template: dict, values: dict[str, str], subj
     """-> every field with its value. An empty value still has to be asked for."""
     wanted = fields(template["filename"], bytes(template["content"]))
     known = _case_values(case, user, now or datetime.now(), template["lang"], set(wanted), subject)
-    given = {_name(k): v.strip() for k, v in values.items() if v and v.strip()}
-    return {f: given.get(f) or known.get(f, "") for f in wanted}
+    given = {_name(k): (v or "").strip() for k, v in values.items()}       # a field the officer cleared stays empty
+    return {f: given.get(f, known.get(f, "")) for f in wanted}
 
 
 # ---------- writing ----------

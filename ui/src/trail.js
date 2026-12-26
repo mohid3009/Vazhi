@@ -7,21 +7,22 @@ import { t } from "./strings.js";
 const short = (n) => (/^\d{9,}$/.test(n) ? "··" + n.slice(-4) : n);
 const nodeName = (n) => n.number ?? t("k." + n.kind);
 
-export async function trailView(main, app, { transaction } = {}) {
+export async function trailView(main, app, { transaction, record } = {}) {
   const base = `/cases/${app.case.id}`;
-  const data = await api(`${base}/trail${transaction ? `?transaction=${transaction}` : ""}`);
+  const from = record ? { file: record.file, row_no: record.row, page: record.page } : { transaction };
+  const data = await api(`${base}/trail?${new URLSearchParams(Object.entries(from).filter(([, v]) => v != null))}`);
   if (!data) return main.replaceChildren(heading(t("trail")), h("p", { class: "empty muted" }, t("trailNone")));
 
   const names = new Map(data.nodes.map((n) => [n.id, n]));
   const picture = h("div", { class: "canvas", role: "img", "aria-label": `${t("trail")}. ${t("tableView")}` });
   const rows = data.edges.map((e) => {
-    const r = tr(nodeName(names.get(e.source)), nodeName(names.get(e.target)), rupees(e.amount), when(e.date, e.time), t("m." + e.match), btn(t("record"), () => openEdge(e), { kind: "btn-quiet" }));
+    const r = tr(nodeName(names.get(e.source)), nodeName(names.get(e.target)), rupees(e.amount), when(e.date, e.time), [t("m." + e.match), e.possible && e.match !== "possible" && h("span", { class: "tag" }, t("verify"))], btn(t("record"), () => openEdge(e), { kind: "btn-quiet" }));
     return r;
   });
   const list = h("div", { class: "scroll", hidden: true }, table([t("from"), t("to"), t("amount"), t("when"), t("match"), ""], rows, t("trail")));
 
   function openEdge(e) {
-    const notes = [e.mixed && t("mixed"), e.round && t("roundAmount"), ...e.warnings.map((w) => t(w))].filter(Boolean);
+    const notes = [e.possible && e.match !== "possible" && t("viaPossible"), e.mixed && t("mixed"), e.round && t("roundAmount"), ...e.warnings.map((w) => t(w))].filter(Boolean);
     showPanel(rupees(e.amount), h("p", { class: "body-5" }, t("m." + e.match)),
       h("p", { class: "muted" }, `${nodeName(names.get(e.source))} → ${nodeName(names.get(e.target))}, ${when(e.date, e.time)}`),
       notes.length > 0 && h("ul", { class: "notes" }, notes.map((n) => h("li", {}, n))), ...e.proof.map(recordCard));
@@ -59,7 +60,7 @@ export async function trailView(main, app, { transaction } = {}) {
     heading(t("trail"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = i === 1; list.hidden = i === 0; key.hidden = i === 1; }), pick),
     h("p", { class: "view-sub muted" }, t("startsAt", { amount: rupees(data.start.amount), account: data.start.account, when: when(data.start.date, data.start.time) }), data.limits.length > 0 && h("span", { class: "warn" }, " " + t("limits"))),
     h("div", { class: "split" }, h("div", { class: "stage" }, picture, list), first));
-  const key = h("ul", { class: "key caption-2 muted" }, ["keySolid", "keyDash", "keyGhost"].map((k) => h("li", {}, t(k))));
+  const key = h("ul", { class: "key caption-2 muted" }, ["keySolid", "keyDash", "keyRed", "keyGhost"].map((k) => h("li", {}, t(k))));
   picture.parentElement.append(key);
   graph.set(trailLayout(data));
 }
@@ -78,7 +79,8 @@ function pickPayment(app, base) {
       btn(t("follow"), () => app.go("trail", { transaction: x.id }), { kind: "btn-primary" }))));
     if (!found.length) results.append(h("p", { class: "muted" }, t("none")));
   };
-  box.addEventListener("input", () => act(null, load));
+  let typing;
+  box.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => act(null, load), 250); });       // each search is written to the audit log
   showPanel(t("trailPick"), box, results);
   box.focus();
   return load();

@@ -25,6 +25,9 @@ _REFERS = re.compile(
     r"|அதே|அது|அவர்|அவன்|அந்தக?ப?்? ?(எண்|கணக்க|பண|நபர்|போன்)", re.I)
 
 
+_SAME_ITEM = re.compile(r"\b(?:that|this|same) (?:account|person|number)\b|\b(?:a[dt]he|antha|andha) (?:account|aal)\b|(?:அதே|அந்தக?்?) ?(?:கணக்க|account|நபர்)", re.I)
+
+
 def ask(case_id: int, user_id: int, question: str, store, model) -> Answer:
     lang = detect_language(question)
     store.save_message(case_id, user_id, "officer", question)
@@ -64,16 +67,27 @@ def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item |
     tool = REGISTRY[r.tool]
     # A date is a period, not an item. "same" means nothing to a tool that covers the whole case.
     subject, other = (None if g and (g[0] == "D" or g == "same" and not tool.kinds) else g for g in (r.subject, r.other))
-    unused = [t for t in q.values if t[0] != "D" and t not in (subject, other)]
-    if unused:
-        if len(unused) > 1 or subject not in (None, "same"):
+    if "other" not in tool.needs and other in ("same", subject):
+        if "other" not in tool.takes or subject in (None, other):
+            subject, other = subject or other, None
+    # Overlooked by the model, or swapped for an earlier one.
+    for t in [t for t in q.values if t[0] != "D" and t not in (subject, other)]:
+        if subject in (None, "same"):
+            subject = t
+        elif "other" in tool.takes and other in (None, "same"):
+            other = t
+        else:
             raise MissingArgument("not_used")
-        subject = unused[0]         # overlooked by the model, or swapped for an earlier one
     if not subject and tool.kinds and _REFERS.search(q.text):
         subject = "same"
+    if subject and subject[0] == "M" and not other and "other" in tool.takes and _SAME_ITEM.search(q.text):
+        other = "same"
     if subject and not tool.kinds:
         raise MissingArgument("whole_case")
-    return _item("subject", subject, q, recent), _item("other", other, q, recent)
+    first, second = _item("subject", subject, q, recent), _item("other", other, q, recent)
+    if first and second and "M" in tool.kinds and "M" not in (first.kind, second.kind):
+        raise MissingArgument("not_used")           # "accounts X and Y" could mean either one, or only payments between them
+    return first, second
 
 
 def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], lang: str, store, model, button: bool = False) -> Answer:

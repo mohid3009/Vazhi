@@ -74,12 +74,18 @@ export async function filesView(main, app) {
     const rows = await api(`${base}/files/${f.id}/rejected`);
     showPanel(t("rejectedTitle"), h("p", { class: "muted" }, f.path), ...rows.map((r) => h("div", { class: "card record" }, h("p", { class: "body-5" }, r.reason), recordCard({ ...r, file: f.name }))));
   }
+  // Only rows that changed are drawn again, so what the officer is choosing in the others is never lost.
+  let shown = new Map(), next;
   async function load(background = false) {
     const files = await api(`${base}/files`, { background });
     if (gone) return;
-    body.replaceChildren(h("p", { class: "lead" }, t("importHint")), table(["", t("file"), t("recordType"), t("size"), t("status"), t("rows"), t("rejected")], files.map(row), t("files")));
+    const old = shown;
+    shown = new Map(files.map((f) => { const text = JSON.stringify(f), had = old.get(f.id); return [f.id, had?.text === text ? had : { text, el: row(f) }]; }));
+    if (old.size && files.every((f) => old.has(f.id))) for (const [id, r] of shown) { if (r !== old.get(id)) old.get(id).el.replaceWith(r.el); }
+    else body.replaceChildren(h("p", { class: "lead" }, t("importHint")), table(["", t("file"), t("recordType"), t("size"), t("status"), t("rows"), t("rejected")], [...shown.values()].map((r) => r.el), t("files")));
     tally();
-    if (files.some((f) => ["queued", "importing"].includes(f.status))) setTimeout(() => !gone && act(null, () => load(true)), 1000);
+    clearTimeout(next);
+    if (files.some((f) => ["queued", "importing"].includes(f.status))) next = setTimeout(() => !gone && act(null, () => load(true)), 1000);
   }
   main.replaceChildren(heading(t("files"), change, btn(t("rescan"), async () => { await api(`${base}/scan`, { method: "POST" }); await load(); }), go), h("p", { class: "view-sub muted" }, app.case.folder), body);
   await load();
@@ -97,7 +103,7 @@ export async function askView(main, app) {
     const next = FOLLOW[m.tool];
     return h("div", { class: "msg card" }, h("p", { class: "answer" }, m.text), m.label && h("p", { class: "tag" }, m.label),
       m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
-      next && btn(t(next[0]), () => app.go(next[1])));
+      next && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" && m.sources.length ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };
   const put = (...ms) => { log.querySelector(".empty")?.remove(); log.append(...ms); log.scrollTop = log.scrollHeight; };
   async function send(shown, path, body) {
@@ -144,8 +150,15 @@ export async function documentsView(main, app) {
     const title = input("title", { maxlength: "80" });
     const area = h("div", { class: "form" });
     const body = () => ({ template_id: +template.value, title: title.value.trim(), subject: about.value ? { kind: about.value.split(":")[0], value: about.value.slice(about.value.indexOf(":") + 1) } : null });
+    let latest = 0;
     async function show() {
-      const fields = await api(`${base}/documents/fields`, { body: { ...body(), values: {} } });
+      const mine = ++latest, save = f.querySelector("[type=submit]");
+      save.disabled = true;           // until the details of the newly chosen subject are here
+      area.replaceChildren();
+      let fields;
+      try { fields = await api(`${base}/documents/fields`, { body: { ...body(), values: {} } }); }
+      finally { if (mine === latest) save.disabled = false; }
+      if (mine !== latest) return;    // another subject was chosen meanwhile
       area.replaceChildren(...Object.entries(fields).map(([k, v]) => field(k.replaceAll("_", " ") + (v ? "" : " *"), v.length > 60 || v.includes("\n") ? h("textarea", { name: "f:" + k, rows: "5", class: "text-input" }, v) : input("f:" + k, { value: v, required: true }))));
     }
     const f = form([field(t("template"), template), field(t("about"), about), field(t("title"), title), h("p", { class: "caption-2 muted" }, t("fieldsHint")), area], t("create"), async (v) => {

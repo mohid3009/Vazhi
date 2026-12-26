@@ -41,6 +41,16 @@ def sign_in(name: str) -> TestClient:
     return c
 
 
+def choose_password(name: str, given: str) -> None:
+    c = client()
+    assert c.post("/api/login", json={"username": name, "password": given}).status_code == 200
+    assert c.get("/api/cases").json() == {"error": "change_password"}           # a password someone else knows opens nothing
+    assert c.post("/api/password", json={"old": given, "password": given}).status_code == 422
+    assert c.post("/api/password", json={"old": "wrong", "password": PASSWORD}).status_code == 422
+    assert c.post("/api/password", json={"old": given, "password": PASSWORD}).status_code == 200
+    assert c.get("/api/cases").status_code == 200
+
+
 @pytest.fixture(scope="module")
 def people(database, folders):
     main.model = Model()
@@ -51,7 +61,8 @@ def people(database, folders):
     assert c.post("/api/setup", json={"username": "again", "password": PASSWORD}).status_code == 403
     boss = sign_in("admin")
     for n in ("officer", "colleague"):
-        assert boss.post("/api/users", json={"username": n, "password": PASSWORD, "full_name": f"Test {n}"}).status_code == 200
+        assert boss.post("/api/users", json={"username": n, "password": "first-" + PASSWORD, "full_name": f"Test {n}"}).status_code == 200
+        choose_password(n, "first-" + PASSWORD)
     me = sign_in("officer")
     new = {"crime_no": "101/2026", "incident_date": "2026-11-12", "station": "Test Station", "district": "Chennai", "description": "Synthetic case"}
     case = me.post("/api/cases", json=new).json()["id"]
@@ -267,3 +278,30 @@ def test_errors_never_show_case_data(people, monkeypatch):
     monkeypatch.setattr(main.graph, "graph", lambda c: 1 / 0)
     r = people["me"].get(people["url"] + "/graph")
     assert r.status_code == 500 and r.json() == {"error": "unexpected", "code": "ZeroDivisionError"}
+
+
+def test_a_reset_password_is_logged_and_must_be_replaced(people):
+    user = next(u for u in people["admin"].get("/api/users").json() if u["username"] == "colleague")
+    assert people["admin"].patch(f"/api/users/{user['id']}", json={"password": "reset-" + PASSWORD}).status_code == 200
+    choose_password("colleague", "reset-" + PASSWORD)
+    people["other"] = sign_in("colleague")
+    actions = [r["action"] for r in people["admin"].get("/api/audit").json()]
+    assert "reset password of colleague" in actions and "changed own password" in actions
+
+
+def test_every_look_at_evidence_is_logged(people):
+    me, url = people["me"], people["url"]
+    files = me.get(f"{url}/files").json()
+    bad = next(f for f in files if f["rows_rejected"])
+    for path, action in (("/matches", "viewed shared records"), ("/transactions", "searched transactions"), (f"/files/{bad['id']}/rejected", "viewed rejected rows"),
+                         ("/messages", "opened chat history")):
+        assert me.get(url + path).status_code == 200
+        assert people["admin"].get("/api/audit").json()[0]["action"] == action
+
+
+def test_a_trail_can_start_from_the_record_shown_in_chat(people):
+    me, url = people["me"], people["url"]
+    x = me.get(f"{url}/transactions?q=245000").json()[0]
+    params = {"file": x["file"], "row_no": x["row_no"], **({"page": x["page"]} if x["page"] else {})}
+    assert me.get(f"{url}/trail", params=params).json()["start"]["amount"] == 245000
+    assert me.get(f"{url}/trail", params={"file": "none.csv", "row_no": 1}).status_code == 404

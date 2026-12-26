@@ -78,6 +78,11 @@ async function begin() {
   const s = await api("/state");
   if (s.setup) return gate(t("setupTitle"), t("setupText"), account(true), t("create"), async (v) => { await api("/setup", { body: v }); await api("/login", { body: v }); await begin(); });
   if (!s.user) return signIn();
+  if (s.user.must_change) {
+    return gate(t("ownPassword"), t("ownPasswordText"), [field(t("oldPassword"), input("old", { type: "password", required: true, autocomplete: "current-password" })),
+      field(t("newPassword"), input("password", { type: "password", required: true, minlength: "10", maxlength: "72", autocomplete: "new-password" }), t("passwordHint"))],
+    t("save"), async (v) => { await api("/password", { body: v }); await begin(); });
+  }
   user = s.user;
   app.case = null;
   watchIdle(s.lock_minutes);

@@ -5,6 +5,9 @@ const S = {
   signOut: ["Sign out", "வெளியேறு"],
   username: ["Username", "பயனர் பெயர்"],
   password: ["Password", "கடவுச்சொல்"],
+  oldPassword: ["Password you were given", "உங்களுக்குக் கொடுக்கப்பட்ட கடவுச்சொல்"],
+  ownPassword: ["Choose your own password", "உங்கள் சொந்தக் கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்"],
+  ownPasswordText: ["The administrator knows the password you used. Choose a new one that only you know.", "நீங்கள் பயன்படுத்திய கடவுச்சொல் நிர்வாகிக்குத் தெரியும். உங்களுக்கு மட்டுமே தெரிந்த புதிய ஒன்றைத் தேர்ந்தெடுக்கவும்."],
   passwordHint: ["At least 10 characters", "குறைந்தது 10 எழுத்துகள்"],
   fullName: ["Full name", "முழுப் பெயர்"],
   setupTitle: ["Create the administrator account", "நிர்வாகி கணக்கை உருவாக்கு"],
@@ -88,7 +91,8 @@ const S = {
   ref_amount: ["The same reference appears with a different amount", "அதே reference வேறு தொகையுடன் உள்ளது"],
   limits: ["The trail is longer than can be shown. Follow a later payment to continue.", "தடம் இன்னும் நீளமானது. தொடர, பின்வரும் பரிமாற்றம் ஒன்றைப் பின்தொடரவும்."],
   from: ["From", "இருந்து"], to: ["To", "க்கு"], amount: ["Amount", "தொகை"], when: ["When", "எப்போது"], match: ["How sure", "உறுதி"],
-  keySolid: ["Solid: shown in the records", "முழுக் கோடு: பதிவுகளில் உள்ளது"], keyDash: ["Dashed: verify", "புள்ளிக் கோடு: சரிபார்க்கவும்"], keyGhost: ["Dashed shape: no record held", "புள்ளி வடிவம்: பதிவு இல்லை"],
+  keySolid: ["Solid: shown in the records", "முழுக் கோடு: பதிவுகளில் உள்ளது"], keyDash: ["Dashed: verify", "புள்ளிக் கோடு: சரிபார்க்கவும்"], keyRed: ["Red: not found in the receiving statement", "சிவப்பு: பெற்ற statement-இல் இல்லை"],
+  viaPossible: ["Reached only through a possible match. Verify that first.", "உறுதியாகாத பொருத்தம் வழியாக மட்டுமே வந்தது. முதலில் அதைச் சரிபார்க்கவும்."], keyGhost: ["Dashed shape: no record held", "புள்ளி வடிவம்: பதிவு இல்லை"],
   "k.ATM": ["ATM cash", "ATM பணம்"], "k.CASH": ["Cash", "ரொக்கம்"], "k.CHEQUE": ["Cheque", "காசோலை"], "k.POS": ["Shop payment", "கடைக் கட்டணம்"], "k.CHARGES": ["Bank charge", "Bank கட்டணம்"],
   "k.INTEREST": ["Interest", "வட்டி"], "k.unknown": ["Unknown recipient", "பெற்றவர் தெரியவில்லை"],
 
@@ -129,7 +133,7 @@ const S = {
   neverSent: ["The app never sends anything. Send it yourself through official channels.", "App எதையும் அனுப்பாது. அதிகாரப்பூர்வ வழியில் நீங்களே அனுப்பவும்."],
   version: ["Version", "பதிப்பு"], author: ["Author", "உருவாக்கியவர்"], created: ["Created", "உருவாக்கப்பட்டது"], download: ["Download", "பதிவிறக்கு"],
 
-  record: ["Source record", "ஆதாரப் பதிவு"], row: ["row {n}", "வரி {n}"], page: ["page {n}", "பக்கம் {n}"], hash: ["SHA-256 when first read", "முதலில் படித்தபோது SHA-256"],
+  record: ["Source record", "ஆதாரப் பதிவு"], row: ["row {n}", "வரி {n}"], page: ["page {n}", "பக்கம் {n}"], sheet: ["sheet {n}", "sheet {n}"], hash: ["SHA-256 when first read", "முதலில் படித்தபோது SHA-256"],
 
   officers: ["Officers", "அலுவலர்கள்"], addOfficer: ["Add a user", "பயனரைச் சேர்"], role: ["Role", "பொறுப்பு"], IO: ["Investigating officer", "விசாரணை அலுவலர்"], ADMIN: ["Administrator", "நிர்வாகி"],
   active: ["Active", "செயலில்"], turnOff: ["Turn off", "நிறுத்து"], turnOn: ["Turn on", "செயல்படுத்து"], newPassword: ["New password", "புதிய கடவுச்சொல்"],
@@ -143,6 +147,7 @@ const S = {
   anonymous: ["Export anonymised data", "அடையாளம் நீக்கிய தரவை ஏற்றுமதி செய்"], anonymousHint: ["For improving the assistant. Read the file before you share it.", "உதவியாளரை மேம்படுத்த. பகிரும் முன் கோப்பைப் படிக்கவும்."],
 
   "e.login": ["Please sign in.", "உள்நுழையவும்."], "e.locked": ["Locked after no activity. Sign in to continue.", "செயல்பாடு இல்லாததால் பூட்டப்பட்டது. தொடர உள்நுழையவும்."],
+  "e.wrong_password": ["The password you were given is not right.", "உங்களுக்குக் கொடுக்கப்பட்ட கடவுச்சொல் சரியில்லை."], "e.same_password": ["Choose a different password.", "வேறு கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்."],
   "e.wrong_login": ["The username or password is not right.", "பயனர் பெயர் அல்லது கடவுச்சொல் சரியில்லை."], "e.wait": ["Too many tries. Wait one minute.", "அதிக முயற்சிகள். ஒரு நிமிடம் காத்திருக்கவும்."],
   "e.username_taken": ["That username is already used.", "அந்தப் பயனர் பெயர் ஏற்கனவே உள்ளது."], "e.folder": ["That folder could not be opened. Check that the drive is connected.", "அந்த folder-ஐத் திறக்க முடியவில்லை. Drive இணைக்கப்பட்டுள்ளதா என்று பார்க்கவும்."],
   "e.folder_set": ["This case already has its folder.", "இந்த வழக்கிற்கு folder ஏற்கனவே உள்ளது."], "e.missing": ["Fill in the marked fields.", "குறியிட்ட விவரங்களை நிரப்பவும்."],

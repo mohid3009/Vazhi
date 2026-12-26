@@ -154,9 +154,9 @@ def test_calls_near_payments(one):
 
 def test_money_tools(one):
     got = facts("money_trail", one)
-    assert got[0] == ("payment", "₹4,80,000", A_4471) and ("payment_missing", "₹10,000", A_1188) in got
+    assert got[0][0] == "trail_start" and got[1] == ("payment", "₹4,80,000", A_4471) and ("payment_missing", "₹10,000", A_1188) in got
     assert ("last_balance", "₹45,000 (12 Nov 2026 15:30)", A_4471) in got
-    assert facts("money_trail", one, subject=Item("M", "245000"))[0] == ("payment", "₹2,45,000", A_7750)
+    assert facts("money_trail", one, subject=Item("M", "245000"))[1] == ("payment", "₹2,45,000", A_7750)
     got = facts("find_transactions", one, subject=Item("A", A_9023))
     assert ("tx_in", "₹2,50,000", f"{A_9023}, 12 Nov 2026 14:09") in got
     assert len(facts("find_transactions", one, subject=Item("H", "Suresh Test"))) == 1

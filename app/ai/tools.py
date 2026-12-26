@@ -81,6 +81,7 @@ class Tool:
     needs: tuple[str, ...]                              # from: "subject", "other"
     kinds: str                                          # tag letters accepted for subject and other
     run: Callable[..., ToolResult]
+    takes: tuple[str, ...] = ()                         # limits it applies: "other", "period", "hours". The officer is asked about any other limit
 
     def call(self, case_id: int, *, subject: Item | None = None, other: Item | None = None,
              period: tuple[date, date] | None = None, limit: int = 10, hours: tuple[int, int] | None = None,
@@ -94,6 +95,10 @@ class Tool:
                 raise WrongKind(f"{self.name} does not take {item.kind}")
         if subject and subject == other:
             raise MissingArgument("other")
+        if other and "other" not in self.takes:
+            raise MissingArgument("not_used")
+        if period and "period" not in self.takes or hours and "hours" not in self.takes:
+            raise MissingArgument("cannot_limit")
         return self.run(case_id, subject=subject, other=other, period=period, limit=limit, hours=hours, lang=lang)
 
 
@@ -123,19 +128,19 @@ def _not_connected(case_id: int, **_) -> ToolResult:
 
 REGISTRY: dict[str, Tool] = {t.name: t for t in [
     Tool("number_profile", "Everything known about one phone number: owner, calls, handsets, accounts.", ("subject",), "PH", _not_connected),
-    Tool("top_contacts", "Who one phone number talks to most, and repeat or one-time contacts.", ("subject",), "PH", _not_connected),
-    Tool("call_activity", "When a phone was used: busiest days, first and last calls, calls at certain hours.", ("subject",), "PH", _not_connected),
-    Tool("calls_between", "Whether two given phone numbers called each other.", ("subject", "other"), "PH", _not_connected),
-    Tool("call_patterns", "Unusual calling: call forwarding, night calls, sudden spikes.", (), "PH", _not_connected),
-    Tool("calls_near_payments", "Calls made shortly before or after money moved.", (), "PHAMD", _not_connected),
-    Tool("money_trail", "Follow the money: where it went, and which accounts received it.", (), "AMH", _not_connected),
-    Tool("find_transactions", "List bank transactions for an account, person, amount or date.", (), "AMHD", _not_connected),
-    Tool("ip_sessions", "Internet sessions and IP addresses.", (), "NPH", _not_connected),
-    Tool("connections", "How things are linked: shared phones, handsets or accounts, and other cases.", (), "PAINH", _not_connected),
+    Tool("top_contacts", "Who one phone number talks to most, and repeat or one-time contacts.", ("subject",), "PH", _not_connected, ("period", "hours")),
+    Tool("call_activity", "When a phone was used: busiest days, first and last calls, calls at certain hours.", ("subject",), "PH", _not_connected, ("period", "hours")),
+    Tool("calls_between", "Whether two given phone numbers called each other.", ("subject", "other"), "PH", _not_connected, ("other", "period", "hours")),
+    Tool("call_patterns", "Unusual calling: call forwarding, night calls, sudden spikes.", (), "PH", _not_connected, ("period", "hours")),
+    Tool("calls_near_payments", "Calls made shortly before or after money moved.", (), "PHAMD", _not_connected, ("period",)),
+    Tool("money_trail", "Follow the money: where it went, and which accounts received it.", (), "AMH", _not_connected, ("other", "period")),
+    Tool("find_transactions", "List bank transactions for an account, person, amount or date.", (), "AMHD", _not_connected, ("other", "period", "hours")),
+    Tool("ip_sessions", "Internet sessions and IP addresses.", (), "NPH", _not_connected, ("period", "hours")),
+    Tool("connections", "How things are linked: shared phones, handsets or accounts, and other cases.", (), "PAINH", _not_connected, ("other",)),
     Tool("next_steps", "What the officer should do next.", (), "", _not_connected),
     Tool("case_summary", "Summary of all evidence in the case so far.", (), "", _not_connected),
     Tool("legal", "Law sections that may apply. Only when the officer asks about law.", (), "", _not_connected),
     Tool("draft_document", "Write a letter, notice, report or email.", (), "", _not_connected),
     Tool("clarify", "The question is unclear, a greeting, or not a real question.", (), "", _not_connected),
-    Tool("unsupported", "Not about this case's records, such as news, opinions or guilt.", (), "", _not_connected),
+    Tool("unsupported", "Not about this case's records, such as news, weather, opinions or guilt.", (), "", _not_connected),
 ]}

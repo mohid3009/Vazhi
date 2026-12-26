@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   id serial PRIMARY KEY, username text UNIQUE NOT NULL, full_name text NOT NULL DEFAULT '',
   role text NOT NULL CHECK (role IN ('IO', 'ADMIN')), password_hash text NOT NULL, active boolean NOT NULL DEFAULT true,
   created_at timestamp NOT NULL DEFAULT now());
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change boolean NOT NULL DEFAULT false;      -- someone else chose the password
 CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text NOT NULL);
 INSERT INTO settings VALUES ('lock_minutes', '30'), ('match_minutes', '30'), ('call_payment_minutes', '30'), ('follow_hours', '24'),
   ('rapid_percent', '80'), ('rapid_minutes', '60'), ('round_minimum', '10000') ON CONFLICT DO NOTHING;
@@ -67,13 +68,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
   id bigserial PRIMARY KEY, at timestamp NOT NULL DEFAULT now(), username text NOT NULL, computer text NOT NULL,
   action text NOT NULL, case_id int, files text NOT NULL DEFAULT '', model text NOT NULL DEFAULT '');
 
--- Two files can hold the same call or payment. Count it once.
+-- Two files can hold the same call or payment. Count it once. Repeats inside one file are real, so they are numbered and kept.
 CREATE OR REPLACE VIEW call AS
-  SELECT DISTINCT ON (case_id, subject, other, at, duration, direction, call_type) * FROM calls
-  ORDER BY case_id, subject, other, at, duration, direction, call_type, id;
+  SELECT DISTINCT ON (case_id, subject, other, at, duration, direction, call_type, nth) *
+  FROM (SELECT *, row_number() OVER (PARTITION BY case_id, subject, other, at, duration, direction, call_type, file_id ORDER BY id) AS nth FROM calls) c
+  ORDER BY case_id, subject, other, at, duration, direction, call_type, nth, id;
 CREATE OR REPLACE VIEW tx AS
-  SELECT DISTINCT ON (case_id, account, date, debit, credit, balance, narration, CASE WHEN balance IS NULL THEN id END) * FROM transactions
-  ORDER BY case_id, account, date, debit, credit, balance, narration, CASE WHEN balance IS NULL THEN id END, id;
+  SELECT DISTINCT ON (case_id, account, date, time, debit, credit, balance, narration, ref, nth) *
+  FROM (SELECT *, row_number() OVER (PARTITION BY case_id, account, date, time, debit, credit, balance, narration, ref, file_id ORDER BY id) AS nth FROM transactions) t
+  ORDER BY case_id, account, date, time, debit, credit, balance, narration, ref, nth, id;
 
 -- Every phone, handset, account, IP and name with the row it came from. Powers links between cases.
 CREATE OR REPLACE VIEW identifiers AS

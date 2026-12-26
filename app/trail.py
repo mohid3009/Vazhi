@@ -7,6 +7,8 @@ match is one of:
   possible  same amount at about the same time. Never more than a lead.
   unknown   nothing was found
   ends      cash, cheque, shop or bank charge
+
+An edge is also marked possible if it was only reached through a possible match.
 """
 from collections import defaultdict
 from datetime import datetime, time
@@ -15,6 +17,7 @@ from app import db
 
 ENDS = {"ATM", "CASH", "CHEQUE", "POS", "CHARGES", "INTEREST"}
 MAX_HOPS, MAX_ACCOUNTS = 6, 200
+REF_DAYS = 3                # days a bank may take to credit a payment. The same reference later is another payment
 CLOCK_SLACK = 2             # minutes a receiving bank's clock may run behind
 
 
@@ -51,9 +54,12 @@ class Book:
                 self.periods[a["number"]].append((a["starts"], a["ends"]))
         # Credits that are already explained by a reference in another statement.
         self.explained = {c["id"] for t in rows if t["debit"] and t["ref"] for c in self.refs[t["ref"]]
-                          if c["account"] != t["account"] and c["credit"] == t["debit"]}
+                          if c["account"] != t["account"] and c["credit"] == t["debit"] and self._same_time(t, c)}
 
     # ---------- one payment ----------
+
+    def _same_time(self, d: dict, c: dict) -> bool:
+        return -1 <= (c["date"] - d["date"]).days <= REF_DAYS
 
     def _near(self, d: dict, c: dict) -> bool:
         if d["time"] and c["time"]:
@@ -67,7 +73,7 @@ class Book:
 
     def match(self, d: dict) -> list[dict]:
         """Where one debit went. More than one result means they are alternatives."""
-        same_ref = [c for c in self.refs.get(d["ref"], []) if c["account"] != d["account"]] if d["ref"] else []
+        same_ref = [c for c in self.refs.get(d["ref"], []) if c["account"] != d["account"] and self._same_time(d, c)] if d["ref"] else []
         warn = ["ref_amount"] if any(c["credit"] != d["debit"] for c in same_ref) else []
         found = [c for c in same_ref if c["credit"] == d["debit"]]
 
@@ -149,6 +155,7 @@ def trail(case_id: int, tx_id: int, book: Book | None = None) -> dict:
 
     node(f"account:{start['account']}", 0, "account", start["account"])
     followed, seen_credits = {start["id"]}, set()
+    leads: dict[int, list[int]] = defaultdict(list)         # transaction -> the ones it certainly led to
     queue = [(start, False, 0)] if start["debit"] else []
 
     def follow(c: dict, column: int) -> None:
@@ -157,6 +164,7 @@ def trail(case_id: int, tx_id: int, book: Book | None = None) -> dict:
         seen_credits.add(c["id"])
         nodes[f"account:{c['account']}"]["rapid"] |= bool(book.is_rapid(c))
         for t, mixed in book.onward(c):
+            leads[c["id"]].append(t["id"])
             if t["id"] not in followed:
                 followed.add(t["id"])
                 queue.append((t, mixed, column))
@@ -179,18 +187,30 @@ def trail(case_id: int, tx_id: int, book: Book | None = None) -> dict:
                     limits.add("accounts")
                     continue
                 node(nid, column + 1, "account", m["to"])
+            if c and m["match"] != "possible":
+                leads[d["id"]].append(c["id"])
             edges.append({"id": f"{d['id']}-{c['id'] if c else 'none'}", "source": f"account:{d['account']}", "target": nid, "amount": d["debit"],
-                          "date": d["date"], "time": d["time"], "match": m["match"], "warnings": m["warnings"], "mixed": mixed, "mode": d["mode"],
+                          "date": d["date"], "time": d["time"], "match": m["match"], "from": d["id"], "warnings": m["warnings"], "mixed": mixed, "mode": d["mode"],
                           "round": book.is_round(d["debit"]), "proof": [{**source(t), "raw": t["raw"]} for t in (d, c) if t]})
             if c:
                 follow(c, nodes[nid]["column"])
+
+    sure, todo = set(), [start["id"]]
+    while todo:
+        i = todo.pop()
+        if i not in sure:
+            sure.add(i)
+            todo += leads[i]
+    for e in edges:
+        e["possible"] = e["match"] == "possible" or e.pop("from") not in sure
+        e.pop("from", None)
 
     first, unknown = [], []
     for n in nodes.values():
         if n["kind"] != "account" or (start["debit"] and n["number"] == start["account"]):
             continue
         incoming = [e for e in edges if e["target"] == n["id"]]
-        only_possible = bool(incoming) and all(e["match"] == "possible" for e in incoming)
+        only_possible = n["number"] != start["account"] and bool(incoming) and all(e["possible"] for e in incoming)
         last = next((t for t in reversed(book.accounts.get(n["number"], [])) if t["balance"] is not None), None)
         if last:
             first.append({"node": n["id"], "number": n["number"], "holder": n["holder"], "balance": last["balance"], "date": last["date"], "time": last["time"],

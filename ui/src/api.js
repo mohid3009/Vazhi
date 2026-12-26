@@ -78,7 +78,7 @@ export function when(d, time) {
   return `${day} ${month} ${y}` + (clock ? ` ${clock.slice(0, 5)}` : "");
 }
 export const place = (s) => [s.row_no ?? s.row, s.page].some((x) => x != null)
-  ? [s.page != null && t("page", { n: s.page }), (s.row_no ?? s.row) != null && t("row", { n: s.row_no ?? s.row })].filter(Boolean).join(", ") : "";
+  ? [s.page != null && t(/\.xls/i.test(s.file ?? s.path) ? "sheet" : "page", { n: s.page }), (s.row_no ?? s.row) != null && t("row", { n: s.row_no ?? s.row })].filter(Boolean).join(", ") : "";
 export const fileName = (path) => path.split("/").pop();
 
 // ---------- the record panel ----------

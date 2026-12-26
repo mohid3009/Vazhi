@@ -1,5 +1,6 @@
 """The app's own PostgreSQL: started with the app, on this computer only, stopped with it."""
 import json
+import msvcrt
 import os
 import secrets
 import socket
@@ -15,6 +16,23 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("CASE_DATA", ROOT / "data"))
 _dsn: dict[str, dict] = {}
 _pool: ConnectionPool | None = None
+_lock = None
+
+
+class AlreadyOpen(Exception):
+    """Another copy of the app is using this data folder."""
+
+
+def lock(data: Path):
+    """Held until this program ends, even if it crashes. Two copies would stop each other's database."""
+    f = (data / "app.lock").open("a")
+    try:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        f.close()
+        raise AlreadyOpen from None
+    return f
 
 
 def _bin(name: str) -> str:
@@ -32,10 +50,11 @@ def _run(*args: str) -> int:
 
 
 def start(data: Path | None = None) -> None:
-    global DATA, _pool
+    global DATA, _pool, _lock
     DATA = Path(data or DATA).resolve()
     cluster, secret = DATA / "pg", DATA / "secret.json"
     DATA.mkdir(parents=True, exist_ok=True)
+    _lock = lock(DATA)
     if not (cluster / "PG_VERSION").exists():
         keys = {"owner": secrets.token_urlsafe(32), "app": secrets.token_urlsafe(32)}
         secret.write_text(json.dumps(keys))
@@ -70,6 +89,8 @@ def stop() -> None:
     if _pool:
         _pool.close()
     _run(_bin("pg_ctl"), "-D", str(DATA / "pg"), "-m", "fast", "-w", "stop")
+    if _lock:
+        _lock.close()
 
 
 def connect(role: str = "app"):

@@ -30,6 +30,7 @@ def scan(case_id: int) -> None:
         if ours in path.resolve().parents or path.name.startswith("~$"):
             continue            # generated documents and Excel lock files are never evidence
         rel = path.relative_to(folder).as_posix()
+        digest, size = "", 0
         try:
             digest, size = sha256(path), path.stat().st_size
             if rel in known:
@@ -38,10 +39,10 @@ def scan(case_id: int) -> None:
                 continue
             kind, status, reason = file_kind(path)
             record_type = detect(path, kind) if status == "ready" else "Other"
-        except OSError:
+        except Exception:           # one bad file must not hide the rest
             if rel in known:
                 continue
-            digest, size, kind, status, reason, record_type = "", 0, "unsupported", "unsupported", "The file could not be opened", "Other"
+            kind, status, reason, record_type = "unsupported", "unsupported", "The file could not be opened", "Other"
         if digest and digest in hashes:
             status, reason = "duplicate", f"Same contents as {hashes[digest]}"
         hashes.setdefault(digest, rel)
@@ -63,28 +64,34 @@ def choose(case_id: int, files: list[dict]) -> list[str]:
     return names
 
 
+def _fail(f: dict, reason: str) -> None:
+    """If an earlier import of this file worked, its records stay in use, and the officer is told."""
+    kept = next((t for t, table in _TABLES.items() if db.one(f"SELECT 1 FROM {table} WHERE file_id = %s LIMIT 1", f["id"])), None)
+    if kept:
+        db.run("UPDATE source_files SET status = 'imported', record_type = %s, reason = %s WHERE id = %s", kept, f"The last import failed: {reason}. The earlier records are still in use.", f["id"])
+    else:
+        db.run("UPDATE source_files SET status = 'failed', reason = %s WHERE id = %s", reason, f["id"])
+
+
 def import_file(f: dict) -> None:
     """All or nothing: an interrupted import leaves no half-read file behind."""
     folder = Path(db.one("SELECT folder FROM cases WHERE id = %s", f["case_id"])["folder"])
     path = folder / f["path"]
     try:
         if sha256(path) != f["sha256"]:
-            db.run("UPDATE source_files SET status = 'failed', changed = true, reason = %s WHERE id = %s",
-                   "This file has changed since it was first read", f["id"])
-            return
+            db.run("UPDATE source_files SET changed = true WHERE id = %s", f["id"])
+            return _fail(f, "This file has changed since it was first read")
         result = parse(path, f["kind"], f["record_type"])
     except Unreadable as e:
-        db.run("UPDATE source_files SET status = 'failed', reason = %s WHERE id = %s", str(e), f["id"])
-        return
+        return _fail(f, str(e))
     except OSError:
-        db.run("UPDATE source_files SET status = 'failed', reason = 'The file could not be opened' WHERE id = %s", f["id"])
-        return
+        return _fail(f, "The file could not be opened")
     own = {"case_id": f["case_id"], "file_id": f["id"]}
     with db.connect() as c:
         for table in (*_TABLES.values(), "accounts", "rejected_rows"):
             c.execute(f"DELETE FROM {table} WHERE file_id = %s", (f["id"],))
         for table, rows in ((_TABLES[f["record_type"]], result.rows), ("rejected_rows", result.rejected),
-                            ("accounts", [result.account] if result.account else [])):
+                            ("accounts", result.accounts)):
             if rows:
                 cols = [*own, *rows[0]]
                 with c.cursor().copy(f"COPY {table} ({', '.join(cols)}) FROM STDIN") as copy:
@@ -102,7 +109,7 @@ def work_once() -> bool:
     try:
         import_file(f)
     except Exception as e:          # one bad file must not stop the rest; record the kind of error, never the contents
-        db.run("UPDATE source_files SET status = 'failed', reason = %s WHERE id = %s", f"Unexpected problem ({type(e).__name__})", f["id"])
+        _fail(f, f"Unexpected problem ({type(e).__name__})")
     return True
 
 

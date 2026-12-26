@@ -87,9 +87,11 @@ def current(request: Request) -> dict:
     if time.monotonic() - s["seen"] > db.setting("lock_minutes") * 60:
         del _sessions[request.cookies["session"]]
         refuse(401, "locked")
-    user = db.one("SELECT id, username, full_name, role FROM users WHERE id = %s AND active", s["user"])
+    user = db.one("SELECT id, username, full_name, role, must_change FROM users WHERE id = %s AND active", s["user"])
     if not user:
         refuse(401, "login")
+    if user["must_change"] and request.url.path not in ("/api/state", "/api/password", "/api/logout"):
+        refuse(403, "change_password")          # an administrator knows this password, so it opens nothing
     if request.headers.get("x-background") != "1":          # progress checks do not count as activity
         s["seen"] = time.monotonic()
     return user
@@ -138,9 +140,9 @@ def _hash(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt(12)).decode()
 
 
-def _add_user(u: NewUser, role: str) -> None:
+def _add_user(u: NewUser, role: str, must_change: bool = False) -> None:
     try:
-        db.run("INSERT INTO users (username, full_name, role, password_hash) VALUES (%s, %s, %s, %s)", u.username.lower(), u.full_name, role, _hash(u.password))
+        db.run("INSERT INTO users (username, full_name, role, password_hash, must_change) VALUES (%s, %s, %s, %s, %s)", u.username.lower(), u.full_name, role, _hash(u.password), must_change)
     except psycopg.errors.UniqueViolation:
         refuse(409, "username_taken")
 
@@ -202,6 +204,23 @@ def logout(request: Request, user: dict = Depends(current)):
     return {}
 
 
+class NewPassword(BaseModel):
+    old: str = Field(max_length=200)
+    password: str = Field(min_length=10, max_length=72)
+
+
+@app.post("/api/password")
+def own_password(p: NewPassword, user: dict = Depends(current)):
+    row = db.one("SELECT password_hash FROM users WHERE id = %s", user["id"])
+    if not bcrypt.checkpw(p.old.encode()[:72], row["password_hash"].encode()):
+        refuse(422, "wrong_password")
+    if p.old == p.password:
+        refuse(422, "same_password")
+    db.run("UPDATE users SET password_hash = %s, must_change = false WHERE id = %s", _hash(p.password), user["id"])
+    db.audit(user["username"], "changed own password")
+    return {}
+
+
 # ---------- administrator ----------
 
 @app.get("/api/users")
@@ -211,7 +230,7 @@ def users(_: dict = Depends(admin)):
 
 @app.post("/api/users")
 def add_user(u: NewUser, me: dict = Depends(admin)):
-    _add_user(u, u.role)
+    _add_user(u, u.role, True)
     db.audit(me["username"], f"added user {u.username.lower()}")
     return {}
 
@@ -225,13 +244,15 @@ class UserChange(BaseModel):
 def change_user(user_id: int, c: UserChange, me: dict = Depends(admin)):
     if c.active is False and user_id == me["id"]:
         refuse(409, "yourself")
-    row = db.one("UPDATE users SET active = coalesce(%s, active), password_hash = coalesce(%s, password_hash) WHERE id = %s RETURNING username",
-                 c.active, _hash(c.password) if c.password else None, user_id)
+    row = db.one("UPDATE users SET active = coalesce(%s, active), password_hash = coalesce(%s, password_hash), must_change = must_change OR %s WHERE id = %s RETURNING username",
+                 c.active, _hash(c.password) if c.password else None, bool(c.password) and user_id != me["id"], user_id)
     if not row:
         refuse(404, "not_found")
     for token in [t for t, s in _sessions.items() if s["user"] == user_id and user_id != me["id"]]:
         _sessions.pop(token, None)
-    db.audit(me["username"], f"changed user {row['username']}")
+    for done, action in ((c.password, "reset password of"), (c.active is True, "turned on"), (c.active is False, "turned off")):
+        if done:
+            db.audit(me["username"], f"{action} {row['username']}")
     return {}
 
 
@@ -444,6 +465,10 @@ def import_files(chosen: list[Chosen], case: dict = Depends(own_case)):
 
 @app.get("/api/cases/{case_id}/files/{file_id}/rejected")
 def rejected(file_id: int, offset: int = 0, case: dict = Depends(own_case)):
+    f = db.one("SELECT path FROM source_files WHERE case_id = %s AND id = %s", case["id"], file_id)
+    if not f:
+        refuse(404, "not_found")
+    log(case, "viewed rejected rows", f["path"])
     return db.query("SELECT row_no, page, raw, reason FROM rejected_rows WHERE case_id = %s AND file_id = %s ORDER BY id LIMIT 200 OFFSET %s", case["id"], file_id, max(offset, 0))
 
 
@@ -497,6 +522,7 @@ class Button(BaseModel):
 
 @app.get("/api/cases/{case_id}/messages")
 def messages(case: dict = Depends(own_case)):
+    log(case, "opened chat history")
     return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 500) m ORDER BY id", case["id"], case["user"]["id"])
 
 
@@ -528,13 +554,18 @@ def transactions(q: str = Query("", max_length=80), case: dict = Depends(own_cas
     if text:
         sql = " AND (t.account LIKE %s OR t.narration ILIKE %s OR t.debit::text LIKE %s OR t.credit::text LIKE %s)"
         args = [f"%{text}%", f"%{text}%", f"{text}%", f"{text}%"]
-    return db.query("SELECT t.id, t.account, t.date, t.time, t.narration, t.debit, t.credit, t.balance, t.mode, t.case_id, f.path AS file, t.row_no, t.page FROM tx t JOIN source_files f ON f.id = t.file_id "
+    rows = db.query("SELECT t.id, t.account, t.date, t.time, t.narration, t.debit, t.credit, t.balance, t.mode, t.case_id, f.path AS file, t.row_no, t.page FROM tx t JOIN source_files f ON f.id = t.file_id "
                     f"WHERE t.case_id = %s{sql} ORDER BY greatest(t.debit, t.credit) DESC, t.debit IS NULL, t.id LIMIT 200", case["id"], *args)
+    log(case, "searched transactions", ", ".join(sorted({r["file"] for r in rows})))
+    return rows
 
 
 @app.get("/api/cases/{case_id}/trail")
-def money_trail(transaction: int | None = None, case: dict = Depends(own_case)):
+def money_trail(transaction: int | None = None, file: str | None = None, row_no: int | None = None, page: int | None = None, case: dict = Depends(own_case)):
+    """Follows one payment, given by its number or by the record it came from. Without either, the largest first payment."""
     book = Book(case["id"])
+    if file is not None:
+        transaction = next((t["id"] for t in book.rows.values() if (t["file"], t["row_no"], t["page"]) == (file, row_no, page)), -1)
     if transaction is None:
         first = next(iter(book.roots()), None)
         if not first:
@@ -562,9 +593,11 @@ def path(a: str, b: str, case: dict = Depends(own_case)):
 @app.get("/api/cases/{case_id}/proof")
 def proof(link: str, offset: int = 0, case: dict = Depends(own_case)):
     try:
-        return graph.proof(case["id"], link, max(offset, 0))
+        rows = graph.proof(case["id"], link, max(offset, 0))
     except (ValueError, KeyError):
         refuse(404, "not_found")
+    log(case, "viewed records of a link", ", ".join(sorted({r["file"] for r in rows})))
+    return rows
 
 
 @app.get("/api/cases/{case_id}/profile")
@@ -576,7 +609,9 @@ def profile(kind: Literal["phone", "imei", "account"], value: str, case: dict = 
 
 @app.get("/api/cases/{case_id}/matches")
 def case_matches(case: dict = Depends(own_case)):
-    return graph.matches(case["id"])
+    found = graph.matches(case["id"])
+    log(case, "viewed shared records", ", ".join(sorted({r["file"] for m in found for r in [*m["here"], *m["there"]]})))
+    return found
 
 
 @app.get("/api/cases/{case_id}/row")
@@ -630,6 +665,7 @@ def _template(d: NewDocument, case: dict) -> dict:
 
 @app.post("/api/cases/{case_id}/documents/fields")
 def document_fields(d: NewDocument, case: dict = Depends(own_case)):
+    log(case, "prepared document")
     return docs.prepare(case, case["user"], _template(d, case), d.values, d.subject)
 
 

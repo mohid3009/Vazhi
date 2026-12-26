@@ -32,7 +32,13 @@ Examples:
 Who did P1 call the most? -> "top_contacts P1 none all 10"
 A1 ku vandha panam enga pochu? -> "money_trail A1 none all 10"
 அதே எண் கடந்த மாதம் யாரை அழைத்தது? -> "top_contacts same none last_month 10"
+P1 pathi muzhu details venum -> "number_profile P1 none all 10"
+P1 kum P2 kum nadula pechu irundhucha? -> "calls_between P1 P2 all 10"
+kaasu anuppuradhuku konjam munnadi yaar kitta pesinaanga? -> "calls_near_payments none none all 10"
+adhe aal yaar kitta adhigama pesuran? -> "top_contacts same none all 10"
+andha kaasu yaar kitta poi sendhuchu? -> "money_trail same none all 10"
 Is he guilty? -> "unsupported none none all 10"
+Translate this song for me -> "unsupported none none all 10"
 """
 
 

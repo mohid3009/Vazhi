@@ -89,11 +89,9 @@ def number_profile(case_id, *, subject, period=None, hours=None, **_):
             f.put("handset", h["imei"], p, graph.proof(case_id, f"handset|imei:{h['imei']}|phone:{p}", limit=MAX_SOURCES))
         for a in info["accounts"]:
             f.put("registered_account", a["number"], p, [a])
-        ips: dict = {}
-        for s in info["sessions"]:
-            ips.setdefault(s["public_ip"] or s["src_ip"] or s["dst_ip"], []).append(s)
-        for ip, ss in list(ips.items())[:3]:
-            f.put("ip_session", len(ss), ip, ss)
+        for x in ip_sessions(case_id, subject=Item("P", p), limit=3).facts:
+            if x.label == "ip_session":
+                f.append(replace(x, key=f"F{len(f) + 1}"))
         for c in info["cases"]:
             f.put("also_in_case", c["crime_no"], p, c["rows"])
     return _result("number_profile", f, subject, period, hours)
@@ -210,61 +208,93 @@ def amount_fits(t: dict, value: str) -> bool:
     return any(a >= n if value[0] == "≥" else a <= n if value[0] == "≤" else a == n for a in given)
 
 
-def _start(case_id: int, book: Book, subject: Item | None, period) -> dict | None:
-    """The payment a trail begins at: the largest one that fits the question."""
+def _fitting(case_id: int, book: Book, items: list[Item], period) -> list[dict]:
+    """Payments that fit every amount, account, person and date in the question."""
+    rows = [t for t in book.rows.values() if not period or period[0] <= t["date"] <= period[1]]
+    amounts = [i.value for i in items if i.kind == "M"]
+    signed = [a for a in amounts if a[0] in "≥≤"]
+    if signed and len(signed) < len(amounts):
+        raise MissingArgument("which_amount")
+    if amounts:                 # two limits are a range; two plain amounts are either one
+        rows = [t for t in rows if (all if signed else any)(amount_fits(t, a) for a in amounts)]
+    for i in items:
+        if i.kind != "M":
+            accounts = _accounts(case_id, i)
+            rows = [t for t in rows if t["account"] in accounts or t["party_account"] in accounts or (i.kind == "H" and (t["party"] or "").upper() == i.value.upper())]
+    return rows
+
+
+def _start(case_id: int, book: Book, subject: Item | None, period, other: Item | None = None) -> tuple[dict | None, list[dict]]:
+    """-> (the payment a trail begins at, every payment that fits the question). The largest one is followed."""
     inside = lambda t: not period or period[0] <= t["date"] <= period[1]
     if not subject:
-        return next(filter(inside, book.roots()), None)
-    if subject.kind == "M":
-        rows = [t for t in book.rows.values() if amount_fits(t, subject.value)]
+        rows = list(filter(inside, book.roots()))
+    elif other or subject.kind == "M":
+        rows = _fitting(case_id, book, [i for i in (subject, other) if i], period)
         rows.sort(key=lambda t: (t["debit"] is None, t["date"], t["time"] or datetime.min.time(), t["id"]))
-        return next(filter(inside, rows), None)
-    rows = [t for a in _accounts(case_id, subject) for t in book.accounts.get(a, []) if inside(t)]
-    return max(rows, key=lambda t: (t["credit"] or 0, t["debit"] or 0), default=None) if any(t["credit"] for t in rows) else max(rows, key=lambda t: t["debit"], default=None)
+    else:
+        rows = [t for a in _accounts(case_id, subject) for t in book.accounts.get(a, []) if inside(t)]
+        rows = sorted([t for t in rows if t["credit"]] or rows, key=lambda t: -(t["credit"] or t["debit"]))
+    return (rows[0] if rows else None), rows
 
 
 _EDGE = {"matched": "payment", "named": "payment", "missing": "payment_missing", "possible": "payment_possible", "unknown": "payment_unknown", "ends": "payment_ends"}
 
 
+def _put_edge(f: _Facts, t: dict, e: dict) -> None:
+    number = {n["id"]: n["number"] for n in t["nodes"]}
+    if e["possible"] and e["match"] != "possible":          # the step itself is on record, but it may not be this money
+        label, about = "payment_after_possible", number[e["source"]]
+    else:
+        label, about = _EDGE[e["match"]], {"unknown": number[e["source"]], "ends": e["mode"]}.get(e["match"], number[e["target"]])
+    f.put(label, rupees(e["amount"]), about, e["proof"])
+
+
+def _put_balance(f: _Facts, a: dict) -> None:
+    f.put("last_balance_possible" if a["possible"] else "last_balance", f"{rupees(a['balance'])} ({_at(a)})", a["number"], a["proof"])
+
+
 def _trail_facts(f: _Facts, t: dict, most: int = 20) -> None:
-    names = {n["id"]: n for n in t["nodes"]}
     for e in t["edges"][:most]:
-        to = names[e["target"]]
-        about = {"unknown": names[e["source"]]["number"], "ends": e["mode"]}.get(e["match"], to["number"])
-        f.put(_EDGE[e["match"]], rupees(e["amount"]), about, e["proof"])
+        _put_edge(f, t, e)
+    left = t["edges"][most:]
+    f.put("more_steps", len(left), "", [r for e in left for r in e["proof"]]) if left else None
     for n in t["nodes"]:
         if n["rapid"]:
             rows = [r for e in t["edges"] if n["id"] in (e["source"], e["target"]) for r in e["proof"]]
             f.put("rapid", n["number"], "", rows)
     for a in t["act_first"][:5]:
-        f.put("last_balance", f"{rupees(a['balance'])} ({_at(a)})", a["number"], a["proof"])
+        _put_balance(f, a)
 
 
-def money_trail(case_id, *, subject=None, period=None, **_):
-    if subject and subject.value[0] in "≥≤":        # several payments fit, so list them all rather than follow one
-        return find_transactions(case_id, subject=subject, period=period)
+def money_trail(case_id, *, subject=None, other=None, period=None, **_):
+    if any(i and i.value[0] in "≥≤" for i in (subject, other)):        # several payments fit, so list them all rather than follow one
+        return find_transactions(case_id, subject=subject, other=other, period=period)
     f, book = _Facts(), Book(case_id)
-    start = _start(case_id, book, subject, period)
+    start, fitting = _start(case_id, book, subject, period, other)
     if start:
-        _trail_facts(f, trail(case_id, start["id"], book))
+        t = trail(case_id, start["id"], book)
+        f.put("trail_start", rupees(start["debit"] or start["credit"]), f"{start['account']}, {_at(start)}", [start])
+        shown = {(r["file"], r["row_no"], r["page"]) for e in t["edges"] for r in e["proof"]} | {(start["file"], start["row_no"], start["page"])}
+        others = [x for x in fitting if (x["file"], x["row_no"], x["page"]) not in shown]
+        f.put("trail_others", len(others), "", others)
+        _trail_facts(f, t)
     return _result("money_trail", f, subject, period)
 
 
-def find_transactions(case_id, *, subject=None, period=None, hours=None, limit=10, **_):
+def find_transactions(case_id, *, subject=None, other=None, period=None, hours=None, limit=10, **_):
     f, book = _Facts(), Book(case_id)
-    rows = list(book.rows.values())
-    if subject and subject.kind == "M":
-        rows = [t for t in rows if amount_fits(t, subject.value)]
-    elif subject:
-        accounts = _accounts(case_id, subject)
-        rows = [t for t in rows if t["account"] in accounts or t["party_account"] in accounts or (subject.kind == "H" and (t["party"] or "").upper() == subject.value.upper())]
-    if period:
-        rows = [t for t in rows if period[0] <= t["date"] <= period[1]]
+    rows, untimed = _fitting(case_id, book, [i for i in (subject, other) if i], period), []
+    if hours and hours[0] != hours[1] % 24:
+        start, end = hours[0], hours[1] % 24 or 24
+        untimed = [t for t in rows if not t["time"]]
+        rows = [t for t in rows if t["time"] and ((start <= t["time"].hour < end) if start < end else (t["time"].hour >= start or t["time"].hour < end))]
     rows.sort(key=lambda t: (t["date"], t["time"] or datetime.min.time(), t["account"], t["seq"]))
     for t in rows[:limit]:
         f.put("tx_out" if t["debit"] else "tx_in", rupees(t["debit"] or t["credit"]), f"{t['account']}, {_at(t)}", [t])
     f.put("more_rows", len(rows) - limit, "", rows[limit:])
-    return _result("find_transactions", f, subject, period)
+    f.put("no_time", len(untimed), "", untimed)
+    return _result("find_transactions", f, subject, period, hours)
 
 
 # ---------- internet, links, whole case ----------
@@ -354,7 +384,7 @@ def next_steps(case_id, **_):
     if start:
         t = trail(case_id, start["id"], book)
         into = lambda nid: [r for e in t["edges"] if e["target"] == nid for r in e["proof"]]
-        for a in t["no_statement"][:3]:
+        for a in [a for a in t["no_statement"] if not a["possible"]][:3]:
             f.put("step_statement", rupees(a["received"]), a["number"], into(a["node"]))
         for e in t["edges"]:
             if len(f) < 9 and e["match"] in ("missing", "possible", "unknown"):
@@ -377,9 +407,9 @@ def _summary(case_id: int) -> _Facts:
     if start:
         t = trail(case_id, start["id"], book)
         for e in t["edges"][:1]:
-            f.put("payment", rupees(e["amount"]), next(n["number"] or "?" for n in t["nodes"] if n["id"] == e["target"]), e["proof"])
-        for a in t["act_first"][:2]:
-            f.put("last_balance", f"{rupees(a['balance'])} ({_at(a)})", a["number"], a["proof"])
+            _put_edge(f, t, e)
+        for a in sorted(t["act_first"], key=lambda a: a["possible"])[:2]:
+            _put_balance(f, a)
     for x in (connections(case_id).facts if len(f) else [])[:3]:
         f.append(replace(x, key=f"F{len(f) + 1}"))
     return f

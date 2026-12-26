@@ -4,6 +4,7 @@
     --data FOLDER   keep the database and documents somewhere else
 """
 import argparse
+import ctypes
 import socket
 import threading
 import time
@@ -30,7 +31,12 @@ def main() -> None:
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--data", type=Path)
     a = p.parse_args()
-    db.start(a.data)
+    try:
+        db.start(a.data)
+    except db.AlreadyOpen:
+        text = "Case Desk is already open.\n\nCase Desk ஏற்கனவே திறந்துள்ளது."
+        print(text) if a.browser else ctypes.windll.user32.MessageBoxW(None, text, "Case Desk", 0x40)
+        return
     try:
         from app import main as web
         web.startup()
