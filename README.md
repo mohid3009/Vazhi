@@ -1,0 +1,82 @@
+# Case Desk
+
+An offline desktop app for cybercrime investigators. It reads call records, IP records, subscriber forms and bank
+statements from one case folder, then answers questions about them in Tamil, English or Tamil typed in English letters.
+Every answer shows the file and row it came from. Nothing leaves the computer.
+
+Two screens go beyond question and answer:
+
+- **Money trail** follows a payment from account to account. Solid lines are in the records, dashed lines need checking.
+  It lists the accounts to act on first, by last known balance, and the accounts whose statements are still missing.
+- **Case graph** links phones, handsets, accounts and other cases. Click any link to see the rows behind it.
+
+All data in this repository is synthetic.
+
+## How it works
+
+The language model does one job: it turns a question into one of 16 fixed searches. Ordinary code runs the search, does
+the arithmetic, and fills in every number, name and date. The model can also order and join sentences in summaries, and
+that text is checked before it is shown. So a wrong model choice can give the wrong search, but not an invented value.
+
+| Part | Where |
+|---|---|
+| Reading files | `app/parse.py`, `app/intake.py` |
+| Private PostgreSQL database | `app/db.py`, `app/db.sql` |
+| Money trail, case graph, searches | `app/trail.py`, `app/graph.py`, `app/analysis.py` |
+| Question handling and the model | `app/ai/` ([how the model was chosen](docs/MODEL.md)) |
+| Letters and reports | `app/docs.py` |
+| Web routes and desktop window | `app/main.py`, `app/desktop.py` |
+| Screens | `ui/src/` |
+
+## Set up (Windows)
+
+Needs Python 3.12, Node 22 or later, and PostgreSQL 16 in `C:\Program Files\PostgreSQL\16`. The app makes its own
+private database in `data/` and does not touch any other PostgreSQL database.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+cd ui; npm install; npm run build; cd ..
+```
+
+Put the llama.cpp Windows CPU build in `runtime/` and the model file named in `models/manifest.json` in `models/`.
+After that, no internet connection is needed.
+
+## Run
+
+```powershell
+.venv\Scripts\python -m app.desktop
+```
+
+The first person to open it creates the administrator account. The administrator adds officers. Officers open cases.
+
+To try it without real records, make two sample cases and choose one as a case folder:
+
+```powershell
+.venv\Scripts\python -m sample.generate C:\SampleCases
+```
+
+## Test
+
+```powershell
+.venv\Scripts\python -m pytest
+cd ui; npm test
+```
+
+`python -m eval.run --model models/manifest.json --split dev` scores a model on the question list.
+
+## Before real use
+
+- **A fluent Tamil speaker must check** `ui/src/strings.js`, `app/ai/wording.json` and the Tamil letter.
+- **A legal expert must check** `app/ai/legal.json`. Until `checked_by` is filled in, the app shows no law sections.
+- **Turn on BitLocker.** The app does not encrypt its database or documents itself.
+- Try it on the slowest computer it will run on, and with real layouts from each bank and operator.
+
+## Limits
+
+- Scanned PDFs are listed as "Needs OCR" and are not read.
+- The automatic order and warnings on imported files are in English only.
+- The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".
+- If Windows ends the app by force, its database keeps running until the app is next opened and closed.
+
+The graph drawing and visual theme are adapted from the author's earlier project, Abyss.

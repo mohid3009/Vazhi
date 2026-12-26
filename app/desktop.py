@@ -16,7 +16,7 @@ from app import db
 
 class Bridge:
     """The only thing the page can ask Windows for: the folder picker."""
-    window = None
+    _window = None
 
     def pick_folder(self) -> str | None:
         import webview
