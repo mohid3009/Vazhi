@@ -105,7 +105,7 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
 
 
 def _finish(case_id: int, user_id: int, action: str, answer: Answer, store, model) -> Answer:
-    store.save_message(case_id, user_id, "assistant", answer.text)
+    store.save_message(case_id, user_id, "assistant", answer.text, action, answer)
     try:
         info = model.info
     except ModelUnavailable:

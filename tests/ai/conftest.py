@@ -2,6 +2,9 @@ import json
 
 import pytest
 
+from app.ai.tools import REGISTRY
+from eval import fakes
+
 from app.ai.server import ModelInfo, ModelUnavailable
 
 
@@ -52,7 +55,7 @@ class MemoryStore:
     def save_turn(self, case_id, user_id, turn):
         self.saved_turns.setdefault((case_id, user_id), []).append(turn)
 
-    def save_message(self, case_id, user_id, role, text):
+    def save_message(self, case_id, user_id, role, text, tool=None, answer=None):
         self.messages.append((case_id, user_id, role, text))
 
     def audit(self, case_id, user_id, action, files, model):
@@ -72,3 +75,9 @@ def dead_model():
 @pytest.fixture
 def store():
     return MemoryStore()
+
+
+@pytest.fixture(autouse=True)
+def fake_tools(monkeypatch):
+    for name, tool in fakes.tools().items():
+        monkeypatch.setitem(REGISTRY, name, tool)

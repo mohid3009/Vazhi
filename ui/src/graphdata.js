@@ -1,0 +1,68 @@
+// Case records -> what the graph shows. Based on abyss, but links use exact ids and are never guessed from titles.
+export const CONTACTS_EACH = 50;
+
+export const matchesQuery = (n, query) => {
+  const q = query.trim().toLowerCase();
+  return !q || n.value.toLowerCase().includes(q) || (n.name ?? "").toLowerCase().includes(q);
+};
+
+// start: ids whose links are shown, or null for the whole case.
+// A start item shows every handset, account and case link, and its 50 most frequent contacts.
+export function graphData(g, { start = null, minCalls = 1, services = false, kinds = null, path = null } = {}) {
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  if (path) {
+    const ids = new Set(path.flatMap((l) => [l.source, l.target]));
+    return finish(g, byId, ids, path);
+  }
+  const allowed = (n) => (services || !n.service) && (!kinds || kinds.has(n.kind));
+  let links = g.links.filter((l) => allowed(byId.get(l.source)) && allowed(byId.get(l.target)));
+  const ids = new Set();
+  if (start) {
+    const keep = new Set();
+    for (const id of start) {
+      if (!byId.has(id)) continue;
+      ids.add(id);
+      const mine = links.filter((l) => l.source === id || l.target === id);
+      const calls = mine.filter((l) => l.kind === "called" && l.count >= minCalls).sort((a, b) => b.count - a.count).slice(0, CONTACTS_EACH);
+      for (const l of [...mine.filter((l) => l.kind !== "called"), ...calls]) keep.add(l);
+    }
+    links = links.filter((l) => keep.has(l));
+  } else {
+    links = links.filter((l) => l.kind !== "called" || l.count >= minCalls);
+  }
+  for (const l of links) ids.add(l.source).add(l.target);
+  return finish(g, byId, ids, links);
+}
+
+// Copies, because the drawing library writes positions into what it is given.
+function finish(g, byId, ids, links) {
+  const degree = new Map();
+  for (const l of links) for (const id of [l.source, l.target]) degree.set(id, (degree.get(id) ?? 0) + 1);
+  const nodes = [...ids].map((id) => ({ ...byId.get(id), degree: degree.get(id) ?? 0 }));
+  return { nodes, links: links.map((l) => ({ ...l })), hidden: g.nodes.length - nodes.length };
+}
+
+// Fixed places for the money trail: one column for each hop, earliest at the top.
+export function trailLayout(trail) {
+  const arrived = new Map();
+  for (const e of trail.edges) {
+    const at = `${e.date}T${e.time ?? "99"}`;
+    if (!arrived.has(e.target) || at < arrived.get(e.target)) arrived.set(e.target, at);
+  }
+  const columns = new Map();
+  for (const n of trail.nodes) (columns.get(n.column) ?? columns.set(n.column, []).get(n.column)).push(n);
+  const nodes = [];
+  for (const [c, ns] of columns) {
+    ns.sort((a, b) => (arrived.get(a.id) ?? "").localeCompare(arrived.get(b.id) ?? ""));
+    ns.forEach((n, i) => nodes.push({ ...n, degree: 2, fx: c * 190, fy: (i - (ns.length - 1) / 2) * 84 }));
+  }
+  const column = new Map(trail.nodes.map((n) => [n.id, n.column]));
+  const seen = new Map();
+  const links = trail.edges.map((e) => {
+    const pair = `${e.source}|${e.target}`, nth = seen.get(pair) ?? 0;
+    seen.set(pair, nth + 1);
+    const back = column.get(e.target) <= column.get(e.source);
+    return { ...e, curve: back ? 0.35 : nth * 0.28 };       // so two payments, or money coming back, never hide each other
+  });
+  return { nodes, links };
+}

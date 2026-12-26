@@ -1,0 +1,269 @@
+"""Login, roles, chat with real records, documents and exports, through the web routes."""
+import hashlib
+import io
+import json
+import time
+
+import docx
+import pypdf
+import pytest
+from fastapi.testclient import TestClient
+
+from app import db, main
+from app.ai.server import ModelInfo, ModelUnavailable
+from sample.generate import A_4471, A_7750, S1
+
+PASSWORD = "test-only-password"
+
+
+class Model:
+    """Stands in for the language model. Always picks `line`."""
+    info = ModelInfo("fake", "1", "0" * 64)
+    line, up = "case_summary none none all 10", True
+
+    def ready(self): return self.up
+    def start(self): pass
+    def stop(self): pass
+
+    def complete(self, system, user, schema, *a, **k):
+        if not self.up:
+            raise ModelUnavailable("down")
+        return json.dumps(self.line if schema["type"] == "string" else {"text": ""})
+
+
+def client() -> TestClient:
+    return TestClient(main.app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+
+
+def sign_in(name: str) -> TestClient:
+    c = client()
+    assert c.post("/api/login", json={"username": name, "password": PASSWORD}).status_code == 200
+    return c
+
+
+@pytest.fixture(scope="module")
+def people(database, folders):
+    main.model = Model()
+    main.startup()
+    c = client()
+    assert c.get("/api/state").json()["setup"] is True
+    assert c.post("/api/setup", json={"username": "admin", "password": PASSWORD}).status_code == 200
+    assert c.post("/api/setup", json={"username": "again", "password": PASSWORD}).status_code == 403
+    boss = sign_in("admin")
+    for n in ("officer", "colleague"):
+        assert boss.post("/api/users", json={"username": n, "password": PASSWORD, "full_name": f"Test {n}"}).status_code == 200
+    me = sign_in("officer")
+    new = {"crime_no": "101/2026", "incident_date": "2026-11-12", "station": "Test Station", "district": "Chennai", "description": "Synthetic case"}
+    case = me.post("/api/cases", json=new).json()["id"]
+    url = f"/api/cases/{case}"
+    before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in folders["one"].rglob("*") if p.is_file()}
+    files = me.post(f"{url}/folder", json={"path": str(folders["one"])}).json()
+    assert len(files) == 14 and not any(f["rows_read"] for f in files)          # nothing is parsed before the officer confirms
+    ready = [{"id": f["id"], "record_type": f["record_type"]} for f in files if f["status"] == "ready" and f["record_type"] != "Other"]
+    assert me.post(f"{url}/import", json=ready).json() == {"queued": 11}
+    for _ in range(200):
+        files = me.get(f"{url}/files").json()
+        if not any(f["status"] in ("queued", "importing") for f in files):
+            break
+        time.sleep(0.1)
+    assert sum(f["status"] == "imported" for f in files) == 11
+    assert before == {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in folders["one"].rglob("*") if p.is_file()}
+    return {"admin": boss, "me": me, "other": sign_in("colleague"), "case": case, "url": url, "folder": folders["one"]}
+
+
+def test_login_is_needed_and_wrong_passwords_are_slowed(people):
+    assert client().get("/api/cases").status_code == 401
+    c = client()
+    codes = [c.post("/api/login", json={"username": "nobody", "password": "x"}).status_code for _ in range(6)]
+    assert codes == [401] * 5 + [429]
+    stored = db.one("SELECT password_hash FROM users WHERE username = 'officer'")["password_hash"]
+    assert stored.startswith("$2") and PASSWORD not in stored
+
+
+def test_every_case_route_refuses_admins_and_other_officers(people):
+    routes = [(m, r.path) for r in main.app.routes if getattr(r, "path", "").startswith("/api/cases/{case_id}") for m in r.methods]
+    assert len(routes) >= 20
+    for method, path in routes:
+        path = path.replace("{case_id}", str(people["case"])).replace("{file_id}", "1").replace("{doc_id}", "1")
+        for who in ("admin", "other"):
+            assert people[who].request(method, path, json={}).status_code == 403, (method, path, who)
+        assert client().request(method, path, json={}).status_code == 401
+    assert people["admin"].get("/api/cases").status_code == 403 and people["admin"].get("/api/templates").status_code == 403
+
+
+def test_officers_cannot_use_admin_routes(people):
+    for path in ("/api/users", "/api/audit", "/api/audit.csv", "/api/settings", "/api/models", "/api/anonymous-export"):
+        assert people["me"].get(path).status_code == 403, path
+
+
+def test_other_websites_cannot_reach_the_app(people):
+    assert people["me"].get("/api/cases", headers={"host": "evil.example"}).status_code == 403
+    assert people["me"].get("/api/cases", headers={"sec-fetch-site": "cross-site"}).status_code == 403
+
+
+def test_locks_after_no_activity(people, monkeypatch):
+    c = sign_in("officer")
+    now = time.monotonic()
+    monkeypatch.setattr(main.time, "monotonic", lambda: now + 29 * 60)
+    assert c.get("/api/cases", headers={"x-background": "1"}).status_code == 200        # does not count as activity
+    monkeypatch.setattr(main.time, "monotonic", lambda: now + 31 * 60)
+    r = c.get("/api/cases")
+    assert r.status_code == 401 and r.json()["error"] == "locked"
+
+
+def test_one_folder_for_each_case(people, tmp_path):
+    assert people["me"].post(people["url"] + "/folder", json={"path": str(tmp_path)}).status_code == 409
+
+
+def test_chat_answers_from_records_and_is_restored(people):
+    main.model.line = "top_contacts P1 none all 1"
+    q, a = people["me"].post(people["url"] + "/ask", json={"text": f"Who did {S1} call the most?"}).json()
+    assert "30 calls with 5000000020" in a["text"] and a["sources"][0]["file"].endswith("CDR_5000000001.csv")
+    s = a["sources"][0]
+    r = people["me"].get(people["url"] + "/row", params={"file": s["file"], "row_no": s["row"]}).json()
+    assert S1 in r["raw"] and len(r["sha256"]) == 64
+    main.model.line = "top_contacts same none all 1"
+    assert "30 calls" in people["me"].post(people["url"] + "/ask", json={"text": "and the same number?"}).json()[1]["text"]
+    assert len(sign_in("officer").get(people["url"] + "/messages").json()) == 4
+
+
+def test_chat_says_when_there_is_no_record(people):
+    main.model.line = "number_profile P1 none all 10"
+    a = people["me"].post(people["url"] + "/ask", json={"text": "who owns 5999999999"}).json()[1]
+    assert "not in this case's records" in a["text"] and a["sources"] == []
+
+
+def test_buttons_work_without_the_model(people):
+    main.model.up = False
+    try:
+        a = people["me"].post(people["url"] + "/press", json={"tool": "money_trail", "lang": "ta"}).json()[1]
+        assert "₹4,80,000" in a["text"] and a["sources"]
+        assert "menu" in people["me"].post(people["url"] + "/ask", json={"text": "hello"}).json()[1]["text"].lower()
+    finally:
+        main.model.up = True
+
+
+def test_screens(people):
+    me, url = people["me"], people["url"]
+    t = me.get(url + "/trail").json()
+    assert t["start"]["amount"] == 480000 and len(t["edges"]) == 10 and all(e["proof"][0]["raw"] for e in t["edges"])
+    g = me.get(url + "/graph").json()
+    assert me.get(url + "/proof", params={"link": g["links"][0]["id"]}).json()[0]["raw"]
+    assert me.get(url + "/proof", params={"link": "bad"}).status_code == 404
+    p = me.get(url + "/profile", params={"kind": "phone", "value": S1}).json()
+    assert p["subscribers"][0]["name"] == "Murugan S" and p["calls"]["n"] == 88
+    assert me.get(url + "/transactions", params={"q": "4,80,000"}).json()[0]["debit"] == 480000
+
+
+# ---------- documents ----------
+
+def _template(people, name):
+    return next(t for t in people["me"].get("/api/templates").json() if t["name"] == name)
+
+
+def test_letter_asks_for_missing_fields_then_fills_everything(people):
+    t = _template(people, "Letter to bank")
+    body = {"template_id": t["id"], "title": "Letter: bank?", "subject": {"kind": "account", "value": A_7750}}
+    r = people["me"].post(people["url"] + "/documents", json=body)
+    assert r.status_code == 422 and set(r.json()["fields"]) == {"bank_name", "reply_address", "rank"}
+    body["values"] = {"bank_name": "Synthetic Bank", "reply_address": "test@example.invalid", "rank": "Inspector"}
+    made = people["me"].post(people["url"] + "/documents", json=body).json()
+    assert {(d["format"], d["version"]) for d in made} == {("docx", 1), ("pdf", 1)}
+    again = people["me"].post(people["url"] + "/documents", json=body).json()
+    assert {d["version"] for d in again} == {2}
+    data = {d["format"]: people["me"].get(f"{people['url']}/documents/{d['id']}").content for d in made}
+    word = "\n".join(p.text for p in docx.Document(io.BytesIO(data["docx"])).paragraphs)
+    pdf = pypdf.PdfReader(io.BytesIO(data["pdf"])).pages[0].extract_text()
+    for text in (word, pdf):
+        assert A_7750 in text and "101/2026" in text and "Test officer" in text and "{{" not in text
+        assert "SHA-256" not in text and "processed extract" not in text
+    assert hashlib.sha256(data["pdf"]).hexdigest() == next(d["sha256"] for d in made if d["format"] == "pdf")
+
+
+def test_report_has_hashes_and_disclaimer(people):
+    made = people["me"].post(people["url"] + "/documents", json={"template_id": _template(people, "Case report")["id"]}).json()
+    d = docx.Document(io.BytesIO(people["me"].get(f"{people['url']}/documents/{next(x['id'] for x in made if x['format'] == 'docx')}").content))
+    text = "\n".join(p.text for p in d.paragraphs)
+    assert "This document is a processed extract. Original files are preserved unaltered." in text and A_4471 in text and "possible match, verify" in text
+    assert len(d.tables[-1].rows) == 12 and len(d.tables[-1].rows[1].cells[1].text) == 64
+
+
+def test_tamil_letter_and_email(people):
+    t = next(t for t in people["me"].get("/api/templates").json() if t["lang"] == "ta")
+    values = {"reply_address": "test@example.invalid", "rank": "ஆய்வாளர்"}
+    made = people["me"].post(people["url"] + "/documents", json={"template_id": t["id"], "subject": {"kind": "phone", "value": S1}, "values": values})
+    assert made.status_code == 200, made.text
+    made = people["me"].post(people["url"] + "/documents", json={"template_id": _template(people, "Email to bank")["id"], "subject": {"kind": "account", "value": A_4471}}).json()
+    assert [d["format"] for d in made] == ["txt"]
+
+
+def test_own_templates_are_kept_private_and_checked(people):
+    def add(name, content, kind="letter"):
+        return people["me"].post("/api/templates", data={"name": name, "kind": kind, "lang": "en"}, files={"file": (name, content)})
+    d = docx.Document()
+    p = d.add_paragraph("Case {{cri")
+    p.add_run("me number}} for ")                # Word splits fields like this
+    p.add_run("{{Officer Name}}")
+    out = io.BytesIO()
+    d.save(out)
+    new = add("mine.docx", out.getvalue()).json()["id"]
+    made = people["me"].post(people["url"] + "/documents", json={"template_id": new}).json()
+    got = docx.Document(io.BytesIO(people["me"].get(f"{people['url']}/documents/{made[0]['id']}").content)).paragraphs[0].text
+    assert got == "Case 101/2026 for Test officer"
+    assert new not in [t["id"] for t in people["other"].get("/api/templates").json()]
+    assert "blanks" in add("blank.txt", b"To: ________").json()["reason"]
+    assert add("x.pdf", b"%PDF").status_code == 422 and add("x.docx", b"nonsense").status_code == 422
+
+
+def test_generated_documents_are_never_scanned(people):
+    before = len(people["me"].get(people["url"] + "/files").json())
+    assert len(people["me"].post(people["url"] + "/scan").json()) == before
+
+
+# ---------- administrator ----------
+
+def test_audit_has_the_required_events_and_no_edits(people):
+    actions = {r["action"] for r in people["admin"].get("/api/audit").json()}
+    assert {"login", "login failed", "created case", "assigned folder", "scanned folder", "imported files", "created document", "exported document", "viewed money trail", "asked: top_contacts"} <= actions
+    asked = next(r for r in people["admin"].get("/api/audit").json() if r["action"] == "asked: top_contacts")
+    assert asked["computer"] and "CDR_5000000001.csv" in asked["files"] and "fake 1 " + "0" * 64 == asked["model"]
+    assert people["admin"].get("/api/audit.csv").text.count("\n") > 10
+    assert not [r for r in main.app.routes if "audit" in getattr(r, "path", "") and r.methods - {"GET"}]
+
+
+def test_anonymised_export_removes_everything_identifying(people):
+    main.model.line = "clarify none none all 10"
+    people["me"].post(people["url"] + "/ask", json={"text": f"did Zebediah of Madurai call {S1} about Murugan S on 12/11/2026?"})
+    text = people["admin"].get("/api/anonymous-export").text
+    for secret in ("Zebediah", "Madurai", "Murugan", S1, "12/11/2026", "2026", "101/2026", "CDR_"):
+        assert secret.lower() not in text.lower(), secret
+    assert "P1" in text and "call" in text
+
+
+def test_model_update_checks_the_hash_and_keeps_the_old_one(people, tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "MODELS", tmp_path / "models")
+    (tmp_path / "models").mkdir()
+    package = tmp_path / "usb"
+    package.mkdir()
+    (package / "m.gguf").write_bytes(b"synthetic")
+    m = {"name": "new", "version": "2", "base_model": "b", "licence": "l", "file": "m.gguf", "sha256": "0" * 64, "runtime": "evil.exe"}
+    put = lambda: (package / "manifest.json").write_text(json.dumps(m)) and people["admin"].post("/api/models", json={"path": str(package)})
+    assert put().json()["error"] == "model_hash" and not list((tmp_path / "models").iterdir())
+    m["sha256"] = hashlib.sha256(b"synthetic").hexdigest()
+    assert put().json() == {"id": "new-2/manifest.json"}
+    assert "evil" not in (tmp_path / "models/new-2/manifest.json").read_text()
+    assert put().status_code == 409
+    m["file"] = "../m.gguf"
+    assert put().status_code == 422
+
+
+def test_settings_are_checked(people):
+    assert people["admin"].put("/api/settings", json={"lock_minutes": 0}).status_code == 422
+    assert people["admin"].put("/api/settings", json={"password": 1}).status_code == 422
+    assert people["admin"].put("/api/settings", json={"lock_minutes": 30}).status_code == 200
+
+
+def test_errors_never_show_case_data(people, monkeypatch):
+    monkeypatch.setattr(main.graph, "graph", lambda c: 1 / 0)
+    r = people["me"].get(people["url"] + "/graph")
+    assert r.status_code == 500 and r.json() == {"error": "unexpected", "code": "ZeroDivisionError"}

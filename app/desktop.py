@@ -1,0 +1,60 @@
+"""Starts the app in its own window:  python -m app.desktop
+
+    --browser   no window; prints the address instead (for development)
+"""
+import argparse
+import socket
+import threading
+import time
+
+import uvicorn
+
+from app import db
+
+
+class Bridge:
+    """The only thing the page can ask Windows for: the folder picker."""
+    window = None
+
+    def pick_folder(self) -> str | None:
+        import webview
+        chosen = self.window.create_file_dialog(webview.FileDialog.FOLDER)
+        return chosen[0] if chosen else None
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--browser", action="store_true")
+    p.add_argument("--port", type=int, default=0)
+    a = p.parse_args()
+    db.start()
+    try:
+        from app import main as web
+        web.startup()
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", a.port))
+            port = s.getsockname()[1]
+        # No access log and no error text: both could contain case data.
+        server = uvicorn.Server(uvicorn.Config(web.app, host="127.0.0.1", port=port, access_log=False, log_level="critical"))
+        if a.browser:
+            print(f"http://127.0.0.1:{port}", flush=True)
+            server.run()
+        else:
+            import webview
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            while not server.started and thread.is_alive():
+                time.sleep(0.05)
+            webview.settings["ALLOW_DOWNLOADS"] = True
+            bridge = Bridge()
+            bridge.window = webview.create_window("Case Desk", f"http://127.0.0.1:{port}", js_api=bridge, width=1360, height=860, min_size=(960, 640))
+            webview.start(private_mode=True)
+            server.should_exit = True
+            thread.join(5)
+        web.model.stop()
+    finally:
+        db.stop()
+
+
+if __name__ == "__main__":
+    main()

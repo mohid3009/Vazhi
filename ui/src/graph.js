@@ -1,0 +1,122 @@
+// Canvas graph on force-graph, adapted from the abyss project.
+// Used for the case graph (free layout) and the money trail (fixed layout, arrows, amounts).
+import ForceGraph from "force-graph";
+import { forceX, forceY } from "d3-force-3d";
+
+const withAlpha = (hex, a) => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  return m ? `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${a})` : hex;
+};
+const idOf = (x) => (typeof x === "object" ? x.id : x);
+
+// The shape says what an item is, so nothing depends on colour.
+function outline(ctx, kind, x, y, r) {
+  const corners = { imei: [4, Math.PI / 4], account: [4, 0], case: [6, 0] }[kind];
+  ctx.beginPath();
+  if (kind === "phone" || kind === "unknown") return ctx.arc(x, y, r, 0, 2 * Math.PI);
+  const [n, turn] = corners ?? [3, -Math.PI / 2];         // a triangle is where the money left the banks
+  const k = r * 1.25;
+  for (let i = 0; i < n; i++) ctx.lineTo(x + k * Math.cos(turn + (i * 2 * Math.PI) / n), y + k * Math.sin(turn + (i * 2 * Math.PI) / n));
+  ctx.closePath();
+}
+
+export function createGraph(el, { onOpen, onLink, fixed = false, label = (n) => [n.label], linkLabel = () => "" }) {
+  let colors = {}, font = "sans-serif", hover = null, focusId = null, adj = new Map(), fitted = false;
+  const radius = (n) => (fixed ? 11 : Math.sqrt(1 + Math.min(n.degree, 60) * 0.8) * 2.4 + 2);
+
+  const refreshTheme = () => {
+    const s = getComputedStyle(document.documentElement);
+    const v = (n) => s.getPropertyValue(n).trim();
+    colors = Object.fromEntries(["fg", "muted", "line", "accent", "bg", "phone", "imei", "account", "case", "danger"].map((k) => [k, v("--" + k)]));
+    colors.edge = withAlpha(colors.muted, 0.7);
+    font = getComputedStyle(document.body).fontFamily || font;
+  };
+  refreshTheme();
+
+  const fit = () => { fg.zoomToFit(300, 48); setTimeout(() => { if (fg.zoom() > 1.6) fg.zoom(1.6, 200); }, 350); };
+  const lit = (id) => !hover || id === hover.id || adj.get(hover.id)?.has(id);
+  const touches = (l) => hover && (idOf(l.source) === hover.id || idOf(l.target) === hover.id);
+  const dashed = (l) => l.match === "possible" || l.match === "unknown";
+
+  const fg = new ForceGraph(el)
+    .backgroundColor("rgba(0,0,0,0)")
+    .nodeLabel(() => "").linkLabel(() => "")          // the built-in tooltips write HTML; labels are drawn instead
+    .linkColor((l) => (l.match === "missing" ? colors.danger : touches(l) ? colors.accent : colors.edge))
+    .linkWidth((l) => (touches(l) ? 2.6 : fixed ? 1.6 : Math.min(1 + Math.log2(l.count || 1) * 0.35, 4)))
+    .linkLineDash((l) => (dashed(l) ? [5, 4] : null))
+    .linkCurvature((l) => l.curve ?? 0)
+    .linkHoverPrecision(8)
+    .linkDirectionalArrowLength(fixed ? 7 : 0).linkDirectionalArrowRelPos(0.82)
+    .warmupTicks(fixed ? 0 : 80).cooldownTicks(fixed ? 1 : 120)
+    .enableNodeDrag(!fixed)
+    .onEngineStop(() => { if (!fitted) { fitted = true; fit(); } })
+    .onNodeHover((n) => { hover = n; el.style.cursor = n ? "pointer" : ""; })
+    .onLinkHover((l) => { if (!hover) el.style.cursor = l ? "pointer" : ""; })
+    .onNodeClick((n) => onOpen(n))
+    .onLinkClick((l) => onLink?.(l))
+    .nodeCanvasObject((n, ctx, scale) => {
+      const r = radius(n);
+      ctx.globalAlpha = lit(n.id) ? 1 : 0.2;
+      outline(ctx, n.kind, n.x, n.y, r);
+      if (n.held === false || n.kind === "unknown") {        // we know of it, but hold no record of its own
+        ctx.fillStyle = colors.bg; ctx.fill();
+        ctx.setLineDash([3, 2]); ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = colors[n.kind] ?? colors.muted; ctx.fill();
+      }
+      if (n.id === focusId) { ctx.strokeStyle = colors.fg; ctx.lineWidth = 2.5 / scale; ctx.stroke(); }
+      if (fixed || scale > 1.3 || n.id === focusId || (hover && lit(n.id)) || n.degree >= 6) {
+        const size = fixed ? 10 : 12 / scale;
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        label(n).filter(Boolean).forEach((line, i) => {
+          ctx.font = `${i ? 400 : 600} ${size}px ${font}`;
+          ctx.fillStyle = i ? colors.muted : colors.fg;
+          ctx.fillText(line.length > 32 ? line.slice(0, 30) + "…" : line, n.x, n.y + r * 1.25 + size * (0.3 + i * 1.25));
+        });
+      }
+      ctx.globalAlpha = 1;
+    })
+    .nodePointerAreaPaint((n, color, ctx) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(n.x, n.y, radius(n) + 3, 0, 2 * Math.PI); ctx.fill(); });
+
+  if (fixed) {
+    fg.linkCanvasObjectMode(() => "after").linkCanvasObject((l, ctx) => {
+      const { source: a, target: b } = l;
+      if (typeof a !== "object" || typeof b !== "object") return;
+      // The middle of the drawn curve: force-graph bends a line sideways by half its curvature.
+      const mx = (a.x + b.x) / 2 + (l.curve * (b.y - a.y)) / 2, my = (a.y + b.y) / 2 - (l.curve * (b.x - a.x)) / 2;
+      const lines = linkLabel(l);
+      ctx.font = `600 9px ${font}`;
+      const w = Math.max(...lines.map((x) => ctx.measureText(x).width)) + 6;
+      ctx.globalAlpha = !hover || touches(l) ? 1 : 0.2;
+      ctx.fillStyle = colors.bg; ctx.fillRect(mx - w / 2, my - 11, w, 22);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      lines.forEach((x, i) => { ctx.font = `${i ? 400 : 600} 9px ${font}`; ctx.fillStyle = i ? colors.muted : colors.fg; ctx.fillText(x, mx, my - 5 + i * 10); });
+      ctx.globalAlpha = 1;
+    });
+  } else {
+    fg.d3Force("x", forceX(0).strength(0.06)).d3Force("y", forceY(0).strength(0.06));
+    fg.d3Force("charge").strength(-140);
+    fg.d3Force("link").distance(52);
+  }
+
+  const ro = new ResizeObserver(() => fg.width(el.clientWidth).height(el.clientHeight));
+  ro.observe(el);
+
+  return {
+    set(data, { focus = null, refit = true } = {}) {
+      focusId = focus;
+      adj = new Map();
+      for (const l of data.links) {
+        const s = idOf(l.source), d = idOf(l.target);
+        (adj.get(s) ?? adj.set(s, new Set()).get(s)).add(d);
+        (adj.get(d) ?? adj.set(d, new Set()).get(d)).add(s);
+      }
+      if (refit) fitted = false;
+      fg.graphData(data);
+    },
+    focus(id) { focusId = id; },
+    refreshTheme,
+    zoomToFit: fit,
+    destroy() { ro.disconnect(); fg._destructor?.(); },
+  };
+}

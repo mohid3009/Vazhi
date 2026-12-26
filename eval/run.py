@@ -17,6 +17,7 @@ from app.ai.route import Route, Turn
 from app.ai.server import ModelServer
 from app.ai.text import tag
 from app.ai.tools import REGISTRY, Item
+from eval import fakes
 
 HERE = Path(__file__).parent
 KNOWN_NAMES = ["Murugan S"]
@@ -64,7 +65,7 @@ def _numbers(text: str) -> set[str]:
     return set(re.findall(r"\d[\d,.:]*\d|\d", text))
 
 
-_REAL = _numbers("\n".join(f"{f.value} {f.about}" for t in REGISTRY.values() for f in t.run(1).facts))
+_REAL = _numbers("\n".join(f"{f.value} {f.about}" for t in fakes.tools().values() for f in t.run(1).facts))
 
 
 _SCOPE = tuple(m[k].split("{")[0] for m in WORDING["messages"].values() for k in ("period", "hours"))      # written by code
@@ -136,6 +137,7 @@ def main() -> None:
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--split", choices=["dev", "final"], required=True)
     a = p.parse_args()
+    REGISTRY.update(fakes.tools())
     server = ModelServer(a.model)
     try:
         server.start()          # so the first question's time does not include loading

@@ -1,0 +1,129 @@
+// Case graph: how phones, handsets, accounts and other cases are linked, with the rows behind every link.
+import { act, api, btn, h, heading, input, recordCard, rupees, showPanel, table, tabs, tr, when } from "./api.js";
+import { createGraph } from "./graph.js";
+import { graphData, matchesQuery } from "./graphdata.js";
+import { t } from "./strings.js";
+
+const name = (n) => (n.name ? `${n.label} ${n.name}` : n.label);
+
+export async function graphView(main, app, { start = null } = {}) {
+  const base = `/cases/${app.case.id}`;
+  const g = await api(`${base}/graph`);
+  if (!g.nodes.length) return main.replaceChildren(heading(t("graph")), h("p", { class: "empty muted" }, t("graphNone")));
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  // A large case opens on its busiest item, because thousands of dots help nobody.
+  const busiest = () => [...g.links].sort((a, b) => b.count - a.count)[0]?.source;
+  const whole = graphData(g, { minCalls: 2 });
+  const view = { start: start && byId.has(start) ? new Set([start]) : whole.nodes.length > 300 ? new Set([busiest()]) : null, minCalls: start ? 1 : 2, services: false, path: null };
+  let focus = start, connecting = null;
+
+  const picture = h("div", { class: "canvas", role: "img", "aria-label": `${t("graph")}. ${t("tableView")}` });
+  const list = h("div", { class: "scroll", hidden: true });
+  const count = h("p", { class: "graph-count caption-2" });
+  const graph = createGraph(picture, { onOpen: openNode, onLink: openLink, label: (n) => [n.label, n.name] });
+  app.onLeave(() => graph.destroy());
+  app.onTheme(() => graph.refreshTheme());
+
+  function draw(refit = true) {
+    const d = graphData(g, view);
+    list.replaceChildren(table([t("from"), t("links"), t("to"), t("count"), t("first"), t("last"), ""], d.links.map((l) =>
+      tr(name(byId.get(l.source)), t("l." + l.kind), name(byId.get(l.target)), String(l.count), when(l.first), when(l.last), btn(t("record"), () => openLink(l), { kind: "btn-quiet" }))), t("graph")));
+    count.textContent = t("showing", { n: d.nodes.length, h: d.hidden });
+    graph.set(d, { focus, refit });
+  }
+
+  async function openLink(l) {
+    const id = (x) => (typeof x === "object" ? x.id : x);
+    const a = byId.get(id(l.source)), b = byId.get(id(l.target));
+    const box = h("div", { class: "records" });
+    let offset = 0;
+    const load = async () => {
+      const rows = await api(`${base}/proof?link=${encodeURIComponent(l.id)}&offset=${offset}`);
+      offset += rows.length;
+      box.append(...rows.map(recordCard));
+      more.hidden = rows.length < 100;
+    };
+    const more = btn(t("more"), load, { hidden: true });
+    showPanel(t("l." + l.kind), h("p", { class: "body-5" }, `${name(a)} – ${name(b)}`),
+      h("p", { class: "muted" }, `${t("count")}: ${l.count}` + (l.first ? `. ${when(l.first)} – ${when(l.last)}` : "")), box, more);
+    await act(null, load);
+  }
+
+  async function openNode(n) {
+    if (connecting && n.id !== connecting) return connect(connecting, n.id);
+    focus = n.id;
+    graph.focus(n.id);
+    if (n.kind === "case") return showPanel(`${t("k.case")} ${n.label}`, ...g.links.filter((l) => l.source === n.id || l.target === n.id).map((l) => btn(name(byId.get(l.source === n.id ? l.target : l.source)), () => openLink(l), { kind: "btn-quiet row-btn" })));
+    const actions = h("div", { class: "panel-actions" },
+      btn(t("expand"), () => { view.path = null; view.start = new Set([...(view.start ?? []), n.id]); draw(); }),
+      btn(t("startHere"), () => { view.path = null; view.start = new Set([n.id]); view.minCalls = 1; slider.value = 1; label(); draw(); }),
+      btn(t("connectTo"), () => { connecting = n.id; showPanel(name(n), h("p", {}, t("pickSecond")), finder((x) => connect(n.id, x.id)), btn(t("cancel"), () => { connecting = null; openNode(n); }, { kind: "btn-quiet" })); }),
+      n.kind === "account" && n.held && btn(t("openTrail"), async () => {
+        const found = (await api(`${base}/transactions?q=${encodeURIComponent(n.value)}`)).filter((x) => x.account === n.value);
+        app.go("trail", { transaction: (found.find((x) => x.credit) ?? found[0]).id });
+      }));
+    showPanel(n.label, h("p", { class: "muted" }, t("k." + n.kind) + (n.name ? `, ${n.name}` : "")), !n.held && h("p", { class: "warn" }, t("notHeld")), actions, h("p", { class: "muted" }, t("loading")));
+    const p = await act(null, () => api(`${base}/profile?kind=${n.kind}&value=${encodeURIComponent(n.value)}`));
+    if (p && focus === n.id && !connecting) showPanel(n.label, h("p", { class: "muted" }, t("k." + n.kind) + (n.name ? `, ${n.name}` : "")), !n.held && h("p", { class: "warn" }, t("notHeld")), actions, ...profileParts(p));
+  }
+
+  async function connect(a, b) {
+    connecting = null;
+    const steps = await act(null, () => api(`${base}/path?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`));
+    if (steps === undefined) return;
+    if (!steps) return showPanel(t("pathTitle"), h("p", {}, t("noPath")));
+    view.path = steps;
+    focus = a;
+    draw();
+    showPanel(t("pathTitle"), h("ol", { class: "steps" }, steps.map((l) => h("li", {}, btn(`${name(byId.get(l.source))} – ${name(byId.get(l.target))}`, () => openLink(l), { kind: "btn-quiet row-btn" }), h("span", { class: "caption-2 muted" }, `${t("l." + l.kind)}, ${l.count}`)))),
+      btn(t("wholeCase"), () => { view.path = view.start = null; draw(); }));
+  }
+
+  function finder(onpick) {
+    const out = h("div", { class: "pick-list" });
+    const box = input("find", { type: "search", placeholder: t("search"), "aria-label": t("search"), oninput: () => {
+      const found = box.value.trim() ? g.nodes.filter((n) => matchesQuery(n, box.value)).slice(0, 12) : [];
+      out.replaceChildren(...found.map((n) => btn(`${name(n)} (${t("k." + n.kind)})`, () => { out.replaceChildren(); box.value = ""; return onpick(n); }, { kind: "btn-quiet row-btn" })));
+    } });
+    return h("div", { class: "finder" }, box, out);
+  }
+
+  const slider = h("input", { type: "range", min: "1", max: "20", value: String(view.minCalls), oninput: () => { view.minCalls = +slider.value; view.path = null; label(); draw(false); } });
+  const sliderText = h("span");
+  const label = () => { sliderText.textContent = t("minCalls", { n: slider.value }); };
+  label();
+  const bar = h("div", { class: "graph-bar card" }, finder((n) => { view.path = null; view.start = new Set([n.id]); draw(); return openNode(n); }),
+    h("label", { class: "slider caption-2" }, sliderText, slider),
+    h("label", { class: "check caption-2" }, h("input", { type: "checkbox", onchange: (e) => { view.services = e.target.checked; draw(); } }), t("services")),
+    btn(t("wholeCase"), () => { view.start = view.path = null; draw(); }));
+  const key = h("ul", { class: "key caption-2 muted" }, ["phone", "imei", "account", "case"].map((k) => h("li", {}, h("i", { class: "shape " + k }), t("k." + k))), h("li", {}, t("keyGhost")));
+
+  main.replaceChildren(heading(t("graph"), tabs([t("graphView"), t("tableView")], (i) => { picture.hidden = key.hidden = i === 1; list.hidden = i === 0; })), bar,
+    h("div", { class: "split" }, h("div", { class: "stage" }, picture, list, key, count)));
+  draw();
+  if (start && byId.has(start)) openNode(byId.get(start));
+}
+
+function profileParts(p) {
+  const pair = (k, v) => v != null && v !== "" && [h("dt", {}, k), h("dd", {}, String(v))];
+  const part = (title, ...content) => h("section", { class: "part" }, h("h3", { class: "title-4" }, title), content);
+  const out = [];
+  for (const s of p.subscribers) {
+    out.push(part(t("subscriber"), h("dl", {}, pair(t("name"), s.name), pair(t("relative"), s.relative), pair(t("dob"), s.dob), pair(t("address"), s.address), pair(t("idProof"), [s.id_type, s.id_number].filter(Boolean).join(" ")),
+      pair(t("iccid"), s.iccid), pair(t("k.imei"), s.imei), pair(t("activated"), s.activated), pair(t("operator"), [s.operator, s.circle].filter(Boolean).join(", ")))));
+  }
+  if (p.calls?.n) out.push(part(t("calls"), h("dl", {}, pair(t("calls"), p.calls.n), pair(t("contacts"), p.calls.contacts), pair(t("first"), when(p.calls.first)), pair(t("last"), when(p.calls.last)))));
+  if (p.days.length) {
+    const most = Math.max(...p.days.map((d) => d.n));
+    out.push(part(t("days"), h("ol", { class: "days" }, p.days.slice(-31).map((d) => h("li", {}, h("span", { class: "caption-2" }, when(d.day)), h("span", { class: "bar", style: `--w:${(d.n / most) * 100}%` }), h("span", { class: "caption-1" }, String(d.n)),
+      h("span", { class: "caption-2 muted" }, `${d.first.slice(11, 16)}–${d.last.slice(11, 16)}`))))));
+  }
+  if (p.handsets.length) out.push(part(t("handsets"), p.handsets.map((x) => h("p", {}, `${x.imei} (${x.n})`))));
+  if (p.phones.length) out.push(part(t("k.phone"), p.phones.map((x) => h("p", {}, `${x.phone} (${x.n})`))));
+  if (p.accounts.length) out.push(part(t("accounts"), p.accounts.map((a) => h("p", {}, [a.number, a.holder, a.bank].filter(Boolean).join(", ")))));
+  if (p.money?.n) out.push(part(t("trail"), h("dl", {}, pair(t("moneyIn"), rupees(p.money.credit ?? 0)), pair(t("moneyOut"), rupees(p.money.debit ?? 0)))));
+  if (p.sessions.length) out.push(part(t("sessions"), p.sessions.slice(0, 10).map((s) => h("p", { class: "caption-2" }, `${when(s.started)}  ${s.public_ip ?? s.src_ip ?? ""}${s.public_port ? ":" + s.public_port : ""} → ${s.dst_ip ?? ""}`))));
+  if (p.cases.length) out.push(part(t("otherCases"), p.cases.map((c) => [h("p", { class: "body-5" }, c.crime_no), ...c.rows.map(recordCard)])));
+  out.push(part(t("appears"), p.records.slice(0, 10).map(recordCard)));
+  return out;
+}

@@ -1,0 +1,158 @@
+"""Phones, handsets, accounts and other cases, and the records that link them."""
+import ipaddress
+from collections import defaultdict
+
+from app import db
+
+PAGE = 100
+_ROW = "t.case_id, f.path AS file, f.sha256, f.changed, t.row_no, t.page, t.raw"
+
+
+def other_cases(case_id: int) -> dict[int, str]:
+    """The same officer's other cases, never anyone else's."""
+    return {c["id"]: c["crime_no"] for c in db.query(
+        "SELECT o.id, o.crime_no FROM cases c JOIN cases o ON o.owner = c.owner AND o.id <> c.id WHERE c.id = %s ORDER BY o.id", case_id)}
+
+
+def graph(case_id: int) -> dict:
+    nodes: dict[str, dict] = {}
+    links: dict[str, dict] = {}
+
+    def node(kind, value, label=None, service=False):
+        nid = f"{kind}:{value}"
+        nodes.setdefault(nid, {"id": nid, "kind": kind, "value": value, "label": label or value, "name": None, "service": service, "held": kind in ("imei", "case")})
+        return nid
+
+    def link(kind, a, b, count, first=None, last=None):
+        if a > b:
+            a, b = b, a
+        lid = f"{kind}|{a}|{b}"
+        old = links.get(lid)
+        if old:         # the same calls seen from the other side: take the fuller record, do not add
+            old["count"] = max(old["count"], count)
+            old["first"], old["last"] = min(filter(None, (old["first"], first)), default=None), max(filter(None, (old["last"], last)), default=None)
+        else:
+            links[lid] = {"id": lid, "kind": kind, "source": a, "target": b, "count": count, "first": first, "last": last}
+
+    for r in db.query("SELECT subject, other, other_kind, count(*) AS n, min(at) AS a, max(at) AS b FROM call WHERE case_id = %s AND subject <> other GROUP BY 1, 2, 3", case_id):
+        s, o = node("phone", r["subject"]), node("phone", r["other"], service=r["other_kind"] == "service")
+        nodes[s]["held"] = True
+        link("called", s, o, r["n"], r["a"], r["b"])
+    for r in db.query("""SELECT phone, i, count(*) AS n, min(at) AS a, max(at) AS b FROM (
+            SELECT subject AS phone, left(imei, 14) AS i, at FROM call WHERE case_id = %s AND imei IS NOT NULL
+            UNION ALL SELECT subject, left(imei, 14), started FROM ip_sessions WHERE case_id = %s AND imei IS NOT NULL AND subject IS NOT NULL
+            UNION ALL SELECT phone, left(imei, 14), NULL FROM subscribers WHERE case_id = %s AND imei IS NOT NULL) x GROUP BY 1, 2""", case_id, case_id, case_id):
+        link("handset", node("phone", r["phone"]), node("imei", r["i"]), r["n"], r["a"], r["b"])
+    for r in db.query("SELECT number, phone, holder FROM accounts WHERE case_id = %s ORDER BY id", case_id):
+        a = node("account", r["number"])
+        nodes[a].update(held=True, name=nodes[a]["name"] or r["holder"])
+        if r["phone"]:
+            link("registered", node("phone", r["phone"]), a, 1)
+    for r in db.query("SELECT phone, name FROM subscribers WHERE case_id = %s ORDER BY id", case_id):
+        nodes[node("phone", r["phone"])]["name"] = r["name"]
+    for r in db.query("SELECT DISTINCT party_account AS n FROM transactions WHERE case_id = %s AND party_account ~ '^\\d+$'", case_id):
+        node("account", r["n"])
+
+    others = other_cases(case_id)
+    values = {k: [n["value"] for n in nodes.values() if n["kind"] == k and not n["service"]] for k in ("phone", "imei", "account")}
+    for kind, vs in values.items():
+        if others and vs:
+            for r in db.query("SELECT case_id, value, count(*) AS n FROM identifiers WHERE case_id = ANY(%s) AND kind = %s AND value = ANY(%s) GROUP BY 1, 2", list(others), kind, vs):
+                link("case", f"{kind}:{r['value']}", node("case", str(r["case_id"]), others[r["case_id"]]), r["n"])
+    return {"nodes": list(nodes.values()), "links": list(links.values())}
+
+
+def path(case_id: int, a: str, b: str, longest: int = 6) -> list[dict] | None:
+    """The shortest chain of recorded links between two items. None if there is none."""
+    g = graph(case_id)
+    skip = {n["id"] for n in g["nodes"] if n["service"] or n["kind"] == "case"}
+    near = defaultdict(list)
+    for x in g["links"]:
+        if not {x["source"], x["target"]} & skip:
+            near[x["source"]].append((x["target"], x))
+            near[x["target"]].append((x["source"], x))
+    came: dict = {a: None}
+    edge = [a]
+    for _ in range(longest):
+        edge = [n for at in edge for n, x in sorted(near[at], key=lambda p: -p[1]["count"]) if n not in came and not came.update({n: (at, x)})]
+        if b in came:
+            break
+    if b not in came or a == b:
+        return None
+    steps = []
+    while came[b]:
+        b, x = came[b]
+        steps.append(x)
+    return steps[::-1]
+
+
+def proof(case_id: int, link_id: str, offset: int = 0, limit: int = PAGE) -> list[dict]:
+    """The original rows behind one link."""
+    kind, *ends = link_id.split("|")
+    if len(ends) != 2:
+        raise ValueError(link_id)
+    at = dict(e.split(":", 1) for e in ends)
+    page = f" LIMIT {int(limit)} OFFSET {int(offset)}"
+    if kind == "called":
+        a, b = (e.split(":", 1)[1] for e in ends)
+        return db.query(f"SELECT {_ROW} FROM call t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s AND ((subject = %s AND other = %s) OR (subject = %s AND other = %s)) ORDER BY t.at, t.id" + page,
+                        case_id, a, b, b, a)
+    if kind == "handset":
+        return db.query(f"""SELECT {_ROW} FROM (SELECT case_id, file_id, row_no, page, raw, at FROM call WHERE case_id = %s AND subject = %s AND left(imei, 14) = %s
+            UNION ALL SELECT case_id, file_id, row_no, page, raw, started FROM ip_sessions WHERE case_id = %s AND subject = %s AND left(imei, 14) = %s
+            UNION ALL SELECT case_id, file_id, row_no, page, raw, NULL FROM subscribers WHERE case_id = %s AND phone = %s AND left(imei, 14) = %s) t
+            JOIN source_files f ON f.id = t.file_id ORDER BY t.at NULLS FIRST, t.file_id, t.row_no""" + page, *(case_id, at["phone"], at["imei"]) * 3)
+    if kind == "registered":
+        return db.query(f"SELECT {_ROW} FROM accounts t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s AND number = %s AND phone = %s ORDER BY t.id" + page,
+                        case_id, at["account"], at["phone"])
+    if kind == "case":
+        other = int(at.pop("case"))
+        if other not in other_cases(case_id):
+            raise ValueError(link_id)
+        (k, v), = at.items()
+        return rows_for(other, k, v, offset, limit)
+    raise ValueError(link_id)
+
+
+def rows_for(case_id: int, kind: str, value: str, offset: int = 0, limit: int = PAGE) -> list[dict]:
+    return db.query(f"SELECT DISTINCT {_ROW} FROM identifiers t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s AND t.kind = %s AND t.value = %s "
+                    f"ORDER BY f.path, t.row_no LIMIT {int(limit)} OFFSET {int(offset)}", case_id, kind, value)
+
+
+def matches(case_id: int) -> list[dict]:
+    """Anything this case shares with the officer's other cases, with a record from each side.
+    Names and IP addresses can belong to different people, so they are only leads."""
+    others = other_cases(case_id)
+    if not others:
+        return []
+    found = db.query("""WITH mine AS (SELECT DISTINCT kind, value FROM identifiers WHERE case_id = %s)
+        SELECT o.kind, o.value, o.case_id AS other, count(*) AS n FROM identifiers o JOIN mine USING (kind, value)
+        WHERE o.case_id = ANY(%s) GROUP BY 1, 2, 3 ORDER BY 1, 2, 3 LIMIT 500""", case_id, list(others))
+    out = []
+    for m in found:
+        if m["kind"] == "ip" and ipaddress.ip_address(m["value"]).is_loopback:
+            continue
+        out.append({"kind": m["kind"], "value": m["value"], "case_id": m["other"], "crime_no": others[m["other"]], "count": m["n"], "verify": m["kind"] in ("name", "ip"),
+                    "here": rows_for(case_id, m["kind"], m["value"], limit=1), "there": rows_for(m["other"], m["kind"], m["value"], limit=1)})
+    return out
+
+
+def profile(case_id: int, kind: str, value: str) -> dict:
+    """Everything on record about one phone, handset or account."""
+    out: dict = {"kind": kind, "value": value, "subscribers": [], "accounts": [], "handsets": [], "phones": [], "sessions": [], "days": []}
+    cols = "t.*, f.path AS file"
+    if kind == "phone":
+        out["subscribers"] = db.query(f"SELECT {cols} FROM subscribers t JOIN source_files f ON f.id = file_id WHERE t.case_id = %s AND phone = %s ORDER BY t.id", case_id, value)
+        out["accounts"] = db.query(f"SELECT {cols} FROM accounts t JOIN source_files f ON f.id = file_id WHERE t.case_id = %s AND phone = %s ORDER BY t.id", case_id, value)
+        out["calls"] = db.one("SELECT count(*) AS n, count(DISTINCT other) AS contacts, min(at) AS first, max(at) AS last, sum(duration) AS seconds FROM call WHERE case_id = %s AND subject = %s", case_id, value)
+        out["handsets"] = db.query("SELECT left(imei, 14) AS imei, count(*) AS n, min(at) AS first, max(at) AS last FROM call WHERE case_id = %s AND subject = %s AND imei IS NOT NULL GROUP BY 1 ORDER BY 2 DESC", case_id, value)
+        out["days"] = db.query("SELECT at::date AS day, count(*) AS n, min(at) AS first, max(at) AS last FROM call WHERE case_id = %s AND subject = %s GROUP BY 1 ORDER BY 1", case_id, value)
+        out["sessions"] = db.query(f"SELECT {cols} FROM ip_sessions t JOIN source_files f ON f.id = file_id WHERE t.case_id = %s AND subject = %s ORDER BY started LIMIT 200", case_id, value)
+    elif kind == "imei":
+        out["phones"] = db.query("SELECT subject AS phone, count(*) AS n, min(at) AS first, max(at) AS last FROM call WHERE case_id = %s AND left(imei, 14) = %s GROUP BY 1 ORDER BY 2 DESC", case_id, value)
+    elif kind == "account":
+        out["accounts"] = db.query(f"SELECT {cols} FROM accounts t JOIN source_files f ON f.id = file_id WHERE t.case_id = %s AND number = %s ORDER BY t.id", case_id, value)
+        out["money"] = db.one("SELECT count(*) AS n, sum(credit) AS credit, sum(debit) AS debit FROM tx WHERE case_id = %s AND account = %s", case_id, value)
+    out["records"] = rows_for(case_id, kind, value, limit=50)
+    out["cases"] = [{"case_id": c, "crime_no": no, "rows": rows} for c, no in other_cases(case_id).items() if (rows := rows_for(c, kind, value, limit=5))]
+    return out

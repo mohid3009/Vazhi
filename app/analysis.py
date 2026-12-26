@@ -1,0 +1,413 @@
+"""The database queries behind the assistant's 16 tools. Every fact carries the rows it came from."""
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+
+from app import db, graph
+from app.ai.answer import checked_provisions
+from app.ai.tools import REGISTRY, Fact, Item, MissingArgument, Source, ToolResult
+from app.trail import Book, trail
+
+MAX_SOURCES = 50            # rows cited for one fact. The case screens show the rest.
+MIN_CONTACT = 5             # calls that make a contact "frequent"
+_CALLS = "SELECT t.case_id, f.path AS file, t.row_no, t.page, t.subject, t.other, t.at, t.forwarded_to FROM call t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s"
+
+
+def rupees(amount) -> str:
+    whole, _, part = f"{abs(amount):.2f}".partition(".")
+    head, tail = whole[:-3], whole[-3:]
+    groups = []
+    while head:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    return ("-" if amount < 0 else "") + "₹" + ",".join([*groups, tail]) + ("" if part == "00" else "." + part)
+
+
+def day(d: date) -> str:
+    return f"{d.day} {d:%b %Y}"
+
+
+def _at(d: dict) -> str:
+    return day(d["date"]) + (f" {d['time']:%H:%M}" if d["time"] else "")
+
+
+class _Facts(list):
+    def put(self, label: str, value, about: str, rows: list[dict]) -> None:
+        sources = [Source(r["case_id"], r["file"], r["row_no"], r["page"]) for r in rows[:MAX_SOURCES]]
+        if sources:         # nothing is stated without a record
+            self.append(Fact(f"F{len(self) + 1}", label, str(value), list(dict.fromkeys(sources)), about))
+
+
+def _limits(period, hours, col: str) -> tuple[str, list]:
+    sql, args = "", []
+    if period:
+        sql, args = f" AND {col}::date BETWEEN %s AND %s", [*period]
+    if hours and hours[0] != hours[1] % 24:
+        start, end = hours[0], hours[1] % 24 or 24
+        sql += f" AND (extract(hour FROM {col}) >= %s {'AND' if start < end else 'OR'} extract(hour FROM {col}) < %s)"
+        args += [start, end]
+    return sql, args
+
+
+def _phones(case_id: int, item: Item) -> list[str]:
+    if item.kind == "P":
+        return [item.value]
+    return [r["phone"] for r in db.query("SELECT phone FROM subscribers WHERE case_id = %s AND upper(name) = upper(%s) UNION "
+                                         "SELECT phone FROM accounts WHERE case_id = %s AND upper(holder) = upper(%s) AND phone IS NOT NULL ORDER BY 1",
+                                         case_id, item.value, case_id, item.value)]
+
+
+def _phone(case_id: int, item: Item) -> str | None:
+    """One number. A name with several numbers may be several people, so ask."""
+    found = _phones(case_id, item)
+    if len(found) > 1:
+        raise MissingArgument("which_phone")
+    return found[0] if found else None
+
+
+def _accounts(case_id: int, item: Item) -> list[str]:
+    if item.kind == "A":
+        return [item.value]
+    return [r["number"] for r in db.query("SELECT DISTINCT number FROM accounts WHERE case_id = %s AND (upper(holder) = upper(%s) OR phone = %s) ORDER BY 1", case_id, item.value, item.value)]
+
+
+def _side(case_id: int, phone: str) -> tuple[str, str]:
+    """Use the phone's own call record if there is one. Otherwise, other people's records of it."""
+    own = db.one("SELECT 1 FROM calls WHERE case_id = %s AND subject = %s LIMIT 1", case_id, phone)
+    return ("subject", "other") if own else ("other", "subject")
+
+
+def _result(tool, facts, subject=None, period=None, hours=None):
+    return ToolResult(tool, list(facts), period=period, searched_for=subject.value if subject else None, hours=hours)
+
+
+# ---------- calls ----------
+
+def number_profile(case_id, *, subject, period=None, hours=None, **_):
+    f = _Facts()
+    lim, args = _limits(period, hours, "t.at")
+    for p in _phones(case_id, subject):
+        info = graph.profile(case_id, "phone", p)
+        for s in info["subscribers"]:
+            f.put("holder", s["name"], p, [s])
+            if s["address"]:
+                f.put("address", s["address"], p, [s])
+        me, _other = _side(case_id, p)
+        rows = db.query(f"{_CALLS} AND t.{me} = %s{lim} ORDER BY t.at", case_id, p, *args)
+        f.put("call_total", len(rows), p, rows)
+        for h in info["handsets"]:
+            f.put("handset", h["imei"], p, graph.proof(case_id, f"handset|imei:{h['imei']}|phone:{p}", limit=MAX_SOURCES))
+        for a in info["accounts"]:
+            f.put("registered_account", a["number"], p, [a])
+        ips: dict = {}
+        for s in info["sessions"]:
+            ips.setdefault(s["public_ip"] or s["src_ip"] or s["dst_ip"], []).append(s)
+        for ip, ss in list(ips.items())[:3]:
+            f.put("ip_session", len(ss), ip, ss)
+        for c in info["cases"]:
+            f.put("also_in_case", c["crime_no"], p, c["rows"])
+    return _result("number_profile", f, subject, period, hours)
+
+
+def top_contacts(case_id, *, subject, period=None, hours=None, limit=10, **_):
+    f, p = _Facts(), _phone(case_id, subject)
+    if p:
+        me, other = _side(case_id, p)
+        lim, args = _limits(period, hours, "t.at")
+        found: dict = {}
+        for r in db.query(f"{_CALLS} AND t.{me} = %s AND t.other_kind = 'phone'{lim} ORDER BY t.at", case_id, p, *args):
+            found.setdefault(r[other], []).append(r)
+        for n, rows in sorted(found.items(), key=lambda x: (-len(x[1]), x[0]))[:limit]:
+            f.put("calls_with", len(rows), n, rows)
+        once = [rows[0] for rows in found.values() if len(rows) == 1]
+        f.put("one_time", len(once), str(len(found)), once)
+    return _result("top_contacts", f, subject, period, hours)
+
+
+def call_activity(case_id, *, subject, period=None, hours=None, limit=10, **_):
+    f, p = _Facts(), _phone(case_id, subject)
+    if p:
+        me, _other = _side(case_id, p)
+        lim, args = _limits(period, hours, "t.at")
+        rows = db.query(f"{_CALLS} AND t.{me} = %s{lim} ORDER BY t.at", case_id, p, *args)
+        days: dict = {}
+        for r in rows:
+            days.setdefault(r["at"].date(), []).append(r)
+        f.put("call_total", len(rows), p, rows)
+        for d, rs in sorted(days.items(), key=lambda x: (-len(x[1]), x[0]))[:min(limit, 3)]:
+            f.put("busiest_day", len(rs), day(d), rs)
+            f.put("first_call", f"{rs[0]['at']:%H:%M}", day(d), rs[:1])
+            f.put("last_call", f"{rs[-1]['at']:%H:%M}", day(d), rs[-1:])
+    return _result("call_activity", f, subject, period, hours)
+
+
+def calls_between(case_id, *, subject, other, period=None, hours=None, **_):
+    f, a, b = _Facts(), _phone(case_id, subject), _phone(case_id, other)
+    if a and b:
+        lim, args = _limits(period, hours, "t.at")
+        sides = [db.query(f"{_CALLS} AND t.subject = %s AND t.other = %s{lim} ORDER BY t.at", case_id, x, y, *args) for x, y in ((a, b), (b, a))]
+        rows = max(sides, key=len)          # both records may be loaded: do not count a call twice
+        f.put("calls_with", len(rows), b, rows)
+        for label, r in (("first_call", rows[:1]), ("last_call", rows[-1:])):
+            for x in r:
+                f.put(label, f"{x['at']:%H:%M}", day(x["at"]), r)
+    return ToolResult("calls_between", list(f), period=period, searched_for=f"{subject.value}, {other.value}", hours=hours)
+
+
+def call_patterns(case_id, *, subject=None, period=None, hours=None, **_):
+    f = _Facts()
+    only = _phones(case_id, subject) if subject else None
+    who, extra = (" AND t.subject = ANY(%s)", [only]) if only is not None else ("", [])
+    lim, args = _limits(period, hours or (0, 5), "t.at")
+    night: dict = {}
+    for r in db.query(f"{_CALLS}{who} AND t.other_kind = 'phone'{lim} ORDER BY t.at", case_id, *extra, *args):
+        night.setdefault(r["subject"], []).append(r)
+    for p, rows in sorted(night.items(), key=lambda x: -len(x[1]))[:5]:
+        if len(rows) >= 3 or hours:
+            f.put("night_calls" if not hours else "call_total", len(rows), p, rows)
+    if not hours:
+        lim, args = _limits(period, None, "t.at")
+        forwarded: dict = {}
+        days: dict = {}
+        for r in db.query(f"{_CALLS}{who}{lim} ORDER BY t.at", case_id, *extra, *args):
+            if r["forwarded_to"]:
+                forwarded.setdefault((r["subject"], r["forwarded_to"]), []).append(r)
+            days.setdefault(r["subject"], {}).setdefault(r["at"].date(), []).append(r)
+        for (p, to), rows in list(forwarded.items())[:5]:
+            f.put("forwarded", to, p, rows)
+        for p, by_day in days.items():
+            if len(by_day) < 3:
+                continue
+            total = sum(map(len, by_day.values()))
+            for d, rows in by_day.items():
+                usual = (total - len(rows)) / (len(by_day) - 1)
+                if len(rows) >= 10 and len(rows) >= 3 * usual and len(f) < 15:
+                    f.put("call_spike", len(rows), f"{p}, {day(d)}", rows)
+    return _result("call_patterns", f, subject, period, hours)
+
+
+def calls_near_payments(case_id, *, subject=None, period=None, hours=None, limit=10, **_):
+    f, minutes = _Facts(), db.setting("call_payment_minutes")
+    book, phones, seen = Book(case_id), None, set()
+    txs = [t for t in book.rows.values() if t["time"]]
+    if subject and subject.kind == "M":
+        txs = [t for t in txs if rupee_equal(t, subject.value)]
+    elif subject and subject.kind == "A":
+        txs = [t for t in txs if t["account"] == subject.value]
+    elif subject and subject.kind in "PH":
+        phones = _phones(case_id, subject)
+    if period:
+        txs = [t for t in txs if period[0] <= t["date"] <= period[1]]
+    for t in sorted(txs, key=lambda t: (-(t["debit"] or t["credit"]), t["id"])):
+        key = t["ref"] or t["id"]
+        if key in seen or len(f) >= limit:
+            continue
+        seen.add(key)
+        at = datetime.combine(t["date"], t["time"])
+        calls = db.query(f"{_CALLS} AND t.other_kind = 'phone' AND t.at BETWEEN %s AND %s" + (" AND (t.subject = ANY(%s) OR t.other = ANY(%s))" if phones is not None else "")
+                         + " ORDER BY abs(extract(epoch FROM t.at - %s)) LIMIT 3", case_id, at - timedelta(minutes=minutes), at + timedelta(minutes=minutes), *([phones, phones] if phones is not None else []), at)
+        for c in calls:
+            f.put("call_before" if c["at"] <= at else "call_after", f"{rupees(t['debit'] or t['credit'])}, {_at(t)}", f"{c['subject']} – {c['other']}, {c['at']:%H:%M}", [c, t])
+    return _result("calls_near_payments", f, subject, period)
+
+
+# ---------- money ----------
+
+def rupee_equal(t: dict, value: str) -> bool:
+    return any(t[k] is not None and float(t[k]) == float(value) for k in ("debit", "credit"))
+
+
+def _start(case_id: int, book: Book, subject: Item | None, period) -> dict | None:
+    """The payment a trail begins at: the largest one that fits the question."""
+    inside = lambda t: not period or period[0] <= t["date"] <= period[1]
+    if not subject:
+        return next(filter(inside, book.roots()), None)
+    if subject.kind == "M":
+        rows = [t for t in book.rows.values() if rupee_equal(t, subject.value)]
+        rows.sort(key=lambda t: (t["debit"] is None, t["date"], t["time"] or datetime.min.time(), t["id"]))
+        return next(filter(inside, rows), None)
+    rows = [t for a in _accounts(case_id, subject) for t in book.accounts.get(a, []) if inside(t)]
+    return max(rows, key=lambda t: (t["credit"] or 0, t["debit"] or 0), default=None) if any(t["credit"] for t in rows) else max(rows, key=lambda t: t["debit"], default=None)
+
+
+_EDGE = {"matched": "payment", "named": "payment", "missing": "payment_missing", "possible": "payment_possible", "unknown": "payment_unknown", "ends": "payment_ends"}
+
+
+def _trail_facts(f: _Facts, t: dict, most: int = 20) -> None:
+    names = {n["id"]: n for n in t["nodes"]}
+    for e in t["edges"][:most]:
+        to = names[e["target"]]
+        about = {"unknown": names[e["source"]]["number"], "ends": e["mode"]}.get(e["match"], to["number"])
+        f.put(_EDGE[e["match"]], rupees(e["amount"]), about, e["proof"])
+    for n in t["nodes"]:
+        if n["rapid"]:
+            rows = [r for e in t["edges"] if n["id"] in (e["source"], e["target"]) for r in e["proof"]]
+            f.put("rapid", n["number"], "", rows)
+    for a in t["act_first"][:5]:
+        f.put("last_balance", f"{rupees(a['balance'])} ({_at(a)})", a["number"], a["proof"])
+
+
+def money_trail(case_id, *, subject=None, period=None, **_):
+    f, book = _Facts(), Book(case_id)
+    start = _start(case_id, book, subject, period)
+    if start:
+        _trail_facts(f, trail(case_id, start["id"], book))
+    return _result("money_trail", f, subject, period)
+
+
+def find_transactions(case_id, *, subject=None, period=None, hours=None, limit=10, **_):
+    f, book = _Facts(), Book(case_id)
+    rows = list(book.rows.values())
+    if subject and subject.kind == "M":
+        rows = [t for t in rows if rupee_equal(t, subject.value)]
+    elif subject:
+        accounts = _accounts(case_id, subject)
+        rows = [t for t in rows if t["account"] in accounts or t["party_account"] in accounts or (subject.kind == "H" and (t["party"] or "").upper() == subject.value.upper())]
+    if period:
+        rows = [t for t in rows if period[0] <= t["date"] <= period[1]]
+    rows.sort(key=lambda t: (t["date"], t["time"] or datetime.min.time(), t["account"], t["seq"]))
+    for t in rows[:limit]:
+        f.put("tx_out" if t["debit"] else "tx_in", rupees(t["debit"] or t["credit"]), f"{t['account']}, {_at(t)}", [t])
+    f.put("more_rows", len(rows) - limit, "", rows[limit:])
+    return _result("find_transactions", f, subject, period)
+
+
+# ---------- internet, links, whole case ----------
+
+def ip_sessions(case_id, *, subject=None, period=None, hours=None, limit=10, **_):
+    f = _Facts()
+    lim, args = _limits(period, hours, "t.started")
+    if subject and subject.kind == "N":
+        lim, args = lim + " AND %s IN (t.src_ip, t.dst_ip, t.public_ip)", [*args, subject.value]
+    elif subject:
+        lim, args = lim + " AND t.subject = ANY(%s)", [*args, _phones(case_id, subject)]
+    groups: dict = {}
+    for r in db.query(f"SELECT t.*, f.path AS file FROM ip_sessions t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s{lim} ORDER BY t.started", case_id, *args):
+        ip = subject.value if subject and subject.kind == "N" else r["public_ip"] or r["src_ip"] or r["dst_ip"]
+        groups.setdefault((ip, r["subject"]), []).append(r)
+    for (ip, who), rows in sorted(groups.items(), key=lambda x: -len(x[1]))[:limit]:
+        f.put("ip_session", len(rows), ip, rows)
+        if who:         # shared addresses are common, so give the time and port needed to check
+            port = f", port {rows[0]['public_port']}" if rows[0]["public_port"] else ""
+            f.put("ip_used_by", f"{who} ({day(rows[0]['started'])} {rows[0]['started']:%H:%M}{port})", ip, rows)
+    if subject and subject.kind == "N":
+        for m in graph.matches(case_id):
+            if m["kind"] == "ip" and m["value"] == subject.value:
+                f.put("also_in_case", m["crime_no"], m["value"], m["there"])
+    return _result("ip_sessions", f, subject, period, hours)
+
+
+def _node(case_id: int, item: Item) -> str | None:
+    if item.kind in "PH":
+        p = _phone(case_id, item)
+        return f"phone:{p}" if p else None
+    return {"A": f"account:{item.value}", "I": f"imei:{item.value[:14]}"}.get(item.kind)
+
+
+def _link_fact(f: _Facts, case_id: int, x: dict, me: str | None = None) -> None:
+    ends = sorted((x["source"], x["target"]), key=lambda n: n != me)
+    a, b = (e.split(":", 1)[1] for e in ends)
+    kinds = [e.split(":", 1)[0] for e in ends]
+    rows = graph.proof(case_id, x["id"], limit=MAX_SOURCES)
+    if x["kind"] == "called":
+        f.put("linked_calls", x["count"], f"{a} – {b}", rows)
+    elif x["kind"] == "case":
+        value, other = (a, b) if kinds[1] == "case" else (b, a)
+        f.put("also_in_case", graph.other_cases(case_id)[int(other)], value, rows)
+    else:
+        phone, thing = (a, b) if kinds[0] == "phone" else (b, a)
+        f.put("handset" if x["kind"] == "handset" else "registered_account", thing, phone, rows)
+
+
+def connections(case_id, *, subject=None, other=None, limit=10, **_):
+    f = _Facts()
+    if subject and other:
+        a, b = _node(case_id, subject), _node(case_id, other)
+        for x in (graph.path(case_id, a, b) if a and b else None) or []:
+            _link_fact(f, case_id, x, a)
+        return replace(_result("connections", f, subject), searched_for=f"{subject.value}, {other.value}")
+    g = graph.graph(case_id)
+    me = _node(case_id, subject) if subject else None
+    users: dict = {}
+    for x in g["links"]:
+        if x["kind"] == "handset":
+            phone, imei = sorted((x["source"], x["target"]), key=lambda n: not n.startswith("phone"))
+            users.setdefault(imei, []).append((phone, x))
+    for imei, ps in users.items():
+        ps = sorted(ps, key=lambda p: p[0] != me)
+        if len(ps) > 1 and (not subject or me in (imei, ps[0][0])):
+            rows = [r for _, x in ps for r in graph.proof(case_id, x["id"], limit=5)]
+            for phone, _x in ps[1:]:
+                f.put("shared_handset", phone[6:], ps[0][0][6:], rows)
+    if not subject or me:
+        mine = [x for x in g["links"] if (me in (x["source"], x["target"]) if me else x["kind"] == "case")]
+        for x in sorted(mine, key=lambda x: (x["kind"] == "called", -x["count"]))[:limit]:
+            _link_fact(f, case_id, x, me)
+    if subject and subject.kind == "N" or not subject:
+        for m in graph.matches(case_id):
+            if m["verify"] and (not subject or m["value"] == subject.value) and len(f) < 25:
+                f.put("maybe_in_case", m["crime_no"], m["value"], [*m["here"], *m["there"]])
+    return _result("connections", f, subject)
+
+
+def next_steps(case_id, **_):
+    f, book = _Facts(), Book(case_id)
+    for r in db.query("SELECT other, count(*) AS n FROM call WHERE case_id = %s AND other_kind = 'phone' AND other NOT IN (SELECT subject FROM calls WHERE case_id = %s) "
+                      "GROUP BY 1 HAVING count(*) >= %s ORDER BY 2 DESC, 1 LIMIT 3", case_id, case_id, MIN_CONTACT):
+        f.put("step_call_records", r["n"], r["other"], db.query(f"{_CALLS} AND t.other = %s ORDER BY t.at LIMIT 50", case_id, r["other"]))
+    start = next(iter(book.roots()), None)
+    if start:
+        t = trail(case_id, start["id"], book)
+        into = lambda nid: [r for e in t["edges"] if e["target"] == nid for r in e["proof"]]
+        for a in t["no_statement"][:3]:
+            f.put("step_statement", rupees(a["received"]), a["number"], into(a["node"]))
+        for e in t["edges"]:
+            if len(f) < 9 and e["match"] in ("missing", "possible", "unknown"):
+                to = next(n["number"] for n in t["nodes"] if n["id"] == (e["source"] if e["match"] == "unknown" else e["target"]))
+                f.put({"missing": "step_missing", "possible": "step_verify", "unknown": "step_trace"}[e["match"]], rupees(e["amount"]), to, e["proof"])
+    for s in db.query("SELECT s.*, f.path AS file FROM subscribers s JOIN source_files f ON f.id = file_id WHERE s.case_id = %s AND address IS NOT NULL ORDER BY s.id LIMIT 2", case_id):
+        f.put("step_address", s["address"], f"{s['name']}, {s['phone']}", [s])
+    return _result("next_steps", f)
+
+
+def _summary(case_id: int) -> _Facts:
+    f, book = _Facts(), Book(case_id)
+    for r in db.query("SELECT subject, count(*) AS n FROM call WHERE case_id = %s GROUP BY 1 ORDER BY 2 DESC LIMIT 3", case_id):
+        rows = db.query(f"{_CALLS} AND t.subject = %s ORDER BY t.at LIMIT 50", case_id, r["subject"])
+        f.put("call_total", r["n"], r["subject"], rows)
+        top = top_contacts(case_id, subject=Item("P", r["subject"]), limit=1).facts[:1]
+        for x in top:
+            f.append(replace(x, key=f"F{len(f) + 1}", label="linked_calls", about=f"{r['subject']} – {x.about}"))
+    start = next(iter(book.roots()), None)
+    if start:
+        t = trail(case_id, start["id"], book)
+        for e in t["edges"][:1]:
+            f.put("payment", rupees(e["amount"]), next(n["number"] or "?" for n in t["nodes"] if n["id"] == e["target"]), e["proof"])
+        for a in t["act_first"][:2]:
+            f.put("last_balance", f"{rupees(a['balance'])} ({_at(a)})", a["number"], a["proof"])
+    for x in (connections(case_id).facts if len(f) else [])[:3]:
+        f.append(replace(x, key=f"F{len(f) + 1}"))
+    return f
+
+
+def case_summary(case_id, **_):
+    return _result("case_summary", _summary(case_id))
+
+
+def draft_document(case_id, **_):
+    return _result("draft_document", _summary(case_id))
+
+
+def legal(case_id, *, lang="en", **_):
+    f = _Facts()
+    facts = _summary(case_id)
+    rows = [{"case_id": s.case_id, "file": s.file, "row_no": s.row, "page": s.page} for x in facts if x.label in ("payment", "shared_handset") for s in x.sources[:2]]
+    for e in checked_provisions():
+        title = (e["title_ta"] if lang != "en" else "") or e["title_en"]
+        f.put("provision", title + (f" ({e['applies_when']})" if e["applies_when"] else ""), f"{e['act']} {e['section']}", rows)
+    return _result("legal", f)
+
+
+def connect() -> None:
+    """Give the assistant's tools the real records. Called once when the app starts."""
+    for name, tool in REGISTRY.items():
+        REGISTRY[name] = replace(tool, run=globals().get(name) or (lambda case_id, _name=name, **_: ToolResult(_name, [])))

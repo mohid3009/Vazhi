@@ -1,0 +1,201 @@
+"""The sample cases have known answers. These are they."""
+from datetime import date
+
+import pytest
+
+from app import analysis, db, graph
+from app.ai.answer import render
+from app.ai.tools import REGISTRY, Item, MissingArgument
+from app.trail import Book, trail
+from sample.generate import A_1188, A_4471, A_7750, A_9023, A_VICTIM, A_X, A_Y, HELPER, S1, S2, S3, VICTIM
+
+
+@pytest.fixture(scope="module")
+def one(cases):
+    return cases["one"]
+
+
+@pytest.fixture(scope="module")
+def money(one):
+    return trail(one, Book(one).roots()[0]["id"])
+
+
+def _edges(t):
+    name = {n["id"]: n["number"] or n["kind"] for n in t["nodes"]}
+    return sorted((name[e["source"]], name[e["target"]], int(e["amount"]), e["match"], e["mixed"]) for e in t["edges"])
+
+
+def test_money_trail_is_exactly_the_known_answer(money):
+    assert _edges(money) == sorted([
+        (A_VICTIM, A_4471, 480000, "matched", False),
+        (A_4471, A_9023, 250000, "matched", True), (A_4471, A_1188, 200000, "matched", True),
+        (A_4471, A_1188, 10000, "missing", True),                       # not in the receiving statement
+        (A_9023, A_7750, 245000, "named", True),                        # no statement held
+        (A_1188, "ATM", 100000, "ends", True),
+        (A_1188, A_X, 50000, "possible", True), (A_1188, A_Y, 50000, "possible", True),     # both shown, neither chosen
+        (A_1188, A_4471, 20000, "matched", True),                       # money comes back
+        (A_Y, "ATM", 4000, "ends", False)])
+    column = {n["number"]: n["column"] for n in money["nodes"] if n["number"]}
+    assert column == {A_VICTIM: 0, A_4471: 1, A_9023: 2, A_1188: 2, A_7750: 3, A_X: 3, A_Y: 3}
+
+
+def test_every_arrow_has_proof(money):
+    assert all(e["proof"] and all(p["raw"] and p["file"] for p in e["proof"]) for e in money["edges"])
+    assert all(len(e["proof"]) == 2 for e in money["edges"] if e["match"] in ("matched", "possible"))
+
+
+def test_accounts_to_act_on_first(money):
+    assert [(a["number"], int(a["balance"]), a["possible"]) for a in money["act_first"]] == [
+        (A_X, 50000, True), (A_Y, 46000, True), (A_4471, 45000, False), (A_1188, 31000, False), (A_9023, 7000, False)]
+    assert [(a["number"], int(a["received"])) for a in money["no_statement"]] == [(A_7750, 245000)]
+
+
+def test_rapid_movement_is_an_indicator_only_when_times_are_known(money):
+    rapid = {n["number"] for n in money["nodes"] if n["rapid"]}
+    assert rapid == {A_4471, A_9023}
+
+
+def test_trail_can_start_from_a_credit(one):
+    credit = db.one("SELECT id FROM tx WHERE account = %s AND credit = 250000", A_9023)["id"]
+    assert _edges(trail(one, credit)) == [(A_9023, A_7750, 245000, "named", True)]
+
+
+def test_graph_shares_a_handset_and_a_case(one, cases):
+    g = graph.graph(one)
+    links = {x["id"]: x for x in g["links"]}
+    imei = "imei:35000000000001"
+    assert {f"handset|{imei}|phone:{S1}", f"handset|{imei}|phone:{S2}"} <= links.keys()
+    assert f"called|phone:{S1}|phone:{S2}" not in links
+    assert links[f"registered|account:{A_4471}|phone:{S1}"]
+    assert [x for x in links if x.startswith("case|")] == [f"case|case:{cases['two']}|phone:{S3}"]
+    nodes = {n["id"]: n for n in g["nodes"]}
+    assert nodes[f"phone:{S1}"]["held"] and not nodes[f"phone:{HELPER}"]["held"] and nodes["phone:AD-HDFCBK"]["service"]
+    assert nodes[f"phone:{S1}"]["name"] == "Murugan S"
+
+
+def test_every_link_has_proof(one):
+    assert all(graph.proof(one, x["id"], limit=1) for x in graph.graph(one)["links"])
+
+
+def test_path_uses_the_handset_not_the_service_sender(one):
+    steps = graph.path(one, f"phone:{S2}", f"account:{A_4471}")
+    assert [s["kind"] for s in steps] == ["called", "called", "registered"] or [s["kind"] for s in steps] == ["handset", "handset", "registered"]
+    assert not any("AD-HDFCBK" in s["id"] for s in steps)
+    assert graph.path(one, f"phone:{S2}", "phone:5999999999") is None
+
+
+def test_other_officers_cases_are_never_linked(one, folders):
+    from tests.conftest import add_case
+    stranger = db.one("INSERT INTO users (username, role, password_hash) VALUES ('stranger', 'IO', 'x') RETURNING id")["id"]
+    theirs = add_case(stranger, folders["two"], "SECRET/2026")
+    assert theirs not in graph.other_cases(one)
+    assert "SECRET" not in str(graph.graph(one)) + str(graph.matches(one)) + str(graph.profile(one, "phone", S3))
+    with pytest.raises(ValueError):
+        graph.proof(one, f"case|case:{theirs}|phone:{S3}")
+
+
+def test_matches_cite_both_cases(one, cases):
+    m, = [m for m in graph.matches(one) if m["kind"] == "phone"]
+    assert (m["value"], m["case_id"], m["verify"]) == (S3, cases["two"], False)
+    assert m["here"][0]["case_id"] == one and m["there"][0]["case_id"] == cases["two"]
+
+
+# ---------- the assistant's tools ----------
+
+def P(n):
+    return Item("P", n)
+
+
+def facts(name, case, **kw):
+    analysis.connect()
+    return [(f.label, f.value, f.about) for f in REGISTRY[name].call(case, **kw).facts]
+
+
+def test_number_profile(one):
+    got = facts("number_profile", one, subject=P(S1))
+    assert ("holder", "Murugan S", S1) in got and ("call_total", "88", S1) in got and ("registered_account", A_4471, S1) in got
+    assert ("handset", "35000000000001", S1) in got and ("ip_session", "2", "192.0.2.15") in got
+    assert facts("number_profile", one, subject=Item("H", "murugan s")) == got
+    assert facts("number_profile", one, subject=P("5999999999")) == []
+
+
+def test_top_contacts(one):
+    got = facts("top_contacts", one, subject=P(S1), limit=3)
+    assert got[0] == ("calls_with", "30", HELPER) and all("AD-" not in a for _, _, a in got)
+    assert facts("top_contacts", one, subject=P(HELPER))[0] == ("calls_with", "30", S1)         # no call record held for this number
+    assert facts("top_contacts", one, subject=P(S1), period=(date(2025, 1, 1), date(2025, 1, 2))) == []
+
+
+def test_calls_at_night(one):
+    assert facts("top_contacts", one, subject=P(S1), hours=(2, 4))[0] == ("calls_with", "5", S3)
+    assert facts("call_activity", one, subject=P(S1), hours=(22, 2)) == []
+    r = REGISTRY["top_contacts"].call(one, subject=P(S1), hours=(2, 4))
+    assert "Hours: 2:00 to 4:00" in render(r, "en").text
+
+
+def test_call_activity_and_between(one):
+    got = facts("call_activity", one, subject=P(S1), limit=1)
+    assert got[1][0] == "busiest_day" and got[1][2] == "12 Nov 2026" and got[2] == ("first_call", "09:00", "12 Nov 2026")
+    assert facts("calls_between", one, subject=P(S1), other=P(S2)) == []
+    assert facts("calls_between", one, subject=P(HELPER), other=P(S1))[0] == ("calls_with", "30", S1)
+
+
+def test_patterns(one):
+    got = facts("call_patterns", one)
+    assert ("forwarded", "5000000099", S1) in got and ("night_calls", "5", S1) in got
+    assert any(label == "call_spike" and "12 Nov 2026" in about for label, _, about in got)
+
+
+def test_calls_near_payments(one):
+    got = facts("calls_near_payments", one, limit=3)
+    assert ("call_before", "₹4,80,000, 12 Nov 2026 14:02", f"{S1} – {HELPER}, 13:58") in got
+
+
+def test_money_tools(one):
+    got = facts("money_trail", one)
+    assert got[0] == ("payment", "₹4,80,000", A_4471) and ("payment_missing", "₹10,000", A_1188) in got
+    assert ("last_balance", "₹45,000 (12 Nov 2026 15:30)", A_4471) in got
+    assert facts("money_trail", one, subject=Item("M", "245000"))[0] == ("payment", "₹2,45,000", A_7750)
+    got = facts("find_transactions", one, subject=Item("A", A_9023))
+    assert ("tx_in", "₹2,50,000", f"{A_9023}, 12 Nov 2026 14:09") in got
+    assert len(facts("find_transactions", one, subject=Item("H", "Suresh Test"))) == 1
+
+
+def test_connections(one, cases):
+    got = facts("connections", one)
+    assert ("shared_handset", S2, S1) in got or ("shared_handset", S1, S2) in got
+    assert ("also_in_case", "102/2026", S3) in got
+    assert facts("connections", one, subject=P(S2), other=Item("A", A_4471))
+
+
+def test_next_steps_give_reason_and_record(one):
+    got = facts("next_steps", one)
+    assert ("step_call_records", str(30 + 4 + 4), HELPER) in got and ("step_statement", "₹2,45,000", A_7750) in got
+    assert ("step_missing", "₹10,000", A_1188) in got and ("step_verify", "₹50,000", A_X) in got
+
+
+def test_ip_and_summary(one):
+    assert ("ip_session", "2", "192.0.2.15") in facts("ip_sessions", one, subject=Item("N", "192.0.2.15"))
+    got = facts("case_summary", one)
+    assert ("payment", "₹4,80,000", A_4471) in got and len(got) <= 12
+    assert facts("legal", one) == [] and facts("clarify", one) == []
+
+
+def test_two_people_with_one_name_are_asked_about(one):
+    f = db.one("SELECT file_id FROM subscribers WHERE case_id = %s LIMIT 1", one)["file_id"]
+    db.run("INSERT INTO subscribers (case_id, file_id, row_no, phone, name, raw) VALUES (%s, %s, 99, '5000000098', 'Ravi Test', 'x')", one, f)
+    try:
+        with pytest.raises(MissingArgument, match="which_phone"):
+            facts("top_contacts", one, subject=Item("H", "Ravi Test"))
+    finally:
+        db.run("DELETE FROM subscribers WHERE phone = '5000000098'")
+
+
+def test_every_fact_can_be_worded_in_both_languages(one):
+    analysis.connect()
+    for name, tool in REGISTRY.items():
+        kw = {"subject": P(S1)} if "subject" in tool.needs else {}
+        kw |= {"other": P(HELPER)} if "other" in tool.needs else {}
+        for lang in ("en", "ta"):
+            assert render(tool.call(one, **kw), lang).text
+    assert VICTIM

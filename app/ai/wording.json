@@ -83,16 +83,32 @@
     "shared_handset": {"en": "{about} and {value} were used in the same handset", "ta": "{about}, {value} இரண்டும் ஒரே handset-இல் பயன்படுத்தப்பட்டன", "describe": "two phone numbers used in the same handset"},
     "step_call_records": {"en": "request the call records of {about}, because the records show {value} calls with it", "ta": "{about} எண்ணின் call record கேட்கவும். காரணம்: பதிவுகளில் இதனுடன் {value} call உள்ளது", "describe": "request call records of a frequent contact, with the reason"},
     "step_statement": {"en": "request the statement of account {about}, because it received {value} and no statement is loaded", "ta": "{about} account-இன் statement கேட்கவும். காரணம்: இது {value} பெற்றுள்ளது, statement ஏற்றப்படவில்லை", "describe": "request a bank statement for an account that received money, with the reason"},
-    "provision": {"en": "{about}: {value}", "ta": "{about}: {value}", "describe": "a law provision"}
+    "provision": {"en": "{about}: {value}", "ta": "{about}: {value}", "describe": "a law provision"},
+    "address": {"en": "address on record for {about}: {value}", "ta": "{about} பதிவில் உள்ள முகவரி: {value}", "describe": "the address on record for a phone number"},
+    "registered_account": {"en": "{about} is the registered phone of account {value}", "ta": "{about} எண் {value} account-இல் பதிவு செய்யப்பட்டுள்ளது", "describe": "the bank account a phone number is registered with"},
+    "forwarded": {"en": "calls to {about} were forwarded to {value}", "ta": "{about} எண்ணுக்கு வந்த call {value} எண்ணுக்கு forward செய்யப்பட்டது", "describe": "call forwarding from one number to another"},
+    "one_time": {"en": "{value} of {about} contacts appear only once", "ta": "{about} தொடர்புகளில் {value} எண்கள் ஒரு முறை மட்டுமே உள்ளன", "describe": "how many contacts appear only once"},
+    "tx_in": {"en": "{value} received in account {about}", "ta": "{about} account-க்கு {value} வந்தது", "describe": "money received in an account"},
+    "tx_out": {"en": "{value} paid from account {about}", "ta": "{about} account-இல் இருந்து {value} சென்றது", "describe": "money paid from an account"},
+    "more_rows": {"en": "{value} more transactions are not listed here", "ta": "மேலும் {value} பரிவர்த்தனைகள் இங்கே காட்டப்படவில்லை", "describe": "how many more transactions exist"},
+    "payment_possible": {"en": "possible match, verify: {value} to account {about}", "ta": "இருக்கலாம், சரிபார்க்கவும்: {about} account-க்கு {value}", "describe": "a payment that may have gone to an account, to be verified"},
+    "payment_missing": {"en": "{value} sent to account {about}, but not found in the receiving statement", "ta": "{about} account-க்கு {value} அனுப்பப்பட்டது, ஆனால் பெற்ற account statement-இல் இல்லை", "describe": "a payment missing from the receiving statement"},
+    "payment_unknown": {"en": "{value} paid from account {about} to an unknown recipient", "ta": "{about} account-இல் இருந்து {value} சென்றது, பெற்றவர் தெரியவில்லை", "describe": "a payment whose recipient is unknown"},
+    "payment_ends": {"en": "{value} left as {about}", "ta": "{value} {about} மூலம் எடுக்கப்பட்டது", "describe": "money that left as cash, cheque or a shop payment"},
+    "rapid": {"en": "indicator to verify: money left account {value} soon after it arrived", "ta": "சரிபார்க்க வேண்டிய குறிப்பு: {value} account-க்கு வந்த பணம் விரைவில் வெளியேறியது", "describe": "money that left an account soon after it arrived, to be verified"},
+    "call_before": {"en": "call {about}, before the payment of {value}", "ta": "{about} call, {value} பணப் பரிமாற்றத்திற்கு முன்", "describe": "a call shortly before a payment"},
+    "call_after": {"en": "call {about}, after the payment of {value}", "ta": "{about} call, {value} பணப் பரிமாற்றத்திற்குப் பின்", "describe": "a call shortly after a payment"},
+    "ip_used_by": {"en": "{about} was used by {value}", "ta": "{about} பயன்படுத்திய எண்: {value}", "describe": "which phone number used an IP address"},
+    "also_in_case": {"en": "{about} also appears in your case {value}", "ta": "{about} உங்கள் {value} வழக்கிலும் உள்ளது", "describe": "an item that also appears in another case"},
+    "maybe_in_case": {"en": "possible match, verify: {about} also appears in your case {value}", "ta": "இருக்கலாம், சரிபார்க்கவும்: {about} உங்கள் {value} வழக்கிலும் உள்ளது", "describe": "a name or address that may be the same in another case, to be verified"},
+    "linked_calls": {"en": "{value} calls between {about}", "ta": "{about} இடையே {value} call", "describe": "how many calls between two numbers"},
+    "step_trace": {"en": "ask the bank who received {value} from account {about}, because the statement does not say", "ta": "{about} account-இல் இருந்து சென்ற {value} யாருக்குச் சென்றது என்று bank-ஐக் கேட்கவும். காரணம்: statement-இல் அது இல்லை", "describe": "ask a bank who received a payment, with the reason"},
+    "step_verify": {"en": "verify whether {value} went to account {about}, because only the amount and time match", "ta": "{value} {about} account-க்குச் சென்றதா என்று சரிபார்க்கவும். காரணம்: தொகையும் நேரமும் மட்டுமே பொருந்துகின்றன", "describe": "verify a possible payment match, with the reason"},
+    "step_missing": {"en": "ask the bank about {value} sent to account {about}, because the receiving statement does not show it", "ta": "{about} account-க்கு அனுப்பிய {value} பற்றி bank-ஐக் கேட்கவும். காரணம்: பெற்ற statement-இல் அது இல்லை", "describe": "ask a bank about a payment missing from the receiving statement, with the reason"},
+    "step_address": {"en": "verify the address of {about}, given in the subscriber form as {value}", "ta": "{about} முகவரியைச் சரிபார்க்கவும். படிவத்தில் உள்ளது: {value}", "describe": "verify a subscriber address, with the address on the form"}
   },
-  "linking": {
-    "en": ["Please verify each point against its source."],
-    "ta": ["ஒவ்வொரு விவரத்தையும் அதன் ஆதாரத்துடன் சரிபார்க்கவும்."]
-  },
-  "linking_words": {
-    "en": "a an the this these there it they is are was were has have had in on at of to with and also records record show shows evidence case summary so far loaded according based as follows following including suggested steps step facts report letter statement statements request below here further addition additionally along please",
-    "ta": "பதிவுகளில் பதிவுகளின்படி பதிவுகள் பதிவில் உள்ளவை உள்ளது உள்ளன இந்த இந்தப் மேலும் மற்றும் அத்துடன் கூடுதலாக வழக்கில் வழக்கின் வழக்கு ஆதாரங்கள் ஆதாரங்களின் சுருக்கம் இதுவரை கிடைத்த கிடைத்தவை விவரங்கள் விவரம் பின்வருமாறு இவை இது இதில் ஆகியவை ஆகும் காட்டுகின்றன காட்டுகிறது தெரிகிறது தெரிகின்றன அடுத்த நடவடிக்கைகள் நடவடிக்கை பரிந்துரைக்கப்படும் அறிக்கை கடிதம் ஏற்றப்பட்ட என்று என"
-  },
+  "linking": {"en": ["Please verify each point against its source."], "ta": ["ஒவ்வொரு விவரத்தையும் அதன் ஆதாரத்துடன் சரிபார்க்கவும்."]},
+  "linking_words": {"en": "a an the this these there it they is are was were has have had in on at of to with and also records record show shows evidence case summary so far loaded according based as follows following including suggested steps step facts report letter statement statements request below here further addition additionally along please", "ta": "பதிவுகளில் பதிவுகளின்படி பதிவுகள் பதிவில் உள்ளவை உள்ளது உள்ளன இந்த இந்தப் மேலும் மற்றும் அத்துடன் கூடுதலாக வழக்கில் வழக்கின் வழக்கு ஆதாரங்கள் ஆதாரங்களின் சுருக்கம் இதுவரை கிடைத்த கிடைத்தவை விவரங்கள் விவரம் பின்வருமாறு இவை இது இதில் ஆகியவை ஆகும் காட்டுகின்றன காட்டுகிறது தெரிகிறது தெரிகின்றன அடுத்த நடவடிக்கைகள் நடவடிக்கை பரிந்துரைக்கப்படும் அறிக்கை கடிதம் ஏற்றப்பட்ட என்று என"},
   "messages": {
     "en": {
       "searched": "What you asked about {item} is not in this case's records.",
@@ -111,7 +127,8 @@
       "which_date": "Which date do you mean? Please type it as day/month/year.",
       "wrong_kind": "That question does not fit the item you gave. Please check it and ask again.",
       "too_long": "The question is too long. Please ask one short question at a time.",
-      "model_down": "Typed questions are not available right now. You can still use the menu buttons."
+      "model_down": "Typed questions are not available right now. You can still use the menu buttons.",
+      "which_phone": "More than one phone number is recorded under this name, and they may be different people. Please type the number you mean."
     },
     "ta": {
       "searched": "{item} பற்றி நீங்கள் கேட்டது இந்த வழக்கின் பதிவுகளில் இல்லை.",
@@ -130,7 +147,8 @@
       "which_date": "எந்தத் தேதி? நாள்/மாதம்/ஆண்டு என்று தட்டச்சு செய்யவும்.",
       "wrong_kind": "நீங்கள் கொடுத்த விவரத்திற்கு இந்தக் கேள்வி பொருந்தவில்லை. சரிபார்த்து மீண்டும் கேட்கவும்.",
       "too_long": "கேள்வி மிக நீளமாக உள்ளது. ஒரு நேரத்தில் ஒரு சிறிய கேள்வியைக் கேட்கவும்.",
-      "model_down": "இப்போது தட்டச்சு செய்த கேள்விகளுக்குப் பதில் தர முடியவில்லை. Menu பொத்தான்களைப் பயன்படுத்தலாம்."
+      "model_down": "இப்போது தட்டச்சு செய்த கேள்விகளுக்குப் பதில் தர முடியவில்லை. Menu பொத்தான்களைப் பயன்படுத்தலாம்.",
+      "which_phone": "இந்தப் பெயரில் ஒன்றுக்கு மேற்பட்ட எண்கள் உள்ளன. அவை வெவ்வேறு நபர்களாக இருக்கலாம். எந்த எண் என்று தட்டச்சு செய்யவும்."
     }
   }
 }
