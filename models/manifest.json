@@ -1,0 +1,10 @@
+{
+  "name": "gemma-4-e2b-it-qat",
+  "version": "0.1.0-dev",
+  "base_model": "google/gemma-4-E2B-it",
+  "licence": "Apache-2.0",
+  "source": "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF @ 66a399f68ddd113b06dff02fca9523e55465d11d",
+  "file": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
+  "sha256": "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889",
+  "runtime": "../runtime/llama-server.exe"
+}
