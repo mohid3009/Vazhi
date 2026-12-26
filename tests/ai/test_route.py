@@ -11,20 +11,20 @@ ABOUT_P1 = Turn("who called P1?", Route("top_contacts", "P1", None, "all", 10), 
 
 def test_schema_only_offers_tags_in_the_question():
     s = route_schema(tag("who called 5000000001?"), recent=[])
-    assert s["properties"]["subject"]["enum"] == ["P1", "none"]
-    assert "dates_in_question" not in s["properties"]["period"]["enum"]
+    assert s["pattern"].split(" ")[1] == "(P1|none)"
+    assert "dates_in_question" not in s["pattern"].split(" ")[3]
 
 
 def test_dates_are_offered_only_when_present():
     s = route_schema(tag("calls on 12/11/2026"), recent=[])
-    assert "dates_in_question" in s["properties"]["period"]["enum"]
+    assert "dates_in_question" in s["pattern"].split(" ")[3]
 
 
 def test_same_is_offered_only_with_history():
     s = route_schema(tag("and last month?"), recent=[ABOUT_P1])
-    assert "same" in s["properties"]["subject"]["enum"]
+    assert "same" in s["pattern"].split(" ")[1]
     no_subject = Turn("what next?", Route("next_steps", None, None, "all", 10), None)
-    assert "same" not in route_schema(tag("and last month?"), recent=[no_subject])["properties"]["subject"]["enum"]
+    assert "same" not in route_schema(tag("and last month?"), recent=[no_subject])["pattern"].split(" ")[1]
 
 
 def test_good_route(fake_model):
@@ -42,9 +42,9 @@ def test_legal_is_allowed_when_asked(fake_model, question):
     assert route(tag(question), [], fake_model(tool="legal")).tool == "legal"
 
 
-@pytest.mark.parametrize("raw", ["not json", "[]", "{}", '{"tool": "delete_everything"}',
-                                 '{"tool":"top_contacts","subject":"P9","other":"none","period":"all","limit":10}',
-                                 '{"tool":"top_contacts","subject":"none","other":"none","period":"all","limit":true}'])
+@pytest.mark.parametrize("raw", ["not json", "[]", "5", '"delete_everything none none all 10"', '"top_contacts P9 none all 10"',
+                                 '"top_contacts none none all"', '"top_contacts none none all 0"', '"top_contacts none none all 51"',
+                                 '"top_contacts none none all 10 extra"'])
 def test_bad_output_twice_becomes_clarify(fake_model, raw):
     m = fake_model(raw=raw)
     assert route(tag("hello"), [], m).tool == "clarify"

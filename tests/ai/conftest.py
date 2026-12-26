@@ -17,8 +17,8 @@ class FakeModel:
         self.calls.append((system, user, schema))
         if self.raw is not None:
             return self.raw
-        if "tool" in schema["properties"]:
-            return json.dumps(self.route)
+        if schema["type"] == "string":
+            return json.dumps(" ".join(map(str, self.route.values())))
         return json.dumps({"text": self.text or ""})
 
     def ready(self):
