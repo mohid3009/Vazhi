@@ -20,7 +20,7 @@ class Bridge:
 
     def pick_folder(self) -> str | None:
         import webview
-        chosen = self.window.create_file_dialog(webview.FileDialog.FOLDER)
+        chosen = self._window.create_file_dialog(webview.FileDialog.FOLDER)
         return chosen[0] if chosen else None
 
 
@@ -50,7 +50,7 @@ def main() -> None:
                 time.sleep(0.05)
             webview.settings["ALLOW_DOWNLOADS"] = True
             bridge = Bridge()
-            bridge.window = webview.create_window("Case Desk", f"http://127.0.0.1:{port}", js_api=bridge, width=1360, height=860, min_size=(960, 640))
+            bridge._window = webview.create_window("Case Desk", f"http://127.0.0.1:{port}", js_api=bridge, width=1360, height=860, min_size=(960, 640))
             webview.start(private_mode=True)
             server.should_exit = True
             thread.join(5)
