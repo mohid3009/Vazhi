@@ -160,7 +160,7 @@ def state(request: Request):
         user = current(request)
     except HTTPException:
         user = None
-    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "speech": model.hears, "demo": demo.on}
+    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "speech": model.hears, "demo": demo.on and [{"role": role, "username": name, "password": password} for role, (name, _, password) in demo.USERS.items()]}
 
 
 @app.post("/api/setup")

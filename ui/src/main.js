@@ -13,7 +13,7 @@ const main = document.getElementById("main"), side = document.getElementById("si
 const VIEWS = { cases: casesView, files: filesView, paper: paperView, ask: askView, trail: trailView, graph: graphView, matches: matchesView, documents: documentsView, users: usersView, audit: auditView, settings: settingsView, model: modelView };
 const IN_CASE = ["files", "ask", "trail", "graph", "matches", "documents"], ADMIN = ["users", "audit", "settings", "model"];
 const LABEL = { users: "officers" };
-let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, lockMinutes = 30, demo = false;
+let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, lockMinutes = 30, demo = false;        // demo: the sign-ins to show, or false
 
 const app = {
   case: null,
@@ -80,7 +80,7 @@ function gate(title, text, fields, button, submit, help = [], extra = []) {
   drawSide();
   const f = form(fields, button, submit, extra);
   main.replaceChildren(h("div", { class: "gate" }, languageButton(), about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));
-  f.querySelector("input, button").focus();
+  (f.querySelector("input") ?? f.querySelector("button")).focus();
 }
 const account = (fresh) => [field(t("username"), input("username", { required: true, autocomplete: "username" })), fresh && field(t("fullName"), input("full_name")),
   field(t("password"), input("password", { type: "password", required: true, minlength: fresh ? "10" : null, autocomplete: fresh ? "new-password" : "current-password" }), fresh && t("passwordHint"))].filter(Boolean);
@@ -106,7 +106,12 @@ function signIn(text = t(demo ? "demoText" : "signInText")) {
     await welcome();
     await begin();
   };
-  if (demo) return gate(t("demoTitle"), text, account(false), t("signIn"), enter);
+  if (demo) {
+    const fill = (d) => (e) => { const f = e.currentTarget.form; for (const k of ["username", "password"]) { f.elements[k].value = d[k]; f.elements[k].dispatchEvent(new Event("input")); } f.querySelector("[type=submit]").focus(); };
+    const logins = h("div", { class: "demo-logins", role: "group", "aria-label": t("demoLogins") }, h("p", { class: "caption-2 muted" }, t("demoLogins")),
+      demo.map((d) => h("button", { type: "button", class: "btn", onclick: fill(d) }, h("span", {}, t(d.role)), h("span", { class: "caption-2 muted" }, `${d.username} / ${d.password}`))));
+    return gate(t("demoTitle"), text, [logins, ...account(false)], t("signIn"), enter);
+  }
   gate(t("signIn"), text, account(false), t("signIn"), enter,
     [t("helpAccount"), t("helpTries"), t("helpLock", { n: lockMinutes }), t("helpLog")], tryDemo());
 }
