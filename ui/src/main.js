@@ -88,12 +88,10 @@ const account = (fresh) => [field(t("username"), input("username", { required: t
 // Opens a second window on its own made-up data. Real cases stay behind the password.
 const tryDemo = () => (inWindow ? [btn(t("demoOpen"), () => inWindow.invoke("open_demo"))] : []);
 
-function signIn(text = t("signInText")) {
-  if (demo) {
-    const enter = async (role) => { await api(`/demo/${role}`, { method: "POST" }); await begin(); };
-    return gate(t("demoTitle"), t("demoText"), [], t("demoIO"), () => enter("IO"), [], [btn(t("demoADMIN"), () => enter("ADMIN"))]);
-  }
-  gate(t("signIn"), text, account(false), t("signIn"), async (v) => { await api("/login", { body: v }); await begin(); },
+function signIn(text = t(demo ? "demoText" : "signInText")) {
+  const enter = async (v) => { await api("/login", { body: v }); await begin(); };
+  if (demo) return gate(t("demoTitle"), text, account(false), t("signIn"), enter, [], [btn(t("demoADMIN"), async () => { await api("/demo/admin", { method: "POST" }); await begin(); })]);
+  gate(t("signIn"), text, account(false), t("signIn"), enter,
     [t("helpAccount"), t("helpTries"), t("helpLock", { n: lockMinutes }), t("helpLog")], tryDemo());
 }
 async function begin() {

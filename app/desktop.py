@@ -2,7 +2,7 @@
 
     --port N        use this port
     --data FOLDER   keep the database and documents somewhere else
-    --demo          made-up cases and no passwords, in a folder of its own
+    --demo          made-up cases, in a folder of its own
     --window        started by the desktop window (desktop/): stop when it closes our input
 """
 import argparse

@@ -1,4 +1,4 @@
-"""Demo mode: made-up cases and sign-in without a password, in a data folder of its own.
+"""Demo mode: made-up cases and a sign-in everyone may know, in a data folder of its own.
 
     python -m app.desktop --demo
 
@@ -14,23 +14,28 @@ from sample import chennai_2024
 from sample.generate import generate, paper
 
 FOLDER = db.ROOT / "data-demo"
-USERS = {"IO": ("demo-officer", "Demo officer"), "ADMIN": ("demo-admin", "Demo administrator")}
+USERS = {"IO": ("officer1", "Demo officer"), "ADMIN": ("demo-admin", "Demo administrator")}
+PASSWORD = "oficer123"         # the officer's. It is printed in the README, so it must only ever open made-up cases
 on = False
 
 
 class RealData(Exception):
-    """This folder has real accounts, so it must never open without a password."""
+    """This folder has real accounts, so it must never open with a password everyone knows."""
 
 
 def prepare() -> None:
     """Call after the database is up. Safe to run at every start."""
     global on
-    names = [name for name, _ in USERS.values()]
-    if db.one("SELECT 1 FROM users WHERE username <> ALL(%s) LIMIT 1", names):
+    # The role counts too: the first real account is always an administrator, and could be called officer1.
+    ours = [f"{role} {name}" for role, (name, _) in USERS.items()] + ["IO demo-officer"]
+    if db.one("SELECT 1 FROM users WHERE role || ' ' || username <> ALL(%s) LIMIT 1", ours):
         raise RealData
-    for role, (name, full) in USERS.items():        # nobody knows these passwords: the demo buttons are the only way in
-        db.run("INSERT INTO users (username, full_name, role, password_hash) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
-               name, full, role, bcrypt.hashpw(secrets.token_bytes(32).hex().encode(), bcrypt.gensalt(4)).decode())
+    db.run("UPDATE users SET username = %s WHERE username = 'demo-officer'", USERS["IO"][0])         # the officer's name in older demos
+    for role, (name, full) in USERS.items():        # every start puts the passwords back. Nobody knows the administrator's: the button is the only way in
+        password = PASSWORD if role == "IO" else secrets.token_hex(32)
+        db.run("""INSERT INTO users (username, full_name, role, password_hash) VALUES (%s, %s, %s, %s)
+                  ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, active = true, must_change = false""",
+               name, full, role, bcrypt.hashpw(password.encode(), bcrypt.gensalt(4)).decode())
     owner = db.one("SELECT id FROM users WHERE username = %s", USERS["IO"][0])["id"]
     folders = db.DATA / "sample"
     # the fullest case last, so it is listed first
