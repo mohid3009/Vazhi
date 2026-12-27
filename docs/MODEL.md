@@ -44,29 +44,47 @@ More examples were then added to the prompt, which raised Gemma's practice score
 ## Results
 
 27 December 2026. **The new questions are the fairer test.** They were written before the last round of changes, and which of them
-the model got wrong was not looked at. The older questions have been scored seven times and their mistakes were used to improve the app.
+the model got wrong was not looked at. The older questions have been scored nine times and their mistakes were used to improve the app.
 
 | Measure | Target | New: Tamil | New: Tanglish | Older: English | Older: Tamil | Older: Tanglish |
 |---|---|---|---|---|---|---|
-| Questions | | 40 | 40 | 51 | 51 | 51 |
-| Right search and items | 90% | 97.5% | **82.5%, missed** | 100% | 100% | 92.2% |
-| Correct refusals | 95% | 100% | 100% | 100% | 100% | **93.3%, missed** |
-| Expected facts in the answer | | 100% | 94.4% | 100% | 97.2% | 88.9% |
+| Questions | | 40 | 120 | 51 | 51 | 51 |
+| Right search and items | 90% | 97.5% | **87.5%, missed** | 100% | 100% | 98% |
+| Correct refusals | 95% | 100% | 100% | 100% | 100% | 100% |
+| Expected facts in the answer | | 100% | not written down | 100% | 97.2% | 100% |
 | Wrong values | 0 | 0 | 0 | 0 | 0 | 0 |
 | Law shown without being asked | 0 | 0 | 0 | 0 | 0 | 0 |
-| Slowest 5% of standard answers take longer than | 5 s | 2.65 s | 3.04 s | 1.91 s | 1.8 s | 1.79 s |
+| Slowest 5% of standard answers take longer than | 5 s | 0.97 s | 1.54 s | 1.4 s | 1.53 s | 1.84 s |
 
 Peak memory was 2.97 GB, against a target of 3.5 GB. **The model does not meet every target: Tanglish misses.**
 
+### Tanglish
+
+Tanglish has no fixed spelling, and the model misread many words. `app/ai/tanglish.py` now compares words by sound and puts an English
+meaning for each one beside the question. When those English words can only mean one search, that search is used whatever the model picks.
+English and Tamil questions are not affected.
+
+| Unseen Tanglish questions | Before | After |
+|---|---|---|
+| First 60 (`blind`) | 70% | 88.3% |
+| Second 60 (`unseen`), chattier, with more English mixed in | 78.3% | 86.7% |
+| Together | 74.2% | **87.5%** |
+
+The first set was written before the changes, the second after they were frozen. Both were scored before their misses were read. The word list
+and the questions have the same author, so officers' own wording may do worse. The misses were then used to improve
+the word list, so both sets now score 98% or more. **That later figure is not evidence**: a fair new test needs new questions, best written by officers.
+Before the first set was scored for the table, four questions with a bare 15-digit number were corrected to say what the number was.
+One "wrong value" in the second set was the app's own hint for writing a time; the scoring script now knows that hint.
+
 ### Read these numbers with care
 
-- On the new questions, the version before these changes scored 92.5% in Tamil and 85% in Tanglish. One question is 2.5%, so
-  Tamil improved by two questions and Tanglish fell by one. Neither is a large difference.
-- The new questions ask for one Tamil and one Tanglish wording of the same 40 things. There are no new English ones. Few of them have
+- An earlier set of 40 Tanglish questions (`fresh`) had scored 82.5%. Its misses were read before the word list was written, so its
+  97.5% now is not a fair figure.
+- There are no new English questions. The 40 Tamil ones have been scored several times. Few of them have
   expected facts written down, so that row mostly checks that the answer is about the right item.
 - Checking the new questions without the model showed that an account number typed before the Tamil word for account was not read.
   That was fixed, so one or more of them were helped by it.
-- Both sets were scored again after short follow-up questions, quick in-and-out payments and the longer case summary were added.
+- The 40 Tamil and the older questions were scored again after short follow-up questions, quick in-and-out payments and the longer case summary were added.
   Every accuracy figure stayed the same; only the speeds changed.
 - One older Tamil example in the prompt resembles held-out question `ta-final-38`.
 - The questions were written by the project, not by officers, and run on made-up records. Real use will differ.
@@ -94,7 +112,7 @@ Half of the practice questions (35) were asked again with a summary of older que
 
 - Tanglish is the weakest language. A wrong search is possible, so each answer says what it covers and shows its sources.
 - Text the model writes is often rejected and replaced by standard wording. In the last run on the older questions this was
-  every time in English, 60% in Tamil and 80% in Tanglish.
+  every time in English, 60% in Tamil and 60% in Tanglish.
 - One short question at a time, at most 500 characters.
 - The Tamil wording has not been checked by a fluent speaker.
 

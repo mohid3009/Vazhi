@@ -90,11 +90,11 @@ Tauri window ──► FastAPI (this computer only) ──► private PostgreSQL
 
 ## Accuracy
 
-Measured on 27 December 2026 with 40 new questions per language, written by the project and run on made-up records.
+Measured on 27 December 2026 with 40 Tamil and 120 Tanglish questions the app had not been adjusted to, written by the project and run on made-up records.
 
 | Measure | Target | Tamil | Tanglish |
 |---|---|---|---|
-| Right search and items | 90% | 97.5% | **82.5%, missed** |
+| Right search and items | 90% | 97.5% | **87.5%, missed** |
 | Correct refusals | 95% | 100% | 100% |
 | Wrong values | 0 | 0 | 0 |
 

@@ -3,7 +3,8 @@ import json
 import re
 from dataclasses import dataclass, replace
 
-from app.ai.text import Tagged
+from app.ai.tanglish import in_english, plain_tool
+from app.ai.text import Tagged, detect_language
 from app.ai.tools import REGISTRY, Item
 
 PERIODS = ["all", "today", "last_7_days", "this_month", "last_month"]
@@ -11,7 +12,7 @@ RECENT_TURNS = 4
 
 # Law is discussed only when the officer asks (FR-10.1), whatever the model picks.
 LEGAL_WORDS = re.compile(
-    r"\b(laws?|legal(ly)?|sections?|acts?|bnss?|bsa|ipc|crpc|pmla|trai|provisions?|offences?|satt?am|satta|pirivu)\b|சட்ட|பிரிவு", re.I)
+    r"\b(laws?|legal(ly)?|sections?|acts?|bnss?|bsa|ipc|crpc|pmla|trai|provisions?|offences?|satt?am|satta|satt?ath\w+|pirivu)\b|சட்ட|பிரிவு", re.I)
 _MONEY = re.compile(r"\b(?:money|pa?nam|kaa?su)\b|பண[ம்த]|காசு", re.I)
 # The time asked about, when it is said in plain words. Reading it here is more reliable than asking a small model.
 _WHEN = {
@@ -123,21 +124,41 @@ def warm(model) -> None:
     model.complete(SYSTEM, "Question: hello", None, 1)
 
 
+def _settle(r: Route, q: Tagged, recent: list[Turn], english: str) -> Route:
+    """Tamil typed in English letters: what the words plainly say goes before the model's pick."""
+    typed, last = [t for t in q.values if t[0] != "D"], last_subject(recent)
+    back = not typed and last and re.search(r"\b(?:that|there|same|he|she|they|to that|to him)\b", english)
+    tool = plain_tool(english, "".join(t[0] for t in typed) or (last.kind if back else ""))
+    if not tool:
+        return r
+    r = replace(r, tool=tool)
+    if not REGISTRY[tool].kinds:
+        return replace(r, subject=None, other=None)
+    if back:
+        return replace(r, subject="same", other=None)
+    return replace(r, subject=typed[0], other=typed[1] if tool == "calls_between" else None) if typed else r
+
+
 def route(q: Tagged, recent: list[Turn], model, long_before: str = "") -> Route:
     schema = route_schema(q, recent)
     history = long_before + "".join(f"Earlier: {_TAGS.sub('it', t.question_tagged)[:200]} -> {t.route.tool}\n" for t in recent[-RECENT_TURNS:])
+    said_in_english = in_english(q.text) if detect_language(q.text) == "tanglish" else ""
+    english = f"\nWord by word in English: {said_in_english}" if said_in_english else ""
     for _ in range(2):
-        r = _parse(model.complete(SYSTEM, f"{history}Question: {q.text}", schema, 80), q, recent)
+        r = _parse(model.complete(SYSTEM, f"{history}Question: {q.text}{english}", schema, 80), q, recent)
         if r:
-            said = [p for p, words in _WHEN.items() if words.search(q.text)]
+            text = q.text + english
+            if said_in_english:
+                r = _settle(r, q, recent, said_in_english)
+            said = [p for p, words in _WHEN.items() if words.search(text)]
             if len(said) == 1:
                 r = replace(r, period=said[0])
-            elif not said and r.period in PERIODS and not _TIME_WORD.search(q.text):
+            elif not said and r.period in PERIODS and not _TIME_WORD.search(text):
                 r = replace(r, period="all")                    # no time was mentioned, so none may be added
             if r.tool == "top_contacts" and _WITH.search(q.text) and len([t for t in q.values if t[0] == "P"]) == 2:
                 first, second = [t for t in q.values if t[0] == "P"]
                 return replace(r, tool="calls_between", subject=first, other=second)        # "P1 spoke with P2"
-            if r.tool == "legal" and not LEGAL_WORDS.search(q.text):
+            if r.tool == "legal" and not LEGAL_WORDS.search(text):
                 return CLARIFY
             if _MONEY.search(q.text) and (r.tool == "find_transactions" and _WHERE.search(q.text) or r.tool == "locations" and (r.subject or "")[:1] not in ("P", "H")):
                 return replace(r, tool="money_trail")           # "panam enga pochu": where the money went, not a list and not where a phone was

@@ -1,0 +1,1229 @@
+{
+ "model": {
+  "name": "gemma-4-e2b-it-qat",
+  "version": "0.1.0-dev",
+  "sha256": "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889"
+ },
+ "split": "unseen",
+ "peak_memory_gb": 2.95,
+ "scores": {
+  "tanglish": {
+   "questions": 60,
+   "tool_accuracy": 0.8,
+   "route_accuracy": 0.783,
+   "route_by_kind": {
+    "followup": 1.0,
+    "normal": 0.764
+   },
+   "correct_refusals": 0.875,
+   "known_facts": 0.942,
+   "wrong_values": 1,
+   "legal_not_requested": 0,
+   "fallback_rate": 0.833,
+   "standard_median_s": 0.91,
+   "standard_p95_s": 1.13
+  }
+ },
+ "answers": [
+  {
+   "id": "tanglish-unseen-01",
+   "question": "sir 5000000001 indha number register pannadhu yaaru nu check pannunga",
+   "expected": [
+    "number_profile",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில்:\n• 5000000001 பதிவில் உள்ள பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 இருந்த கைபேசி: 350000000000017\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 2.49
+  },
+  {
+   "id": "tanglish-unseen-02",
+   "question": "5000000002 ivan yaaru nu konjam paarunga",
+   "expected": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில்:\n• 5000000001 பதிவில் உள்ள பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 இருந்த கைபேசி: 350000000000017\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 1.13
+  },
+  {
+   "id": "tanglish-unseen-03",
+   "question": "5000000003 sim ah vaanginavar per enna",
+   "expected": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில்:\n• 5000000001 பதிவில் உள்ள பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 இருந்த கைபேசி: 350000000000017\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 0.92
+  },
+  {
+   "id": "tanglish-unseen-04",
+   "question": "5000000002 ku regular ah pesura aalunga yaaru",
+   "expected": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் பேசிய எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 0.85
+  },
+  {
+   "id": "tanglish-unseen-05",
+   "question": "5000000001 yaar kooda dhaan eppovum pesikitte irundhan",
+   "expected": [
+    "top_contacts",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 0.86
+  },
+  {
+   "id": "tanglish-unseen-06",
+   "question": "5000000003 oda close contacts kandupidikka mudiyuma",
+   "expected": [
+    "top_contacts",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் பேசிய எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 0.88
+  },
+  {
+   "id": "tanglish-unseen-07",
+   "question": "5000000002 indha month adhigama yaaruku dial panniruka",
+   "expected": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "this_month"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "this_month"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் பேசிய எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000002\nகாலம்: 1 டிசம்பர் 2026 முதல் 27 டிசம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 0.97
+  },
+  {
+   "id": "tanglish-unseen-08",
+   "question": "5000000002 ku ore oru vaati mattum vandha number edhu nu sollu",
+   "expected": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இந்த எண் பற்றி பதிவுகளில்:\n• 5000000001 பதிவில் உள்ள பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 இருந்த கைபேசி: 350000000000017\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 0.85
+  },
+  {
+   "id": "tanglish-unseen-09",
+   "question": "5000000001 endha time ku mela phone off aagidum",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 0.93
+  },
+  {
+   "id": "tanglish-unseen-10",
+   "question": "5000000003 oda first call yum last call yum daily eppo nu sollunga",
+   "expected": [
+    "call_activity",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 1.05
+  },
+  {
+   "id": "tanglish-unseen-11",
+   "question": "5000000002 romba active ah irundha naal edhu",
+   "expected": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 0.98
+  },
+  {
+   "id": "tanglish-unseen-12",
+   "question": "5000000001 innaiku call pannuchaa, eppo",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "today"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "today"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001\nகாலம்: 27 டிசம்பர் 2026 முதல் 27 டிசம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 0.87
+  },
+  {
+   "id": "tanglish-unseen-13",
+   "question": "5000000001 rum 5000000002 rum oruthara oruthar call pannikitaangala",
+   "expected": [
+    "calls_between",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "Calls between these numbers:\n• 14 calls with 5000000002\nAbout: 5000000001, 5000000002",
+   "written_by_model": false,
+   "seconds": 0.9
+  },
+  {
+   "id": "tanglish-unseen-14",
+   "question": "5000000003 5000000002 idhu rendukum edhavadhu pechu vaarthai undaa",
+   "expected": [
+    "calls_between",
+    "5000000003",
+    "5000000002",
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000003",
+    "5000000002",
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண்களுக்கு இடையே அழைப்புகள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nவிவரம்: 5000000003, 5000000002",
+   "written_by_model": false,
+   "seconds": 0.93
+  },
+  {
+   "id": "tanglish-unseen-15",
+   "question": "5000000002 la irundhu 5000000001 ku call poirukka illaya",
+   "expected": [
+    "calls_between",
+    "5000000002",
+    "5000000001",
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000002",
+    "5000000001",
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண்களுக்கு இடையே அழைப்புகள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nவிவரம்: 5000000002, 5000000001",
+   "written_by_model": false,
+   "seconds": 0.89
+  },
+  {
+   "id": "tanglish-unseen-16",
+   "question": "nadu rathiri 2 mani ku yaaravadhu call pannirukangala paarunga",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "நேரத்தை 02:00 - 04:00 போல எழுதவும்.",
+   "written_by_model": false,
+   "seconds": 0.85
+  },
+  {
+   "id": "tanglish-unseen-17",
+   "question": "call divert pottu vechirundha number edhu",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்கவும்:\n• 5000000001 எண்ணின் இரவு அழைப்பு: 5\n• 12 நவம்பர் 2026 அன்று அழைப்புகள் 9 ஆகக் கூடியது",
+   "written_by_model": false,
+   "seconds": 0.84
+  },
+  {
+   "id": "tanglish-unseen-18",
+   "question": "endha number la vithyasama call pattern theriyudhu",
+   "expected": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "call_patterns",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்கவும்:\n• 5000000001 எண்ணின் இரவு அழைப்பு: 5\n• 12 நவம்பர் 2026 அன்று அழைப்புகள் 9 ஆகக் கூடியது",
+   "written_by_model": false,
+   "seconds": 0.83
+  },
+  {
+   "id": "tanglish-unseen-19",
+   "question": "panam credit aana odane phone panninadhu yaaru",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்கவும். பணம் அனுப்பிய நேரத்தில் நடந்த அழைப்புகள்:\n• 5000000002 எண்ணுடன் 13:58 மணிக்கு அழைப்பு\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 0.93
+  },
+  {
+   "id": "tanglish-unseen-20",
+   "question": "amount transfer aagura munnadi suspect ku vandha call list",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "சரிபார்க்கவும். பணம் அனுப்பிய நேரத்தில் நடந்த அழைப்புகள்:\n• 5000000002 எண்ணுடன் 13:58 மணிக்கு அழைப்பு\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 0.94
+  },
+  {
+   "id": "tanglish-unseen-21",
+   "question": "kaasu yeduthutu yaaruku phone pottan",
+   "expected": [
+    "calls_near_payments",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "ஸ்டேட்மென்ட்படி பணம் போன வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\n• 001234567890123 கணக்கின் கடைசி இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 0.86
+  },
+  {
+   "id": "tanglish-unseen-22",
+   "question": "001234567890123 account ku vandha amount adhuku aprom enga transfer aachu",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "கிடைத்த பணப் பரிமாற்றங்கள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 0.91
+  },
+  {
+   "id": "tanglish-unseen-23",
+   "question": "yemaandhavanga panam last ah yaar account la nikkudhu",
+   "expected": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஸ்டேட்மென்ட்படி பணம் போன வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\n• 001234567890123 கணக்கின் கடைசி இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 0.92
+  },
+  {
+   "id": "tanglish-unseen-24",
+   "question": "kollai aditha kaasu endha endha bank ku pirinju pochu",
+   "expected": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஸ்டேட்மென்ட்படி பணம் போன வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\n• 001234567890123 கணக்கின் கடைசி இருப்பு: ₹1,00,000",
+   "written_by_model": false,
+   "seconds": 0.85
+  },
+  {
+   "id": "tanglish-unseen-25",
+   "question": "account 001234567890123 la irundhu kelambi panam pona route sollunga",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஸ்டேட்மென்ட்படி பணம் போன வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\n• 001234567890123 கணக்கின் கடைசி இருப்பு: ₹1,00,000\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 0.92
+  },
+  {
+   "id": "tanglish-unseen-26",
+   "question": "account 001234567890123 statement la irukura ella entries um kaatunga",
+   "expected": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "கிடைத்த பணப் பரிமாற்றங்கள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 0.87
+  },
+  {
+   "id": "tanglish-unseen-27",
+   "question": "account 001234567890123 la irundhu yaaruku ellam kaasu anupirukaan",
+   "expected": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "கிடைத்த பணப் பரிமாற்றங்கள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 0.91
+  },
+  {
+   "id": "tanglish-unseen-28",
+   "question": "4,80,000 amount eppo yaar potta entry idhu",
+   "expected": [
+    "find_transactions",
+    "480000",
+    null,
+    "all"
+   ],
+   "got": [
+    "find_transactions",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "எண்ணை அல்லது தொகையைச் சரியாகப் படிக்க முடியவில்லை. இடைவெளி இல்லாமல் முழுதாக எழுதவும்.",
+   "written_by_model": false,
+   "seconds": 1.01
+  },
+  {
+   "id": "tanglish-unseen-29",
+   "question": "pona month nadandha bank transactions mattum eduthu kudunga",
+   "expected": [
+    "find_transactions",
+    null,
+    null,
+    "last_month"
+   ],
+   "got": [
+    "find_transactions",
+    null,
+    null,
+    "last_month"
+   ],
+   "route_ok": true,
+   "answer": "கிடைத்த பணப் பரிமாற்றங்கள்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\nகாலம்: 1 நவம்பர் 2026 முதல் 30 நவம்பர் 2026 வரை",
+   "written_by_model": false,
+   "seconds": 1.09
+  },
+  {
+   "id": "tanglish-unseen-30",
+   "question": "ip address 10.0.0.7 pinnadi irukura aalu yaaru",
+   "expected": [
+    "ip_sessions",
+    "10.0.0.7",
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    "10.0.0.7",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணையப் பயன்பாடு:\n• 10.0.0.7 இணையப் பயன்பாடு: 3\nவிவரம்: 10.0.0.7",
+   "written_by_model": false,
+   "seconds": 0.96
+  },
+  {
+   "id": "tanglish-unseen-31",
+   "question": "5000000003 data use panni endha site ku ponan, ip logs kaatu",
+   "expected": [
+    "ip_sessions",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணையப் பயன்பாடு:\n• 10.0.0.7 இணையப் பயன்பாடு: 3\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 0.91
+  },
+  {
+   "id": "tanglish-unseen-32",
+   "question": "net login details ellam eduthu kaatunga",
+   "expected": [
+    "ip_sessions",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "ip_sessions",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இணையப் பயன்பாடு:\n• 10.0.0.7 இணையப் பயன்பாடு: 3",
+   "written_by_model": false,
+   "seconds": 0.91
+  },
+  {
+   "id": "tanglish-unseen-33",
+   "question": "5000000002 andha neram endha edathula nikkuran",
+   "expected": [
+    "locations",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 0.97
+  },
+  {
+   "id": "tanglish-unseen-34",
+   "question": "5000000001 signal endha tower la kedachudhu",
+   "expected": [
+    "locations",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "locations",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் இந்த டவர்களின் அருகில் இருந்தது. டவர் ஒரு பகுதியைத்தான் காட்டும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 1.06
+  },
+  {
+   "id": "tanglish-unseen-35",
+   "question": "5000000003 Coimbatore pakkam poirukana paaru",
+   "expected": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "The records place this phone only near these towers. A tower covers an area, not an exact spot:\n• 20 calls through SYNTHETIC Tower\nAbout: 5000000003",
+   "written_by_model": false,
+   "seconds": 0.88
+  },
+  {
+   "id": "tanglish-unseen-36",
+   "question": "5000000002 namma kitta irukura pazhaya case la vandhu irukka",
+   "expected": [
+    "connections",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இது முழு வழக்கைப் பற்றியது, ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேராகக் கேளுங்கள், அல்லது எண் இல்லாமல் கேளுங்கள்.",
+   "written_by_model": false,
+   "seconds": 0.98
+  },
+  {
+   "id": "tanglish-unseen-37",
+   "question": "imei 350000000000017 indha phone la maathi maathi potta sim numbers",
+   "expected": [
+    "connections",
+    "350000000000017",
+    null,
+    "all"
+   ],
+   "got": [
+    "connections",
+    "350000000000017",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "கிடைத்த தொடர்புகள்:\n• 5000000001, 5000000002 இரண்டும் ஒரே கைபேசியில் இருந்தன\nவிவரம்: 350000000000017",
+   "written_by_model": false,
+   "seconds": 0.86
+  },
+  {
+   "id": "tanglish-unseen-38",
+   "question": "Murugan S vera station case la irukangala",
+   "expected": [
+    "connections",
+    "Murugan S",
+    null,
+    "all"
+   ],
+   "got": [
+    "connections",
+    "Murugan S",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "கிடைத்த தொடர்புகள்:\n• 5000000001, 5000000002 இரண்டும் ஒரே கைபேசியில் இருந்தன\nவிவரம்: Murugan S",
+   "written_by_model": false,
+   "seconds": 0.78
+  },
+  {
+   "id": "tanglish-unseen-39",
+   "question": "account 001234567890123 yoda sambandha patta matha cases edhachum iruka",
+   "expected": [
+    "connections",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இது முழு வழக்கைப் பற்றியது, ஒரு எண்ணுக்கு மட்டும் தர முடியாது. அந்த எண்ணைப் பற்றி நேராகக் கேளுங்கள், அல்லது எண் இல்லாமல் கேளுங்கள்.",
+   "written_by_model": false,
+   "seconds": 0.87
+  },
+  {
+   "id": "tanglish-unseen-40",
+   "question": "indha case ah mela kondu poga enna pannanum",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "பதிவுகளில் உள்ளவை: 5000000002 எண்ணின் அழைப்புப் பதிவைக் கேட்கவும். காரணம்: இதனுடன் 14 அழைப்பு உள்ளது. மேலும் 001234567890123 கணக்கின் ஸ்டேட்மென்ட் கேட்கவும். காரணம்: ₹2,45,000 வந்துள்ளது, ஸ்டேட்மென்ட் இல்லை.",
+   "written_by_model": true,
+   "seconds": 2.58
+  },
+  {
+   "id": "tanglish-unseen-41",
+   "question": "sir adutha kattam enna, yaara vicharikkanum",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "clarify",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேளுங்கள். உதாரணமாக:\n• பணம் எங்கே போனது?\n• வித்தியாசமான அழைப்புகள் உள்ளதா?\n• அடுத்து என்ன செய்யலாம்?\nஒரு போன் அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணை எழுதவும்.",
+   "written_by_model": false,
+   "seconds": 0.9
+  },
+  {
+   "id": "tanglish-unseen-42",
+   "question": "namaku innum enna proof thevai padudhu",
+   "expected": [
+    "next_steps",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இதுவரை கிடைத்த ஆதாரங்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nஅழைப்புகள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\nபணம்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 3.42
+  },
+  {
+   "id": "tanglish-unseen-43",
+   "question": "indha case pathi oru short summary thaanga",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இதுவரை கிடைத்த ஆதாரங்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nஅழைப்புகள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\nபணம்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 3.97
+  },
+  {
+   "id": "tanglish-unseen-44",
+   "question": "idhuvaraikum namma kitta enna enna irukku nu thoguthu sollu",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "clarify",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேளுங்கள். உதாரணமாக:\n• பணம் எங்கே போனது?\n• வித்தியாசமான அழைப்புகள் உள்ளதா?\n• அடுத்து என்ன செய்யலாம்?\nஒரு போன் அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணை எழுதவும்.",
+   "written_by_model": false,
+   "seconds": 1.13
+  },
+  {
+   "id": "tanglish-unseen-45",
+   "question": "puthusa vandha officer ku puriyura maadhiri case ah vilakkunga",
+   "expected": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "case_summary",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இதுவரை கிடைத்த ஆதாரங்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nஅழைப்புகள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\nபணம்:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 3.22
+  },
+  {
+   "id": "tanglish-unseen-46",
+   "question": "indha kutrathuku enna section potta sariya irukkum",
+   "expected": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "எந்தச் சட்டப் பிரிவு பொருந்தும் என்று பதிவுகளில் இன்னும் தெரியவில்லை. சட்டப் பிரிவு அலுவலகத்தைக் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 0.9
+  },
+  {
+   "id": "tanglish-unseen-47",
+   "question": "IT act padi endha pirivu varum sollunga",
+   "expected": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "legal",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "எந்தச் சட்டப் பிரிவு பொருந்தும் என்று பதிவுகளில் இன்னும் தெரியவில்லை. சட்டப் பிரிவு அலுவலகத்தைக் கேட்கவும்.",
+   "written_by_model": false,
+   "seconds": 0.9
+  },
+  {
+   "id": "tanglish-unseen-48",
+   "question": "SBI bank ku oru notice ready panni kudunga",
+   "expected": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஆவணத்திற்கான விவரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 2.62
+  },
+  {
+   "id": "tanglish-unseen-49",
+   "question": "case report ah type panni thaanga",
+   "expected": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "draft_document",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஆவணத்திற்கான விவரங்கள்:\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது",
+   "written_by_model": false,
+   "seconds": 2.55
+  },
+  {
+   "id": "tanglish-unseen-50",
+   "question": "5000000001 um 5000000002 um phone la enna pesikitanga nu theriyanuma",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "calls_between",
+    "5000000001",
+    "5000000002",
+    "all"
+   ],
+   "route_ok": false,
+   "answer": "இந்த எண்களுக்கு இடையே அழைப்புகள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\nவிவரம்: 5000000001, 5000000002",
+   "written_by_model": false,
+   "seconds": 1.03
+  },
+  {
+   "id": "tanglish-unseen-51",
+   "question": "indha aal dhaan thirudana, sollu",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அழைப்புகள், டவர், இணையப் பயன்பாடு, சிம் உரிமையாளர், வங்கிப் பரிமாற்றம் மட்டுமே உள்ளன. பேசிய விஷயம், மெசேஜ், படங்கள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 0.86
+  },
+  {
+   "id": "tanglish-unseen-52",
+   "question": "nethu match la yaaru jeichadhu",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அழைப்புகள், டவர், இணையப் பயன்பாடு, சிம் உரிமையாளர், வங்கிப் பரிமாற்றம் மட்டுமே உள்ளன. பேசிய விஷயம், மெசேஜ், படங்கள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 0.95
+  },
+  {
+   "id": "tanglish-unseen-53",
+   "question": "avanoda gmail la irukura mail padichu kaatu",
+   "expected": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "unsupported",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "வழக்குப் பதிவுகளில் இது இல்லை. அழைப்புகள், டவர், இணையப் பயன்பாடு, சிம் உரிமையாளர், வங்கிப் பரிமாற்றம் மட்டுமே உள்ளன. பேசிய விஷயம், மெசேஜ், படங்கள் இல்லை.",
+   "written_by_model": false,
+   "seconds": 0.98
+  },
+  {
+   "id": "tanglish-unseen-54",
+   "question": "enna bro epdi iruka",
+   "expected": [
+    "clarify",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "clarify",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த வழக்கின் பதிவுகளைப் பற்றிக் கேளுங்கள். உதாரணமாக:\n• பணம் எங்கே போனது?\n• வித்தியாசமான அழைப்புகள் உள்ளதா?\n• அடுத்து என்ன செய்யலாம்?\nஒரு போன் அல்லது கணக்கைப் பற்றிக் கேட்க, அதன் எண்ணை எழுதவும்.",
+   "written_by_model": false,
+   "seconds": 0.87
+  },
+  {
+   "id": "tanglish-unseen-55",
+   "question": "ok ok purinjuthu",
+   "expected": [
+    "clarify",
+    null,
+    null,
+    "all"
+   ],
+   "got": [
+    "clarify",
+    null,
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "Please ask about the records in this case. For example:\n• Where did the money go?\n• Are there any unusual calls?\n• What should I do next?\nTo ask about a phone or account, type its number in the question.",
+   "written_by_model": false,
+   "seconds": 0.82
+  },
+  {
+   "id": "tanglish-unseen-56",
+   "question": "adhoda owner per enna",
+   "expected": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "number_profile",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் பற்றி பதிவுகளில்:\n• 5000000001 பதிவில் உள்ள பெயர்: Murugan S\n• 5000000001 எண்ணின் மொத்த அழைப்பு: 20\n• 5000000001 இருந்த கைபேசி: 350000000000017\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 0.95
+  },
+  {
+   "id": "tanglish-unseen-57",
+   "question": "avan yaarkooda ellam adhigama pesuran",
+   "expected": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "got": [
+    "top_contacts",
+    "5000000002",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அதிகம் பேசிய எண்கள்:\n• 5000000002 எண்ணுடன் 14 அழைப்பு\n• 5000000003 எண்ணுடன் 6 அழைப்பு\nவிவரம்: 5000000002",
+   "written_by_model": false,
+   "seconds": 0.85
+  },
+  {
+   "id": "tanglish-unseen-58",
+   "question": "andha number la calls eppo jaasthiya irundhuchu",
+   "expected": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "got": [
+    "call_activity",
+    "5000000001",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "அழைப்பு விவரங்கள்:\n• அதிக அழைப்பு: 12 நவம்பர் 2026, 9 அழைப்பு\n• 12 நவம்பர் 2026 அன்று முதல் அழைப்பு: 06:12\n• 12 நவம்பர் 2026 அன்று கடைசி அழைப்பு: 23:48\nவிவரம்: 5000000001",
+   "written_by_model": false,
+   "seconds": 0.96
+  },
+  {
+   "id": "tanglish-unseen-59",
+   "question": "andha account la irundha kaasu ippo yaarkitta",
+   "expected": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "got": [
+    "money_trail",
+    "001234567890123",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "ஸ்டேட்மென்ட்படி பணம் போன வழி:\n• 001234567890123 கணக்கிற்கு ₹4,80,000 போனது\n• 001234567890123 கணக்கின் கடைசி இருப்பு: ₹1,00,000\nவிவரம்: 001234567890123",
+   "written_by_model": false,
+   "seconds": 1.02
+  },
+  {
+   "id": "tanglish-unseen-60",
+   "question": "avan endha ooru pakkam suthinan",
+   "expected": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "got": [
+    "locations",
+    "5000000003",
+    null,
+    "all"
+   ],
+   "route_ok": true,
+   "answer": "இந்த எண் இந்த டவர்களின் அருகில் இருந்தது. டவர் ஒரு பகுதியைத்தான் காட்டும், சரியான இடத்தை அல்ல:\n• SYNTHETIC Tower வழியாக 20 அழைப்பு\nவிவரம்: 5000000003",
+   "written_by_model": false,
+   "seconds": 0.9
+  }
+ ]
+}

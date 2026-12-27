@@ -8,6 +8,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Iterable, Literal
 
+from app.ai import tanglish
+
 TAMIL = "\u0b80-\u0bff"
 
 # Common Tamil words as officers type them in English letters, with frequent misspellings.
@@ -54,14 +56,14 @@ def wants(text: str) -> dict[str, bool]:
 
 
 # Tamil verb endings typed in English letters: "pesirukka", "nadandhuchu", "vaanganum". No English word looks like these.
-_TAMIL_VERB = re.compile(r"[a-z]{2,}(?:irukka|irukku|irukanga|irukangala|irukkanga|udhu|uchu|aachu|aanga|ttanga|anganum)")
+_TAMIL_VERB = re.compile(r"[a-z]{2,}(?:irukka|irukku|irukanga|irukangala|irukkanga|udhu|uchu|aachu|aanga|ttanga|anganum|angala|judhu|juthu)")
 
 
 def detect_language(text: str) -> Literal["ta", "en", "tanglish"]:
     if re.search(f"[{TAMIL}]", text):
         return "ta"
     words = re.findall(r"[a-z]+", text.lower())
-    return "tanglish" if TANGLISH.intersection(words) or any(_TAMIL_VERB.fullmatch(w) for w in words) else "en"
+    return "tanglish" if TANGLISH.intersection(words) or any(_TAMIL_VERB.fullmatch(w) for w in words) or tanglish.known(words) > 1 else "en"
 
 
 _UNIT_WORDS = {
@@ -92,7 +94,7 @@ _FOUND = re.compile(rf"""
   | (?P<mdon>{_MONTH}\s*{_DAY},?\s+\d{{4}}(?!\d))
   | (?P<money>(?:₹|\brs\.?|\binr\b)\s*(?:{_SUMS}|{_NUM}(?![\w.]))
              |(?<![\d.]){_SUMS}
-             |(?<![\d.]){_NUM}\s*(?:rupees?\b|ரூபாய்|/-))
+             |(?<![\d.]){_NUM}\s*(?:rupees?\b|rooba[iy]?\b|amount\b|ரூபாய்|/-))
   | (?P<imei_label>(?:\b(?:imei|handset)\b|கைபேசி)(?:\s+(?:no\.?|number|எண்))?[\s:#-]*)(?P<imei>{_LABELLED})
   | (?P<acc_label>(?:{_ACCOUNT})(?:\s+(?:no\.?|number|எண்))?[\s:#-]*)(?P<acc>{_LABELLED})
   | (?P<phone>(?<![\d+])(?:\+91|0091|91|0)?[\s-]?\d{{5}}[\s-]?\d{{5}}(?!\d))

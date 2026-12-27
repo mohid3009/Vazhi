@@ -70,12 +70,13 @@ _REAL = _numbers("\n".join(f"{f.value} {f.about}" for t in fakes.tools().values(
 
 
 _SCOPE = tuple(m[k].split("{")[0] for m in WORDING["messages"].values() for k in ("period", "hours", "round_only", "rapid_only"))      # written by code
+_FIXED = {v for m in WORDING["messages"].values() for v in m.values() if "{" not in v}        # such as "write the time like 02:00 - 04:00"
 
 
 def wrong_values(text: str, question: str) -> list[str]:
     """Numbers in an answer that are in neither the records nor the question.
     Invented names cannot be found this way: read the saved text by hand."""
-    lines = [x for x in text.splitlines() if not x.startswith(_SCOPE)]
+    lines = [x for x in text.splitlines() if not x.startswith(_SCOPE) and x not in _FIXED]
     allowed = _REAL | _numbers(question) | set(tag(question, KNOWN_NAMES).values.values())
     return sorted(_numbers("\n".join(lines)) - allowed)
 
@@ -137,7 +138,7 @@ def _peak_memory_gb(pid: int) -> float | None:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--model", type=Path, required=True)
-    p.add_argument("--split", choices=["dev", "final", "fresh"], required=True)
+    p.add_argument("--split", choices=["dev", "final", "fresh", "practice", "blind", "unseen"], required=True)
     a = p.parse_args()
     REGISTRY.update(fakes.tools())
     server = ModelServer(a.model)
