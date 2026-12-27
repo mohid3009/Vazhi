@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,15 +20,25 @@ VERSION = json.loads((ROOT / "desktop/tauri.conf.json").read_text(encoding="utf-
 
 
 def part(source: Path, name: str, start: int, end: int) -> tuple[int, str]:
-    """Copies these bytes to dist/release and returns their size and SHA-256."""
-    sha = hashlib.sha256()
-    with source.open("rb") as a, (OUT / name).open("wb") as b:
-        a.seek(start)
-        while start < end and (block := a.read(min(1 << 24, end - start))):
-            start += len(block)
-            sha.update(block)
-            b.write(block)
-    return (OUT / name).stat().st_size, sha.hexdigest()
+    """Puts these bytes in dist/release, unless they are there already, and returns their size and SHA-256."""
+    def blocks():
+        with source.open("rb") as f:
+            f.seek(start)
+            left = end - start
+            while left and (block := f.read(min(1 << 24, left))):
+                left -= len(block)
+                yield block
+
+    sha, to = hashlib.sha256(), OUT / name
+    for block in blocks():
+        sha.update(block)
+    if to.is_file():
+        with to.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() == sha.hexdigest():
+                return end - start, sha.hexdigest()
+    with to.open("wb") as f:
+        f.writelines(blocks())
+    return end - start, sha.hexdigest()
 
 
 def main() -> None:
@@ -45,7 +56,12 @@ def main() -> None:
     values = {"Version": VERSION, "Base": base, "Out": OUT, "Model": model.name, "ModelSize": size, "Speech": speech.name}
     for i, (n, sha) in enumerate(parts, 1):
         values |= {f"Size{i}": n, f"Hash{i}": sha}
-    subprocess.run([iscc, "/Qp", *(f"/D{k}={v}" for k, v in values.items()), ROOT / "desktop/installer.iss"], check=True)
+    for left in range(4, -1, -1):          # a virus scanner can lock the new file for a moment, and Inno Setup then gives up
+        if not subprocess.run([iscc, "/Qp", *(f"/D{k}={v}" for k, v in values.items()), ROOT / "desktop/installer.iss"]).returncode:
+            break
+        if not left:
+            sys.exit("The installer could not be built.")
+        time.sleep(5)
     for p in sorted(OUT.iterdir()):
         print(f"{p.stat().st_size / 1e6:8.1f} MB  {p.name}")
 
