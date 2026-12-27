@@ -20,9 +20,6 @@ export default {
   cpuHint: ["Runs on your own processor. No graphics card needed.", "உங்கள் கணினியின் செயலியிலேயே இயங்கும். வரைகலை அட்டை தேவையில்லை."],
   heroText: ["Answers in Tamil or English, with the source for every fact.", "ஒவ்வொரு தகவலுக்கும் ஆதாரத்துடன், தமிழிலோ ஆங்கிலத்திலோ பதில்."],
 
-            q3: ["What is left in account …4471?", "…4471 கணக்கில் எவ்வளவு மீதம் உள்ளது?"],
-  a3: ["The last known balance is ₹45,000, as of 15:30 on 12 November 2026.", "கடைசியாகத் தெரிந்த இருப்பு ₹45,000, 12 நவம்பர் 2026 அன்று 15:30 நிலவரப்படி."],
-  row: ["{f}, row {n}", "{f}, வரி {n}"],
   made: ["Made-up records", "கற்பனைப் பதிவுகள்"],
 
   zero: ["Wrong values", "தவறான மதிப்புகள்"], zeroSub: ["in 150 test questions", "150 சோதனைக் கேள்விகளில்"],
@@ -39,7 +36,6 @@ export default {
   c1: ["Ask about the case", "வழக்கைப் பற்றிக் கேளுங்கள்"], c1Text: ["Use Tamil or English. Every answer shows the file and row it came from.", "தமிழிலோ ஆங்கிலத்திலோ கேட்கலாம். ஒவ்வொரு பதிலும் கோப்பையும் வரியையும் காட்டும்."],
   c2: ["Follow the money", "பணத்தைப் பின்தொடருங்கள்"], c2Text: ["Trace a payment from account to account, and see which accounts to act on first.", "பணம் சென்ற வழியையும், முதலில் நடவடிக்கை எடுக்க வேண்டிய கணக்குகளையும் பாருங்கள்."],
   c3: ["See the links", "தொடர்புகளைப் பாருங்கள்"], c3Text: ["Phones, handsets, accounts and other cases on one picture, with the records behind each link.", "தொலைபேசிகள், கருவிகள், கணக்குகள், பிற வழக்குகள் ஒரே படத்தில், ஆதாரப் பதிவுகளுடன்."],
-  mNoStatement: ["No statement yet", "அறிக்கை இன்னும் இல்லை"],
 
   eyebrowTrail: ["Money trail", "பணத் தடம்"],
   trailTitle: ["See which accounts to act on *first*.", "*முதலில்* எந்தக் கணக்குகளில் நடவடிக்கை எடுக்க வேண்டும்."],

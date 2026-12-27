@@ -58,15 +58,9 @@ section { display: flex; flex-direction: column; align-items: flex-start; gap: 2
 .icon { display: inline-flex; width: 20px; height: 20px; flex: none; }
 .icon svg { width: 100%; height: 100%; fill: currentColor; }
 
-.shape { width: 16px; height: 16px; background: var(--phone); border-radius: 50%; }
-.shape.imei { background: var(--imei); border-radius: 0; }
-.shape.account { background: var(--account); border-radius: 0; transform: rotate(45deg) scale(0.85); }
-.shape.case { background: var(--case); border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
 
 .card { background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 24px; padding: 24px; }
 .night .card { background: var(--night-raised); border-color: var(--night-rule); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips li { border: 1px solid var(--rule); border-radius: 9999px; padding: 2px 12px; font: 13px/1.8 "Geist Mono Variable", "Noto Sans Tamil Variable", monospace; }
 
 .pan { width: 100%; overflow-x: auto; }
 .trail { width: 100%; }
@@ -178,29 +172,22 @@ a.field:hover { background: var(--paper-sunk); }
 @keyframes slide { to { transform: translateX(-50%); } }
 
 /* ---------- three views ---------- */
-.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; width: 100%; }
-.cards > li { border: 1px solid var(--rule); border-radius: 32px; background: var(--paper-raised); overflow: hidden; display: grid; grid-template-columns: 1.3fr 1fr; }
-.cards > li:nth-child(even) .stage { order: 2; }
-.stage { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-width: 0; padding: 32px; background-color: var(--paper-sunk); min-height: 300px; }
-.cards .body { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 32px; }
+/* A deck: each slanted card sticks near the top and the next one slides over it. */
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22vh; width: 100%; padding-bottom: 8vh; }
+.cards > li { position: sticky; top: calc(92px + var(--i) * 18px); rotate: var(--tilt); border: 1px solid var(--rule); border-radius: 32px; background: var(--paper-raised); overflow: hidden; box-shadow: 0 -12px 40px -20px var(--shadow), 0 32px 48px -32px var(--shadow); }
+.cards > li:nth-child(1) { --i: 0; --tilt: -2deg; }
+.cards > li:nth-child(2) { --i: 1; --tilt: 1.8deg; }
+.cards > li:nth-child(3) { --i: 2; --tilt: -1.2deg; }
+.stage { min-width: 0; padding: 24px; background-color: var(--paper-sunk); }
+/* the whole card has to fit the window, or its foot can never be seen while it is stuck */
+.stage img { display: block; width: min(100%, max(300px, (100svh - 370px) * 1.228)); height: auto; margin-inline: auto; border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 20px 40px -24px var(--shadow); }
+.cards .body { display: flex; flex-direction: column; gap: 6px; padding: 20px 32px 24px; }
 .cards h3 { font: 34px/1.15 var(--serif); overflow-wrap: anywhere; }
 .cards h3:lang(ta) { font-size: 24px; line-height: 1.4; }
 .cards .body p { color: var(--ink-muted); }
-.mock { width: min(420px, 100%); display: flex; flex-direction: column; gap: 12px; background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 20px; padding: 18px; box-shadow: 0 20px 40px -24px var(--shadow); font-size: 14px; }
-.bubble { align-self: flex-end; background: var(--paper-sunk); border-radius: 14px; padding: 6px 14px; }
-.line { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; font-variant-numeric: tabular-nums; }
-.line:last-child { border-bottom: 0; padding-bottom: 0; }
-.line span { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-.line b { font-weight: 500; }
-@media (max-width: 760px) { .cards > li { grid-template-columns: minmax(0, 1fr); } .cards > li:nth-child(even) .stage { order: 0; } .stage { padding: 20px; min-height: 0; } }
+/* the header wraps to three rows on a phone, so the deck sticks below it */
+@media (max-width: 760px) { .cards > li { top: calc(170px + var(--i) * 14px); } .stage { padding: 12px; } .cards .body { padding: 16px 18px 20px; } }
 
-.links { display: block; width: 100%; }
-.links path { fill: none; stroke: var(--rule-strong); stroke-width: 1.5; }
-.links .hub { fill: var(--paper-raised); stroke: var(--rule); }
-.links .phone { fill: var(--phone); }
-.links .imei { fill: var(--imei); }
-.links .account { fill: var(--account); }
-.links path.case { fill: var(--case); stroke: none; }
 
 /* ---------- trail panel, steps, features, questions ---------- */
 .wrapnight { padding-inline: 12px; scroll-margin-top: 90px; }
@@ -241,7 +228,10 @@ footer { border-top: 1px solid var(--rule); }
 /* Blocks rise into view where the browser can tie animation to scrolling. Elsewhere they are simply there. */
 @supports (animation-timeline: view()) {
   section:not(.hero) > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 25%; }
+  section > .cards { animation: none; }
+  .cards > li { animation: deal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
 }
+@keyframes deal { from { opacity: 0; translate: 0 120px; rotate: calc(var(--tilt) * 4); scale: 0.94; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 
 /* ---------- motion ---------- */
@@ -265,8 +255,8 @@ footer { border-top: 1px solid var(--rule); }
 .btn:hover:not(:disabled) { translate: 0 -2px; box-shadow: 0 10px 20px -12px var(--shadow); }
 .btn .icon { transition: translate 0.2s; }
 header .btn:hover .icon { translate: 4px 0; }
-.cards > li, .features li, .steps li, .marquee li { transition: translate 0.3s, box-shadow 0.3s, background-color 0.3s; }
-.cards > li:hover, .features li:hover { translate: 0 -5px; box-shadow: 0 24px 40px -28px var(--shadow); }
+.features li, .steps li, .marquee li { transition: translate 0.3s, box-shadow 0.3s, background-color 0.3s; }
+.features li:hover { translate: 0 -5px; box-shadow: 0 24px 40px -28px var(--shadow); }
 .steps li:hover, .marquee li:hover { translate: 0 -3px; }
 .features .icon { transition: rotate 0.3s, scale 0.3s; }
 .features li:hover .icon { rotate: -8deg; scale: 1.15; }
@@ -279,10 +269,6 @@ header .btn:hover .icon { translate: 4px 0; }
 .land .cloud { animation: drift 24s ease-in-out infinite alternate; }
 @keyframes drift { from { translate: -40px 0; } to { translate: 60px 0; } }
 @supports (animation-timeline: view()) {
-  .mock > * { animation: from-side linear both; animation-timeline: view(); animation-range: entry 20% cover 35%; }
-  .mock > :nth-child(2) { animation-range: entry 40% cover 40%; }
-  .mock > :nth-child(3) { animation-range: entry 60% cover 45%; }
-  .mock > :nth-child(4) { animation-range: entry 80% cover 50%; }
   .wordmark { animation: from-below linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
 }
 @keyframes from-side { from { opacity: 0; translate: -24px 0; } }

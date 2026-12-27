@@ -3,6 +3,12 @@ import S from "./strings.js";
 import { LINKS } from "./links.js";
 import badge from "./badge.svg";
 import Landscape from "./Landscape.jsx";
+import askEn from "./shots/ask-en.webp";
+import askTa from "./shots/ask-ta.webp";
+import trailEn from "./shots/trail-en.webp";
+import trailTa from "./shots/trail-ta.webp";
+import graphEn from "./shots/graph-en.webp";
+import graphTa from "./shots/graph-ta.webp";
 import download from "@phosphor-icons/core/assets/regular/download-simple.svg?raw";
 import github from "@phosphor-icons/core/assets/regular/github-logo.svg?raw";
 import youtube from "@phosphor-icons/core/assets/regular/youtube-logo.svg?raw";
@@ -89,12 +95,6 @@ const Head = ({ t, eyebrow, title, text }) => (
   </div>
 );
 
-const Sources = ({ t, list }) => (
-  <ul className="chips">
-    {list.map(([f, n]) => <li key={f + n}>{t("row").replace("{f}", f).replace("{n}", n)}</li>)}
-  </ul>
-);
-
 // Figures from the demo case. Dashed only where the app would dash: a possible match.
 const NODES = [
   { id: "v", x: 70, y: 180, label: "…0001" },
@@ -152,30 +152,11 @@ function Trail({ t }) {
   );
 }
 
-function Links({ t }) {
-  return (
-    <svg className="links" viewBox="0 0 560 200" role="img" aria-label={t("c3Text")}>
-      <path d="M280 100 C190 100 190 40 110 40" />
-      <path d="M280 100 C370 100 370 40 450 40" />
-      <path d="M280 100 C190 100 190 160 110 160" />
-      <path d="M110 160 C220 195 340 195 450 160" />
-      {["M280 100 C190 100 190 40 110 40", "M280 100 C370 100 370 40 450 40", "M280 100 C190 100 190 160 110 160"].map((d, i) => (
-        <circle key={d} className="flow" r="3.5" style={{ offsetPath: `path("${d}")`, "--i": i }} />
-      ))}
-      <rect className="hub" x="232" y="52" width="96" height="96" rx="18" />
-      <circle className="phone" cx="280" cy="100" r="18" />
-      <circle className="phone" cx="110" cy="160" r="14" />
-      <rect className="imei" x="97" y="27" width="26" height="26" />
-      <rect className="account" x="438" y="28" width="24" height="24" transform="rotate(45 450 40)" />
-      <path className="case" d="M442 146h16l8 14-8 14h-16l-8-14z" />
-    </svg>
-  );
-}
-
 const TILES = [windows, csv, bank, folder, graph, lock, translate];
 const STATS = [["0", "zero", "zeroSub"], ["2.3s", "fast", "fastSub"], ["3GB", "size", "sizeSub"], ["0", "sent", "sentSub"]];
 const READS = ["r1", "r2", "r3", "r4", "CSV", "Excel", "PDF", "Word"];
-const CARDS = ["c1", "c2", "c3"];
+// Screenshots of the app on its demo case (made-up records), one per page language.
+const CARDS = [["c1", askEn, askTa], ["c2", trailEn, trailTa], ["c3", graphEn, graphTa]];
 const STEPS = ["s1", "s2", "s3", "s4"];
 const FEATURES = [["fRust", mobile], ["fModel", graph], ["fDb", folder], ["fShare", lock], ["fAudit", bank], ["fDocs", translate]];
 const FAQ = ["k1", "k2", "k3", "k4", "k5", "k6"];
@@ -184,23 +165,6 @@ const NAV = [["trail", "navTrail"], ["how", "navHow"], ["faq", "navFaq"]];
 export default function App({ lang }) {
   const ta = lang === "ta";
   const t = (key) => S[key]?.[ta ? 1 : 0] ?? key;
-  const preview = {
-    c1: (
-      <div className="mock">
-        <p className="bubble">{t("q3")}</p>
-        <p>{t("a3")}</p>
-        <Sources t={t} list={[["4471.csv", 12]]} />
-      </div>
-    ),
-    c2: (
-      <div className="mock">
-        {[["…4471", "₹45,000"], ["…1188", "₹31,000"], ["…9023", "₹7,000"], ["…7750", t("mNoStatement")]].map(([n, v]) => (
-          <p key={n} className="line"><span><i className="shape account" />{n}</span><b>{v}</b></p>
-        ))}
-      </div>
-    ),
-    c3: <div className="mock"><Links t={t} /></div>,
-  };
   return (
     <>
       <div className="progress" aria-hidden="true" />
@@ -252,9 +216,9 @@ export default function App({ lang }) {
         <section>
           <Head t={t} eyebrow="eyebrowDo" title="doTitle" />
           <ol className="cards">
-            {CARDS.map((k, i) => (
+            {CARDS.map(([k, en, taShot], i) => (
               <li key={k}>
-                <div className="stage dots">{preview[k]}</div>
+                <div className="stage dots"><img src={ta ? taShot : en} alt={t(k + "Text")} width="1768" height="1440" loading="lazy" /></div>
                 <div className="body"><span className="mono">0{i + 1}</span><h3>{t(k)}</h3><p>{t(k + "Text")}</p></div>
               </li>
             ))}
