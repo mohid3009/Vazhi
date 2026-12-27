@@ -125,5 +125,5 @@ whenLanguage(async () => {
 whenSignedOut((why) => { if (user) signIn(t(why === "locked" ? "e.locked" : "e.login")); });
 
 setLang(lang);
-document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+document.documentElement.dataset.theme = localStorage.theme || "light";
 begin().catch((e) => toast(errorText(e)));
