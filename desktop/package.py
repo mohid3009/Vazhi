@@ -104,7 +104,7 @@ START = """VAZHI
 
 No internet connection and no other program is needed. Windows 10 needs the Microsoft Edge WebView2 Runtime, which Windows 11 already has.
 To look around with made-up cases first, press "Try the demo" on the first page.
-Demo officer: officer1, password oficer123. Demo administrator: admin1, password admin123.
+Demo officer: officer1, password officer123. Demo administrator: admin1, password admin123.
 
 Cases are kept in the "data" folder here. Back up that folder, and turn on BitLocker for the drive.
 SHA256.txt lists every file, so you can check that nothing was changed on the way.

@@ -28,7 +28,7 @@ def test_the_demo_is_ready_and_stays_apart_from_real_accounts(empty_folder):
         demo.prepare()          # a second start adds nothing, and brings an older demo's officer up to date
         c = client()
         assert c.post("/api/login", json={"username": "officer1", "password": "wrong"}).status_code == 401
-        assert c.post("/api/login", json={"username": "officer1", "password": "oficer123"}).status_code == 200
+        assert c.post("/api/login", json={"username": "officer1", "password": "officer123"}).status_code == 200
         assert "session" not in c.cookies           # or entering the demo would sign the officer out of the real window
         cases = c.get("/api/cases").json()
         assert [x["crime_no"] for x in cases] == ["101/2026", "STUDY 1/2024", "102/2026"]

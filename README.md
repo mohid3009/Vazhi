@@ -128,7 +128,7 @@ The first person to open it creates the administrator account.
 ```
 
 Or choose **Try the demo** on the sign-in page. It opens a second window with three sample cases.
-Sign in as the officer (`officer1`, password `oficer123`) or the administrator (`admin1`, password `admin123`).
+Sign in as the officer (`officer1`, password `officer123`) or the administrator (`admin1`, password `admin123`).
 Case STUDY 1/2024 follows a Rs 4.67 crore fraud reported in Chennai in September 2024. Its method and totals come from the
 news reports listed in its `READ FIRST.txt`; its names, numbers, accounts and exact dates are made up.
 The demo keeps its data in `data-demo/` (delete that folder to start afresh) and refuses to open a folder that has real accounts.

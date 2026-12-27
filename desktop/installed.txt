@@ -2,7 +2,7 @@ Vazhi is installed.
 
 TRY THE DEMO
 Open "Vazhi demo" from the Start menu.
-Officer: officer1, password oficer123
+Officer: officer1, password officer123
 Administrator: admin1, password admin123
 All cases, names and records in it are made up.
 

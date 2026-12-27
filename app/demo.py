@@ -14,7 +14,7 @@ from sample.generate import generate, paper
 
 FOLDER = db.ROOT / "data-demo"
 # Printed in the README, so these passwords must only ever open made-up cases.
-USERS = {"IO": ("officer1", "Demo officer", "oficer123"), "ADMIN": ("admin1", "Demo administrator", "admin123")}
+USERS = {"IO": ("officer1", "Demo officer", "officer123"), "ADMIN": ("admin1", "Demo administrator", "admin123")}
 on = False
 
 
