@@ -31,7 +31,7 @@ function LinkButton({ href, icon, label, soon, primary }) {
   const body = <><Icon svg={icon} />{label}{!href && <small>{soon}</small>}</>;
   const className = primary ? "btn primary" : "btn";
   return href
-    ? <a className={className} href={href} rel="noreferrer">{body}</a>
+    ? <a className={className} href={href} target={href === LINKS.installer ? undefined : "_blank"} rel="noreferrer">{body}</a>
     : <button className={className} type="button" disabled>{body}</button>;
 }
 
@@ -75,7 +75,7 @@ function GetBox({ t }) {
   const repo = <><Icon svg={github} /><span>{t("repo")}</span>{!LINKS.github && <small>{t("soon")}</small>}</>;
   return (
     <div className="getbox">
-      {LINKS.github ? <a className="field" href={LINKS.github} rel="noreferrer">{repo}</a> : <p className="field">{repo}</p>}
+      {LINKS.github ? <a className="field" href={LINKS.github} target="_blank" rel="noreferrer">{repo}</a> : <p className="field">{repo}</p>}
       <p className="hint">{t("repoHint")}</p>
       <div className="getrow">
         <p className="field fact"><small>{t("os")}</small>Windows</p>
@@ -274,7 +274,7 @@ export default function App({ lang }) {
           <div>
             <p className="mono">{t("project")}</p>
             {[["installer", LINKS.installer], ["github", LINKS.github], ["youtube", LINKS.youtube]].map(([k, href]) =>
-              href ? <a key={k} href={href} rel="noreferrer">{t(k)}</a> : <span key={k}>{t(k)} · {t("soon")}</span>)}
+              href ? <a key={k} href={href} target={href === LINKS.installer ? undefined : "_blank"} rel="noreferrer">{t(k)}</a> : <span key={k}>{t(k)} · {t("soon")}</span>)}
           </div>
         </div>
         <div className="scene">
