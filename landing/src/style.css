@@ -6,6 +6,7 @@
   --phone: #3F6473; --imei: #8A5A24; --account: #586B34; --case: #7D4A57;
   --dot: rgb(21 20 18 / 0.14); --glass: rgb(251 250 246 / 0.88);
   --sky: #BFD4EE;
+  --teal: #19B38F; --teal-deep: #12987A;
   --dots: "Doto Variable", monospace; --glow: rgb(229 88 43 / 0.18); --shadow: rgb(21 20 18 / 0.25);
   --serif: "Instrument Serif", "Noto Serif Tamil Variable", serif;
   --sans: "Geist Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
@@ -146,6 +147,8 @@ a.field:hover { background: var(--paper-sunk); }
 .getrow a.btn.primary:hover { translate: 0 -2px; box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 0 20px 30px -12px var(--shadow); }
 .hero .buttons .btn { background: var(--spark); border: 1px solid var(--spark); color: var(--ink); }
 .hero .buttons .btn:hover:not(:disabled) { background: var(--ember); }
+.hero .buttons .btn + .btn { background: var(--teal); border-color: var(--teal); }
+.hero .buttons .btn + .btn:hover:not(:disabled) { background: var(--teal-deep); }
 
 /* ---------- numbers and file strip ---------- */
 .stats { padding-top: 32px; padding-bottom: 48px; }

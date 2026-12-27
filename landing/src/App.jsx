@@ -11,6 +11,7 @@ import graphEn from "./shots/graph-en.webp";
 import graphTa from "./shots/graph-ta.webp";
 import download from "@phosphor-icons/core/assets/regular/download-simple.svg?raw";
 import github from "./github-mark.svg?raw";
+import book from "@phosphor-icons/core/assets/regular/book-open.svg?raw";
 import youtube from "@phosphor-icons/core/assets/regular/youtube-logo.svg?raw";
 import arrow from "@phosphor-icons/core/assets/regular/arrow-right.svg?raw";
 import windows from "@phosphor-icons/core/assets/regular/windows-logo.svg?raw";
@@ -41,6 +42,7 @@ function Buttons({ t }) {
       <LinkButton primary href={LINKS.installer} icon={download} label={t("installer")} soon={t("soon")} />
       <LinkButton href={LINKS.github} icon={github} label={t("github")} soon={t("soon")} />
       <LinkButton href={LINKS.youtube} icon={youtube} label={t("youtube")} soon={t("soon")} />
+      <LinkButton href={LINKS.guide} icon={book} label={t("guide")} soon={t("soon")} />
     </div>
   );
 }
@@ -194,6 +196,7 @@ export default function App({ lang }) {
           <GetBox t={t} />
           <div className="buttons">
             <LinkButton href={LINKS.youtube} icon={youtube} label={t("youtube")} soon={t("soon")} />
+            <LinkButton href={LINKS.guide} icon={book} label={t("guide")} soon={t("soon")} />
           </div>
         </section>
 
@@ -274,7 +277,7 @@ export default function App({ lang }) {
           </div>
           <div>
             <p className="mono">{t("project")}</p>
-            {[["installer", LINKS.installer], ["github", LINKS.github], ["youtube", LINKS.youtube]].map(([k, href]) =>
+            {[["installer", LINKS.installer], ["github", LINKS.github], ["youtube", LINKS.youtube], ["guide", LINKS.guide]].map(([k, href]) =>
               href ? <a key={k} href={href} target={href === LINKS.installer ? undefined : "_blank"} rel="noreferrer">{t(k)}</a> : <span key={k}>{t(k)} · {t("soon")}</span>)}
           </div>
         </div>

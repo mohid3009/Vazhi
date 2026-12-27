@@ -9,6 +9,7 @@ export default {
   get: ["Start here", "தொடங்குக"],
   github: ["GitHub", "GitHub"],
   youtube: ["Demo video", "செயல்விளக்கக் காணொளி"],
+  guide: ["Installation guide", "நிறுவும் வழிகாட்டி"],
   soon: ["coming soon", "விரைவில்"],
 
   badge: ["Works without the internet", "இணையம் இல்லாமல் இயங்கும்"],
