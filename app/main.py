@@ -94,7 +94,7 @@ def current(request: Request) -> dict:
     if time.monotonic() - s["seen"] > db.setting("lock_minutes") * 60:
         del _sessions[request.cookies[_cookie()]]
         refuse(401, "locked")
-    user = db.one("SELECT id, username, full_name, role, must_change FROM users WHERE id = %s AND active", s["user"])
+    user = db.one("SELECT id, username, full_name, role, must_change, toured FROM users WHERE id = %s AND active", s["user"])
     if not user:
         refuse(401, "login")
     if user["must_change"] and request.url.path not in ("/api/state", "/api/password", "/api/logout"):
@@ -229,6 +229,12 @@ def own_password(p: NewPassword, user: dict = Depends(current)):
         refuse(422, "same_password")
     db.run("UPDATE users SET password_hash = %s, must_change = false WHERE id = %s", _hash(p.password), user["id"])
     db.audit(user["username"], "changed own password")
+    return {}
+
+
+@app.post("/api/toured")
+def toured(user: dict = Depends(current)):
+    db.run("UPDATE users SET toured = true WHERE id = %s", user["id"])
     return {}
 
 

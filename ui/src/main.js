@@ -6,6 +6,7 @@ import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { paperView } from "./paper.js";
 import { lang, setLang, t } from "./strings.js";
+import { startTour } from "./tour.js";
 import { trailView } from "./trail.js";
 import { askView, auditView, casesView, documentsView, filesView, matchesView, modelView, settingsView, shareCase, usersView } from "./views.js";
 
@@ -43,11 +44,12 @@ function drawSide() {
   const was = side.querySelector("[aria-current]")?.offsetTop;
   side.hidden = !user;
   if (!user) return;
-  const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === (view === "paper" ? "files" : view) ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
-  const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
+  const nav = (v) => h("button", { type: "button", class: "nav-item", "data-view": v, "aria-current": v === (view === "paper" ? "files" : view) ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
+  const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", "data-view": name, onclick }, icon(name === "tour" ? "question" : name), h("span", {}, text));
   side.replaceChildren(h("a", { class: "btn skip", href: "#main" }, t("toMain")), h("p", { class: "brand title-3" }, icon("logo"), t("app")),
     h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),
     h("div", { class: "sidebar-foot" }, h("p", { class: "caption-1" }, user.full_name || user.username),
+      tool("tour", t("tour"), () => startTour(app, user, !!demo)),
       tool("theme", t("theme"), switchTheme),
       tool("out", t("signOut"), (e) => act(e.currentTarget, async () => { await api("/logout", { method: "POST" }); await begin(); }))));
   if (held >= 0) (side.querySelectorAll("button")[held] ?? side.querySelector("[aria-current]"))?.focus({ preventScroll: true });
@@ -77,6 +79,7 @@ function gate(title, text, fields, button, submit, help = [], extra = []) {
   turn++;
   hidePanel();
   user = null; app.case = null; app.caseFilter = null;
+  document.querySelector(".tour")?.remove();        // locked while the tour was open
   drawSide();
   const f = form(fields, button, submit, extra);
   main.replaceChildren(h("div", { class: "gate" }, languageButton(), about(), h("div", { class: "gate-side" }, h("div", { class: "gate-box card" }, h("h1", { class: "heading-5" }, title), h("p", { class: "muted" }, text), f), help.length > 0 && h("ul", { class: "gate-help caption-2 muted" }, help.map((x) => h("li", {}, x))))));
@@ -129,6 +132,7 @@ async function begin() {
   app.case = null;
   watchIdle(s.lock_minutes);
   await app.go(user.role === "ADMIN" ? "users" : "cases");
+  if (!user.toured) await startTour(app, user, !!demo);
 }
 
 // The backend decides when to lock. This only clears the screen at the same moment.

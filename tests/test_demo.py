@@ -35,6 +35,9 @@ def test_the_demo_is_ready_and_stays_apart_from_real_accounts(empty_folder):
         assert cases[0]["files"] == 11 and cases[1]["files"] == 15 and cases[2]["files"] == 1
         assert c.get(f"/api/cases/{cases[0]['id']}/trail").json()["edges"]
         assert c.get("/api/users").status_code == 403
+        assert not c.get("/api/state").json()["user"]["toured"]
+        assert c.post("/api/toured").status_code == 200 and c.get("/api/state").json()["user"]["toured"]          # the tour opens by itself once
+        assert client().post("/api/toured").status_code == 401
         assert [client().post("/api/login", json=x).status_code for x in client().get("/api/state").json()["demo"]] == [200, 200]        # the sign-in page shows logins that work
         boss = client()
         assert boss.post("/api/login", json={"username": "admin1", "password": "admin123"}).status_code == 200 and len(boss.get("/api/users").json()) == 2

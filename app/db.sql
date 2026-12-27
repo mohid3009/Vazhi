@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   role text NOT NULL CHECK (role IN ('IO', 'ADMIN')), password_hash text NOT NULL, active boolean NOT NULL DEFAULT true,
   created_at timestamp NOT NULL DEFAULT now());
 ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change boolean NOT NULL DEFAULT false;      -- someone else chose the password
+ALTER TABLE users ADD COLUMN IF NOT EXISTS toured boolean NOT NULL DEFAULT false;      -- has seen or skipped the guided tour
 CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text NOT NULL);
 INSERT INTO settings VALUES ('lock_minutes', '30'), ('match_minutes', '30'), ('call_payment_minutes', '30'), ('follow_hours', '24'),
   ('rapid_percent', '80'), ('rapid_minutes', '60'), ('round_minimum', '10000'), ('ocr_percent', '95') ON CONFLICT DO NOTHING;
