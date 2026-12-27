@@ -5,7 +5,7 @@
   --night: #0B0B0C; --night-raised: #161618; --night-ink: #F2F0EA; --night-muted: #9C998F; --night-rule: rgb(255 255 255 / 0.1); --ember: #E5582B; --spark: #F08A5D;
   --phone: #3F6473; --imei: #8A5A24; --account: #586B34; --case: #7D4A57;
   --dot: rgb(21 20 18 / 0.14); --glass: rgb(251 250 246 / 0.88);
-  --sky: #BFD4EE; --cloud: #FBFAF6; --far: #93AFD0; --mid: #7FA88A; --near: #5F8F58; --pine: #24503A; --meadow: #A9C26B;
+  --sky: #BFD4EE;
   --dots: "Doto Variable", monospace; --glow: rgb(229 88 43 / 0.18); --shadow: rgb(21 20 18 / 0.25);
   --serif: "Instrument Serif", "Noto Serif Tamil Variable", serif;
   --sans: "Geist Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
@@ -126,13 +126,6 @@ header .btn { min-height: 42px; padding: 6px 18px; }
 @keyframes bob { to { translate: 0 6px; } }
 @media (max-width: 760px) { .float { display: none; } }
 
-.land { display: block; width: 100%; height: 360px; background: linear-gradient(var(--paper), var(--sky) 45%); }
-.land .cloud { fill: var(--cloud); opacity: 0.85; }
-.land .far { fill: var(--far); }
-.land .mid { fill: var(--mid); }
-.land .near { fill: var(--near); }
-.land .pines { fill: var(--pine); }
-.land .meadow { fill: var(--meadow); }
 
 .getbox { width: min(720px, 100%); margin-top: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 14px; border: 1px solid var(--rule); border-radius: 32px; background: var(--glass); backdrop-filter: blur(10px); box-shadow: 0 30px 60px -30px var(--shadow); }
 .field { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 10px 20px; border: 1px solid var(--rule); border-radius: 22px; background: var(--paper); color: var(--ink); text-decoration: none; }
@@ -212,23 +205,25 @@ a.field:hover { background: var(--paper-sunk); }
 .faq details p { padding-bottom: 20px; color: var(--ink-muted); max-width: 70ch; }
 
 /* ---------- closing and footer ---------- */
-.end { align-items: center; text-align: center; scroll-margin-top: 40px; }
+.end { position: relative; padding-top: calc(100% * 9 / 42 + 32px); align-items: center; text-align: center; scroll-margin-top: 40px; }
+/* squares falling from the top edge: 42 across, 9 rows (PixelSeam.jsx) */
+.seam { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 42 / 9; pointer-events: none; }
+.seam canvas { display: block; width: 100%; height: 100%; }
 .end .buttons { justify-content: center; }
-footer { border-top: 1px solid var(--rule); }
 .cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; padding: 56px max(20px, (100% - 1060px) / 2) 40px; }
 .cols > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 14px; }
-.cols a { color: var(--ink); text-decoration: none; }
+.cols a { color: var(--night-ink); text-decoration: none; }
 .cols a:hover { text-decoration: underline; }
-.cols span { color: var(--ink-muted); }
+.cols span, .cols .small, .cols .mono { color: var(--night-muted); }
+.cols .brand { color: var(--night-ink); }
 @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
 .scene { position: relative; }
-.scene .land { height: clamp(220px, 32vw, 380px); }
-.wordmark { position: absolute; inset: auto 0 8%; text-align: center; font: 600 clamp(64px, 19vw, 250px)/1 var(--sans); letter-spacing: -0.06em; color: var(--ink); z-index: 1; white-space: nowrap; }
+.wordmark { padding-bottom: 24px; text-align: center; font: 600 clamp(64px, 19vw, 250px)/1 var(--sans); letter-spacing: -0.06em; color: var(--night-ink); white-space: nowrap; }
 
 /* Blocks rise into view where the browser can tie animation to scrolling. Elsewhere they are simply there. */
 @supports (animation-timeline: view()) {
   section:not(.hero) > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 25%; }
-  section > .cards { animation: none; }
+  section > .cards, section > .seam { animation: none; }
   .cards > li { animation: deal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
 }
 @keyframes deal { from { opacity: 0; translate: 0 120px; rotate: calc(var(--tilt) * 4); scale: 0.94; } }
@@ -266,8 +261,6 @@ header .btn:hover .icon { translate: 4px 0; }
 
 .flow { fill: var(--ember); opacity: 0; animation: travel 4s calc(var(--i) * 0.7s) linear infinite; }
 .trail .flow { fill: var(--night-ink); animation-delay: calc(2.2s + var(--i) * 0.5s); }
-.land .cloud { animation: drift 24s ease-in-out infinite alternate; }
-@keyframes drift { from { translate: -40px 0; } to { translate: 60px 0; } }
 @supports (animation-timeline: view()) {
   .wordmark { animation: from-below linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
 }

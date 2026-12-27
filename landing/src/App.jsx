@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import S from "./strings.js";
 import { LINKS } from "./links.js";
 import badge from "./badge.svg";
-import Landscape from "./Landscape.jsx";
+import PixelSeam from "./PixelSeam.jsx";
 import askEn from "./shots/ask-en.webp";
 import askTa from "./shots/ask-ta.webp";
 import trailEn from "./shots/trail-en.webp";
@@ -255,13 +255,14 @@ export default function App({ lang }) {
         </section>
 
         <section id="get" className="end dots">
+          <PixelSeam dark="#151412" light="#F4F1EA" />
           <img src={badge} alt="" width="64" height="64" />
           <h2>{accent(t("endTitle"))}</h2>
           <Buttons t={t} />
         </section>
       </main>
 
-      <footer>
+      <footer className="night">
         <div className="cols">
           <div>
             <p className="brand"><img src={badge} alt="" width="32" height="32" />{ta ? "வழி" : "Vazhi"}</p>
@@ -279,7 +280,6 @@ export default function App({ lang }) {
         </div>
         <div className="scene">
           <p className="wordmark" aria-hidden="true">{ta ? "வழி" : "vazhi"}</p>
-          <Landscape />
         </div>
       </footer>
     </>
