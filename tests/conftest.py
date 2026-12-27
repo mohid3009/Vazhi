@@ -1,4 +1,5 @@
 import time
+from contextlib import contextmanager
 
 import pytest
 
@@ -16,6 +17,17 @@ def database(tmp_path_factory):
     db.start(tmp_path_factory.mktemp("data"))
     yield
     db.stop()
+
+
+@contextmanager
+def own_database(folder):
+    """An empty database for tests that need one. The shared database comes back afterwards."""
+    shared = db.DATA
+    db.stop()
+    db.start(folder)
+    yield
+    db.stop()
+    db.start(shared)
 
 
 def add_case(owner: int, folder, crime_no: str) -> int:

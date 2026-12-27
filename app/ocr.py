@@ -282,8 +282,10 @@ def work_once(reader) -> bool:
 def start_worker() -> None:
     db.run("UPDATE source_files SET status = 'to read' WHERE status = 'reading'")        # resume after a restart
 
+    mine = db._pool
+
     def loop():
-        while True:
+        while db._pool is mine:          # a worker never touches files in another database
             _wake.clear()
             kept = []           # the models are loaded for the first file and let go after the last
 

@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import db, demo, main
+from tests.conftest import own_database
 
 
 def client():
@@ -11,13 +12,9 @@ def client():
 
 @pytest.fixture
 def empty_folder(database, tmp_path):
-    """Other tests leave accounts behind, and a demo must refuse those. The shared database comes back afterwards."""
-    shared = db.DATA
-    db.stop()
-    db.start(tmp_path)
-    yield
-    db.stop()
-    db.start(shared)
+    """Other tests leave accounts behind, and a demo must refuse those."""
+    with own_database(tmp_path):
+        yield
 
 
 def test_the_demo_is_ready_and_stays_apart_from_real_accounts(empty_folder):

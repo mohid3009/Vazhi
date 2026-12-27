@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app import db, docs, main
 from app.ai.server import ModelInfo, ModelUnavailable, NotHeard
 from sample.generate import A_4471, A_7750, S1
+from tests.conftest import own_database
 
 PASSWORD = "test-only-password"
 
@@ -60,7 +61,14 @@ def choose_password(name: str, given: str) -> None:
 
 
 @pytest.fixture(scope="module")
-def people(database, folders):
+def empty(database, tmp_path_factory):
+    """The first start is tested here, and other tests leave accounts behind."""
+    with own_database(tmp_path_factory.mktemp("app")):
+        yield
+
+
+@pytest.fixture(scope="module")
+def people(empty, folders):
     main.model = Model()
     main.startup()
     c = client()

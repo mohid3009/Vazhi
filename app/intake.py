@@ -120,8 +120,10 @@ def wake() -> None:
 def start_worker() -> None:
     db.run("UPDATE source_files SET status = 'queued' WHERE status = 'importing'")        # resume after a restart
 
+    mine = db._pool
+
     def loop():
-        while True:
+        while db._pool is mine:          # a worker never touches files in another database
             _wake.clear()
             try:
                 while work_once():
