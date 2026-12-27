@@ -4,7 +4,6 @@
 
 Delete the data-demo folder to start the demo afresh.
 """
-import secrets
 from pathlib import Path
 
 import bcrypt
@@ -14,8 +13,8 @@ from sample import chennai_2024
 from sample.generate import generate, paper
 
 FOLDER = db.ROOT / "data-demo"
-USERS = {"IO": ("officer1", "Demo officer"), "ADMIN": ("demo-admin", "Demo administrator")}
-PASSWORD = "oficer123"         # the officer's. It is printed in the README, so it must only ever open made-up cases
+# Printed in the README, so these passwords must only ever open made-up cases.
+USERS = {"IO": ("officer1", "Demo officer", "oficer123"), "ADMIN": ("admin1", "Demo administrator", "admin123")}
 on = False
 
 
@@ -26,13 +25,13 @@ class RealData(Exception):
 def prepare() -> None:
     """Call after the database is up. Safe to run at every start."""
     global on
-    # The role counts too: the first real account is always an administrator, and could be called officer1.
-    ours = [f"{role} {name}" for role, (name, _) in USERS.items()] + ["IO demo-officer"]
-    if db.one("SELECT 1 FROM users WHERE role || ' ' || username <> ALL(%s) LIMIT 1", ours):
+    old = {"IO": "demo-officer", "ADMIN": "demo-admin"}         # their names in older demos
+    # Real accounts never include the demo's administrator. The full name counts too: a real one could be called admin1.
+    if db.one("SELECT 1 FROM users LIMIT 1") and not db.one(
+            "SELECT 1 FROM users WHERE role = 'ADMIN' AND username IN (%s, %s) AND full_name = %s", USERS["ADMIN"][0], old["ADMIN"], USERS["ADMIN"][1]):
         raise RealData
-    db.run("UPDATE users SET username = %s WHERE username = 'demo-officer'", USERS["IO"][0])         # the officer's name in older demos
-    for role, (name, full) in USERS.items():        # every start puts the passwords back. Nobody knows the administrator's: the button is the only way in
-        password = PASSWORD if role == "IO" else secrets.token_hex(32)
+    for role, (name, full, password) in USERS.items():        # every start puts the passwords back
+        db.run("UPDATE users SET username = %s WHERE username = %s", name, old[role])
         db.run("""INSERT INTO users (username, full_name, role, password_hash) VALUES (%s, %s, %s, %s)
                   ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, active = true, must_change = false""",
                name, full, role, bcrypt.hashpw(password.encode(), bcrypt.gensalt(4)).decode())

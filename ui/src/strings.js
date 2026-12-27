@@ -28,7 +28,7 @@ const S = {
   demoOpen: ["Try the demo", "டெமோ பார்"],
   demoTitle: ["Try Vazhi", "வழியைப் பயன்படுத்திப் பாருங்கள்"],
   demoText: ["Three sample cases are ready to open. One follows a crime reported in the news. All names and records are made up. Do not add real records here.", "மூன்று மாதிரி வழக்குகள் உள்ளன. ஒன்று செய்தியில் வந்த குற்றத்தை வைத்து உருவாக்கியது. பெயர்களும் பதிவுகளும் கற்பனை. இங்கே உண்மையான பதிவுகளைச் சேர்க்க வேண்டாம்."],
-  demoADMIN: ["Enter as administrator", "நிர்வாகியாக நுழை"],
+  signedIn: ["Signed in", "உள்நுழைந்தீர்கள்"],
   signInText: ["Use the username and password you were given.", "உங்களுக்குக் கொடுத்த பயனர் பெயர், கடவுச்சொல்லை எழுதவும்."],
   create: ["Create", "உருவாக்கு"],
   cancel: ["Cancel", "ரத்து செய்"],

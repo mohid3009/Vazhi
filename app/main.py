@@ -201,13 +201,6 @@ def _enter(user: dict, response: Response) -> dict:
     return {}
 
 
-@app.post("/api/demo/admin")
-def enter_demo(response: Response):
-    if not demo.on:
-        refuse(404, "not_found")
-    return _enter(db.one("SELECT * FROM users WHERE username = %s", demo.USERS["ADMIN"][0]), response)
-
-
 def _warm() -> None:
     try:
         warm(model)

@@ -21,10 +21,10 @@ def empty_folder(database, tmp_path):
 
 
 def test_the_demo_is_ready_and_stays_apart_from_real_accounts(empty_folder):
-    assert client().post("/api/demo/admin").status_code == 404 and not client().get("/api/state").json()["demo"]       # off unless asked for
+    assert not client().get("/api/state").json()["demo"]       # off unless asked for
     try:
         demo.prepare()
-        db.run("UPDATE users SET username = 'demo-officer', password_hash = 'x', active = false WHERE role = 'IO'")
+        db.run("UPDATE users SET username = CASE role WHEN 'IO' THEN 'demo-officer' ELSE 'demo-admin' END, password_hash = 'x', active = false")
         demo.prepare()          # a second start adds nothing, and brings an older demo's officer up to date
         c = client()
         assert c.post("/api/login", json={"username": "officer1", "password": "wrong"}).status_code == 401
@@ -35,15 +35,14 @@ def test_the_demo_is_ready_and_stays_apart_from_real_accounts(empty_folder):
         assert cases[0]["files"] == 11 and cases[1]["files"] == 15 and cases[2]["files"] == 1
         assert c.get(f"/api/cases/{cases[0]['id']}/trail").json()["edges"]
         assert c.get("/api/users").status_code == 403
-        assert client().post("/api/demo/admin").status_code == 200 and client().post("/api/demo/IO").status_code == 405
+        boss = client()
+        assert boss.post("/api/login", json={"username": "admin1", "password": "admin123"}).status_code == 200 and len(boss.get("/api/users").json()) == 2
+        db.run("INSERT INTO users (username, role, password_hash) VALUES ('added', 'IO', 'x')")
+        demo.prepare()          # officers added while showing the demo do not lock it
         demo.on = False
-        db.run("INSERT INTO users (username, role, password_hash) VALUES ('real', 'IO', 'x')")
+        db.run("UPDATE users SET full_name = 'A real person' WHERE role = 'ADMIN'")         # a real administrator with the demo's name
         with pytest.raises(demo.RealData):
             demo.prepare()
-        assert not demo.on and client().post("/api/demo/admin").status_code == 404
-        db.run("DELETE FROM users WHERE username = 'real'")
-        db.run("UPDATE users SET role = 'ADMIN' WHERE username = 'officer1'")         # a real first account with the demo's name
-        with pytest.raises(demo.RealData):
-            demo.prepare()
+        assert not demo.on
     finally:
         demo.on = False

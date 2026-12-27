@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/noto-sans-tamil";
 import "./style.css";
-import { act, api, btn, errorText, field, form, h, heading, hidePanel, hideToast, input, inWindow, languageButton, still, toast, whenLanguage, whenSignedOut } from "./api.js";
+import { act, api, btn, errorText, field, form, h, heading, hidePanel, hideToast, input, inWindow, languageButton, mark, still, toast, whenLanguage, whenSignedOut } from "./api.js";
 import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
 import { paperView } from "./paper.js";
@@ -85,12 +85,28 @@ function gate(title, text, fields, button, submit, help = [], extra = []) {
 const account = (fresh) => [field(t("username"), input("username", { required: true, autocomplete: "username" })), fresh && field(t("fullName"), input("full_name")),
   field(t("password"), input("password", { type: "password", required: true, minlength: fresh ? "10" : null, autocomplete: fresh ? "new-password" : "current-password" }), fresh && t("passwordHint"))].filter(Boolean);
 
+// The right password: the logo's trail runs from the circle to the diamond, then the app opens.
+async function welcome() {
+  if (still()) return;
+  main.querySelector(".gate-box").append(h("div", { class: "gate-in", role: "status" }, icon("logo"), h("p", { class: "title-3" }, t("signedIn"))));
+  await new Promise((done) => setTimeout(done, 1000));
+}
+
 // Opens a second window on its own made-up data. Real cases stay behind the password.
 const tryDemo = () => (inWindow ? [btn(t("demoOpen"), () => inWindow.invoke("open_demo"))] : []);
 
 function signIn(text = t(demo ? "demoText" : "signInText")) {
-  const enter = async (v) => { await api("/login", { body: v }); await begin(); };
-  if (demo) return gate(t("demoTitle"), text, account(false), t("signIn"), enter, [], [btn(t("demoADMIN"), async () => { await api("/demo/admin", { method: "POST" }); await begin(); })]);
+  const enter = async (v, f) => {
+    try { await api("/login", { body: v }); }
+    catch (e) {
+      const box = f.elements.password;
+      mark(box, errorText(e));
+      return box.select();
+    }
+    await welcome();
+    await begin();
+  };
+  if (demo) return gate(t("demoTitle"), text, account(false), t("signIn"), enter);
   gate(t("signIn"), text, account(false), t("signIn"), enter,
     [t("helpAccount"), t("helpTries"), t("helpLock", { n: lockMinutes }), t("helpLog")], tryDemo());
 }

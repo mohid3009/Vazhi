@@ -77,8 +77,8 @@ fn main() {
             let home: Arc<OnceLock<tauri::Url>> = Arc::default();
             let allowed = home.clone();
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title(if std::env::args().any(|a| a == "--demo") { "Vazhi demo" } else { "Vazhi" })
-                .theme(Some(tauri::Theme::Light)) // the frame matches the app, which starts light
+                .title("Vazhi")
+                .theme(Some(tauri::Theme::Dark)) // only the title bar: the app has its own light and dark
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(960.0, 640.0)
                 .incognito(true) // no case data in a browser profile

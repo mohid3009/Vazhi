@@ -2,8 +2,8 @@ Vazhi is installed.
 
 TRY THE DEMO
 Open "Vazhi demo" from the Start menu.
-Username: officer1
-Password: oficer123
+Officer: officer1, password oficer123
+Administrator: admin1, password admin123
 All cases, names and records in it are made up.
 
 USE IT FOR REAL CASES

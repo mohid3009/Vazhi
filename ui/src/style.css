@@ -138,7 +138,9 @@ p.empty { padding: var(--s-400) var(--s-300); max-width: 60ch; }
 .about-list li { display: grid; grid-template-columns: auto 1fr; gap: var(--s-200); }
 .about-list .icon { width: 24px; height: 24px; color: var(--mark); }
 .about-text { color: var(--nav-muted); }
-.gate-box { width: min(440px, 100%); min-width: 0; display: grid; gap: var(--s-200); padding: var(--s-400); }
+.gate-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-200); border-radius: inherit; background: var(--card); }
+.gate-in .icon { box-sizing: border-box; width: 96px; height: 96px; padding: 18px; border-radius: 24px; background: #2a2925; }
+.gate-box { position: relative; width: min(440px, 100%); min-width: 0; display: grid; gap: var(--s-200); padding: var(--s-400); }
 
 /* ---------- registers: tables and case cards ---------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
@@ -325,10 +327,16 @@ td details summary { min-height: 28px; font-size: 0.8rem; }
 @keyframes grow { from { background-size: 0 100%, 100% 100%; } }
 @keyframes changed { from { background-color: var(--ok-soft); } }
 @keyframes slide { to { background-position: 100% 0, 0 0; } }
+@keyframes trail { from { stroke-dashoffset: 1; } }
+@keyframes arrive { from { fill: #6d634b; transform: scale(0.6); } 50% { transform: scale(1.3); } }
 @keyframes pulse { to { opacity: 0.25; } }
 
 .view > :not(.view-head) { animation: fade 0.2s ease-out; }
 .gate-box { animation: rise 0.35s var(--ease); }
+.gate-in { animation: fade 0.15s ease-out; }
+.gate-in .icon path[stroke] { stroke-dasharray: 1 1; animation: trail 0.45s 0.1s ease-in-out backwards; }
+.gate-in .icon path:last-child { transform-box: fill-box; transform-origin: center; animation: arrive 0.35s 0.5s var(--ease) backwards; }
+.gate-in p { animation: rise 0.3s 0.5s var(--ease) backwards; }
 #record { animation: from-right 0.25s var(--ease); }
 .msg.fresh { animation: rise 0.3s var(--ease); }
 details[open] > :not(summary) { animation: fade 0.2s ease-out; }
