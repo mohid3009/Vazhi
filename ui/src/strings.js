@@ -289,8 +289,8 @@ export function said(text, l = lang) {
 }
 
 export const TEXTS = S;
-export let lang = localStorage.lang === "ta" ? "ta" : "en";
-export function setLang(l) { lang = l; localStorage.lang = l; document.documentElement.lang = l; document.title = t("app"); }
+export let lang = "en";
+export function setLang(l) { lang = l; document.documentElement.lang = l; document.title = t("app"); }
 export const has = (key) => key in S;
 export function t(key, values = {}, l = lang) {
   const text = S[key]?.[l === "ta" ? 1 : 0] ?? key;

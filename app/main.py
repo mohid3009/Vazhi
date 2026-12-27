@@ -154,13 +154,31 @@ def _add_user(u: NewUser, role: str, must_change: bool = False) -> None:
         refuse(409, "username_taken")
 
 
+class Look(BaseModel):
+    lang: Literal["en", "ta"]
+    theme: Literal["light", "dark"]
+
+
+def _look() -> dict:
+    kept = {r["key"]: r["value"] for r in db.query("SELECT key, value FROM settings WHERE key IN ('lang', 'theme')")}
+    return {"lang": "en", "theme": "light"} | kept
+
+
+# Kept here because the window is private: it forgets everything when it closes. Open to all, as the sign-in page has the language button.
+@app.post("/api/look")
+def set_look(look: Look):
+    for k, v in look.model_dump().items():
+        db.run("INSERT INTO settings VALUES (%s, %s) ON CONFLICT (key) DO UPDATE SET value = excluded.value", k, v)
+    return {}
+
+
 @app.get("/api/state")
 def state(request: Request):
     try:
         user = current(request)
     except HTTPException:
         user = None
-    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "speech": model.hears, "demo": demo.on and [{"role": role, "username": name, "password": password} for role, (name, _, password) in demo.USERS.items()]}
+    return {"setup": not db.one("SELECT 1 FROM users LIMIT 1"), "user": user, "lock_minutes": db.setting("lock_minutes"), "model_ready": model.ready(), "speech": model.hears, "look": _look(), "demo": demo.on and [{"role": role, "username": name, "password": password} for role, (name, _, password) in demo.USERS.items()]}
 
 
 @app.post("/api/setup")

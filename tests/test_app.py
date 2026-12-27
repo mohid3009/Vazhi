@@ -90,6 +90,14 @@ def people(database, folders):
     return {"admin": boss, "me": me, "other": sign_in("colleague"), "case": case, "url": url, "folder": folders["one"]}
 
 
+def test_the_chosen_language_and_colours_are_kept(people):
+    assert client().get("/api/state").json()["look"] == {"lang": "en", "theme": "light"}
+    assert client().post("/api/look", json={"lang": "ta", "theme": "dark"}).status_code == 200         # before signing in too
+    assert client().get("/api/state").json()["look"] == {"lang": "ta", "theme": "dark"}
+    assert client().post("/api/look", json={"lang": "<b>", "theme": "dark"}).status_code == 422
+    assert not {"lang", "theme"} & set(str(people["admin"].get("/api/settings").json()).replace("'", " ").split())
+
+
 def test_login_is_needed_and_wrong_passwords_are_slowed(people):
     assert client().get("/api/cases").status_code == 401
     c = client()

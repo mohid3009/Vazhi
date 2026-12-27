@@ -61,10 +61,14 @@ function drawSide() {
   now.animate([{ color: "var(--nav-muted)" }, { color: "var(--nav)" }], move);
 }
 
+// The language and colours chosen last are used the next time the app opens on this computer.
+const keepLook = () => api("/look", { body: { lang, theme: document.documentElement.dataset.theme }, background: true }).catch(() => {});
+
 function switchTheme() {
   const swap = () => {
-    localStorage.theme = document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     themed.forEach((fn) => fn());
+    keepLook();
   };
   document.startViewTransition && !still() ? document.startViewTransition(swap) : swap();       // one soft fade, not a flash
 }
@@ -144,11 +148,17 @@ function watchIdle(minutes) {
 }
 whenLanguage(async () => {
   setLang(lang === "en" ? "ta" : "en");
+  keepLook();
   await (user ? app.go(view, viewArgs) : begin());
   main.querySelector(".language")?.focus();
 });
 whenSignedOut((why) => { if (user) signIn(t(why === "locked" ? "e.locked" : "e.login")); });
 
-setLang(lang);
-document.documentElement.dataset.theme = localStorage.theme || "light";
-begin().catch((e) => toast(errorText(e)));
+async function open() {
+  setLang(lang);
+  const { look } = await api("/state");
+  setLang(look.lang);
+  document.documentElement.dataset.theme = look.theme;
+  await begin();
+}
+open().catch((e) => toast(errorText(e)));
