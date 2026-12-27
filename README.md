@@ -21,6 +21,16 @@ All data in this repository is synthetic.
 
 ---
 
+## Watch the guide
+
+<div align="center">
+
+<a href="https://github.com/mohid3009/Vazhi/releases/download/v0.1.0/Vazhi-showcase.mp4"><img src="landing/src/shots/showcase.webp" alt="Moving preview of the Vazhi guide video: the logo, the money trail, a question and its answer, and the case graph" width="850"></a>
+
+**[Watch the full guide](https://github.com/mohid3009/Vazhi/releases/download/v0.1.0/Vazhi-showcase.mp4)** (downloads an 86 MB video, 4½ minutes, captions in English)
+
+</div>
+
 ## What problem does it solve?
 
 A fraud case arrives as spreadsheets and PDFs from several banks and operators. Following the money and linking the phones
@@ -136,7 +146,7 @@ The demo keeps its data in `data-demo/` (delete that folder to start afresh) and
 ## Another computer
 
 **With the installer:** download [Vazhi-Setup.exe](https://github.com/mohid3009/Vazhi/releases/latest/download/Vazhi-Setup.exe) (135 MB). It needs no
-administrator, downloads the model once (3.6 GB) and checks it. Without internet, put all four files of the
+administrator, downloads the model once (3.6 GB) and checks it. Without internet, put `Vazhi-Setup.exe` and the three `.bin` files of the
 [release](https://github.com/mohid3009/Vazhi/releases/latest) in one folder and open it there. The installer is not signed, so Windows may warn about it.
 Uninstalling keeps the `data` folder. To build it, install Inno Setup 6, run the command below, then `.venv\Scripts\python desktop\installer.py`.
 
