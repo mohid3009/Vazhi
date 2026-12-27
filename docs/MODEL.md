@@ -120,6 +120,8 @@ Tamil, measured the same day with 22 recordings of people reading general senten
 **43% of the words and 17% of the letters were wrong**, about 4 seconds each. Many of the wrong words differ in one ending or in where a space
 goes, but names are often wrong. The sentences are longer and harder than a question to the app, so this is a warning and not a measure of real use.
 
+So the microphone is shown only in the English view.
+
 Not measured: Tamil questions about a case, mixed Tamil and English, real voices, noisy rooms, and a computer with 8 GB of memory.
 
 ## Scanned papers (OCR)

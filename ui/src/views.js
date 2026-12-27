@@ -211,7 +211,8 @@ export async function askView(main, app) {
   }
   const box = h("input", { name: "text", class: "text-input", maxlength: "500", placeholder: t("askPlaceholder"), "aria-label": t("askPlaceholder"), autocomplete: "off" });
   const go = h("button", { class: "btn btn-primary button-sm", type: "submit" }, t("send"));
-  const voice = app.speech && navigator.mediaDevices ? voiceButton(base, box, app) : null;
+  // Not in Tamil: 43% of the words came out wrong (docs/MODEL.md, Speech).
+  const voice = app.speech && lang === "en" && navigator.mediaDevices ? voiceButton(base, box, app) : null;
   const composer = h("form", { class: "composer" }, box, voice?.button, go);
   composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; voice?.clear(); act(go, () => send(text, "/ask", { text, lang })).then(() => { if (!log.contains(document.activeElement)) box.focus(); }); });
   main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, voice?.note, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
