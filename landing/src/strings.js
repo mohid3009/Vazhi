@@ -26,9 +26,8 @@ export default {
 
   zero: ["Wrong values", "தவறான மதிப்புகள்"], zeroSub: ["in 150 test questions", "150 சோதனைக் கேள்விகளில்"],
   fast: ["To answer", "பதில் தர"], fastSub: ["or less for 19 in 20 standard questions", "20-ல் 19 வழக்கமான கேள்விகளுக்கு, அல்லது அதற்கும் குறைவு"],
-  size: ["AI model", "AI மாதிரி"], sizeSub: ["runs on the processor, no graphics card", "செயலியிலேயே இயங்கும், வரைகலை அட்டை வேண்டாம்"],
+  size: ["AI model", "AI மாதிரி"], sizeSub: ["Gemma 4 E2B, no graphics card needed", "Gemma 4 E2B, வரைகலை அட்டை வேண்டாம்"],
   sent: ["Records sent online", "இணையத்தில் அனுப்பும் பதிவுகள்"], sentSub: ["everything stays on your computer", "எல்லாம் உங்கள் கணினியிலேயே இருக்கும்"],
-  factsNote: ["Measured on 150 questions the project wrote, over made-up records, on one laptop (Core Ultra 9, 32 GB). Real use will differ.", "திட்டக் குழு எழுதிய 150 கேள்விகளை, கற்பனைப் பதிவுகளில், ஒரு மடிக்கணினியில் (Core Ultra 9, 32 GB) சோதித்த அளவுகள். உண்மைப் பயன்பாட்டில் முடிவுகள் மாறும்."],
 
   reads: ["Reads the files you already have", "உங்களிடம் உள்ள கோப்புகளையே படிக்கும்"],
   r1: ["Call records", "அழைப்புப் பதிவுகள்"], r2: ["IP records", "இணையப் பயன்பாட்டுப் பதிவுகள்"], r3: ["Subscriber forms", "சந்தாதாரர் படிவங்கள்"], r4: ["Bank statements", "வங்கி அறிக்கைகள்"],

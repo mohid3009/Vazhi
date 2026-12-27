@@ -201,7 +201,6 @@ export default function App({ lang }) {
           <dl>
             {STATS.map(([n, k, sub]) => <div key={k}><Count to={n} /><dt>{t(k)}<small>{t(sub)}</small></dt></div>)}
           </dl>
-          <p className="small">{t("factsNote")}</p>
         </section>
 
         <div className="rail">
