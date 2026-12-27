@@ -154,7 +154,7 @@ def _place(s, lang: str) -> str:
 
 
 def _files(case_id: int) -> list[dict]:
-    return db.query("SELECT path, sha256 FROM source_files WHERE case_id = %s AND status = 'imported' ORDER BY path", case_id)
+    return db.query("SELECT path || CASE WHEN ocr IS NULL THEN '' ELSE ' [processed extract (OCR), ' || ocr || '%% sure]' END AS path, sha256 FROM source_files WHERE case_id = %s AND status = 'imported' ORDER BY path", case_id)
 
 
 def prepare(case: dict, user: dict, template: dict, values: dict[str, str], subject: dict | None = None, now: datetime | None = None) -> dict:

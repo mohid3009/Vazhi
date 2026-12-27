@@ -19,7 +19,7 @@ from app import db, intake
 MAGIC = b"CASEDESK1\n"          # the app's first name; changing it would lock out files already shared
 LIMIT = 1_500_000_000       # ponytail: built in memory; stream it if a case ever gets near this
 # source_files first, because the rest point at its rows
-TABLES = ("source_files", "calls", "accounts", "transactions", "ip_sessions", "subscribers", "rejected_rows", "messages", "turns", "documents")
+TABLES = ("source_files", "ocr_pages", "calls", "accounts", "transactions", "ip_sessions", "subscribers", "rejected_rows", "messages", "turns", "documents")
 CASE = ("crime_no", "incident_date", "station", "district", "description", "status")
 
 
@@ -121,6 +121,8 @@ def _restore(z: zipfile.ZipFile, case: dict, tables: dict, user_id: int, made: l
                     _inside(row["path"])
                     if row["status"] in ("queued", "importing"):
                         row["status"] = "ready"
+                    if row["status"] in ("to read", "reading"):
+                        row["status"], row["reason"] = "needs OCR", ""
                 if table == "messages":
                     row["sources"] = [s | {"case_id": case_id} for s in row["sources"] or []]
                 if table == "documents":

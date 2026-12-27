@@ -112,14 +112,18 @@ export async function filesView(main, app) {
     usable();
     type.addEventListener("change", () => { usable(); box.checked = !!type.value; tally(); });
     box.addEventListener("change", tally);
-    const bad = [f.reason, f.changed && t("changedFile")].filter(Boolean);        // red is only for what went wrong
+    const busy = f.status === "reading";
+    const bad = [!busy && f.reason, f.changed && t("changedFile")].filter(Boolean);        // red is only for what went wrong
     const line = (kind) => (n) => h("span", { class: `file-note caption-2 ${kind}` }, icon("note"), said(n));
-    return h("tr", { "data-id": String(f.id) }, h("td", {}, box), h("td", {}, h("span", { class: "body-5" }, f.path), bad.map(line("warn")), f.warnings.map(line("check-this")),
+    return h("tr", { "data-id": String(f.id) }, h("td", {}, box), h("td", {}, h("span", { class: "body-5" }, f.path), busy && f.reason && h("span", { class: "caption-2 muted" }, said(f.reason)), f.ocr != null && h("span", { class: "caption-2 muted" }, t("paperOcr", { n: f.ocr })), bad.map(line("warn")), f.warnings.map(line("check-this")),
       details(t("details"), h("p", { class: "caption-2 muted hash" }, `${said(f.kind)}, ${size(f.size)}`), h("p", { class: "caption-2 muted hash" }, `${t("fingerprint")}: ${f.sha256}`))),
       h("td", {}, can || f.status === "imported" ? type : said(f.record_type)),
-      h("td", {}, h("span", { class: `tag s-${f.status.replace(" ", "-")}` }, t("s." + f.status))), h("td", { class: "num" }, f.status === "imported" ? f.rows_read.toLocaleString("en-IN") : ""),
+      h("td", {}, h("span", { class: `tag s-${f.status.replace(" ", "-")}` }, t("s." + f.status)), paper(f)), h("td", { class: "num" }, f.status === "imported" ? f.rows_read.toLocaleString("en-IN") : ""),
       h("td", { class: "num" }, f.rows_rejected ? btn(String(f.rows_rejected), () => rejected(f), { kind: "btn-quiet" }) : f.status === "imported" ? "0" : ""));
   }
+  // A scanned paper is read only when the officer asks, and doubtful text is checked before it is used.
+  const paper = (f) => (f.status === "needs OCR" ? btn(t("paperRead"), async () => { await api(`${base}/files/${f.id}/ocr`, { method: "POST" }); await load(); }, { "aria-label": `${t("paperRead")}: ${f.name}` })
+    : f.ocr != null && !["queued", "importing"].includes(f.status) && btn(t(f.status === "check" ? "paperCheck" : "paperSee"), () => app.go("paper", { file: f.id }), { kind: f.status === "check" ? "" : "btn-quiet", "aria-label": `${t("paperCheck")}: ${f.name}` }));
   async function rejected(f) {
     const rows = await api(`${base}/files/${f.id}/rejected`);
     showPanel(t("rejectedTitle"), h("p", { class: "muted" }, f.path), ...rows.map((r) => h("div", { class: "card record" }, h("p", { class: "body-5" }, said(r.reason)), recordCard({ ...r, file: f.name }))));
@@ -135,7 +139,7 @@ export async function filesView(main, app) {
     else body.replaceChildren(h("p", { class: "lead" }, t("importHint")), table(["", t("file"), t("recordType"), t("status"), t("rows"), t("rejected")], [...shown.values()].map((r) => r.el), t("files")), h("div", { class: "page-end" }, change));
     tally();
     clearTimeout(next);
-    if (files.some((f) => ["queued", "importing"].includes(f.status))) next = setTimeout(() => !gone && act(null, () => load(true)), 1000);
+    if (files.some((f) => ["queued", "importing", "to read", "reading"].includes(f.status))) next = setTimeout(() => !gone && act(null, () => load(true)), 1000);
   }
   main.replaceChildren(heading(t("files"), btn(t("rescan"), async () => { await api(`${base}/scan`, { method: "POST" }); await load(); }), go), h("p", { class: "view-sub muted" }, app.case.folder), body);
   await load();
@@ -175,7 +179,7 @@ export async function askView(main, app) {
     if (m.role === "officer") return h("div", { class: `msg mine${fresh ? " fresh" : ""}` }, BUTTONS.includes(m.text) ? t("t." + m.text) : m.text);
     const next = FOLLOW[m.tool];
     return h("div", { class: `msg card${fresh ? " fresh" : ""}` }, answerText(other ? m.other.text : m.text), (other ? m.other.label : m.label) && h("p", { class: "tag" }, other ? m.other.label : m.label),
-      m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources)),
+      m.sources.length > 0 && h("div", {}, h("p", { class: "caption-2 muted" }, t("sources", { n: m.sources.length >= 100 ? "100+" : m.sources.length })), sourceChips(m.sources), m.sources.some((s) => s.ocr != null) && h("p", { class: "file-note caption-2 check-this" }, icon("note"), t("paperAnswer", { n: Math.min(...m.sources.filter((s) => s.ocr != null).map((s) => s.ocr)) }))),
       next && !m.document && (m.sources.length > 0 || next[1] === "documents") && btn(t(next[0]), () => app.go(next[1], next[1] === "trail" ? { record: m.sources[0] } : {})));        // the first source is the payment the answer starts with
   };
   // The form for a document asked for in the chat. When the records answer everything, it is made at once.

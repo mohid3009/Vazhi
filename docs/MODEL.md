@@ -116,4 +116,29 @@ Measured on 27 December 2026 with 10 English questions read by two synthetic Ind
 - **All 4 recordings with a long number came back with wrong digits**, so the app selects the number and asks the officer to check it.
 - 1 to 3 seconds each. The first use after a start took 13 seconds, because the speech part is loaded only then. It adds about 1.2 GB of memory.
 
-Not measured: Tamil, mixed Tamil and English, real voices, noisy rooms, and a computer with 8 GB of memory.
+Tamil, measured the same day with 22 recordings of people reading general sentences (Google FLEURS, CC BY 4.0, test part):
+**43% of the words and 17% of the letters were wrong**, about 4 seconds each. Many of the wrong words differ in one ending or in where a space
+goes, but names are often wrong. The sentences are longer and harder than a question to the app, so this is a warning and not a measure of real use.
+
+Not measured: Tamil questions about a case, mixed Tamil and English, real voices, noisy rooms, and a computer with 8 GB of memory.
+
+## Scanned papers (OCR)
+
+Scans and photos of papers are read by RapidOCR 1.4.4 (PP-OCRv4 models, Apache 2.0, 16 MB), not by the language model, so no text is made up to
+fit. It runs on this computer, only when the officer presses "Read the text". `app/ocr.py` lays the words out as rows again. Text below a set
+percentage (95 at first, an administrator can change it) and numbers cut over two lines are marked, and the file cannot be imported until the
+officer has checked those pages. The original file is never changed, and the text is kept apart as "processed extract (OCR)".
+
+Measured on 27 December 2026 with a made-up bank statement of 22 payments (132 filled cells):
+
+| | Clean scan | Phone-like photo (tilted, shadow, blur, noise) |
+|---|---|---|
+| Cells read right, spaces not counted | 131 | 129 |
+| Cells read right, with spaces | 128 | 128 |
+| The Windows reader, for comparison (spaces not counted) | 111 | 74 |
+
+- Dates, account numbers and phone numbers were all right. One amount had a dot for a comma and was marked for the officer.
+- **One lost letter in each picture was not marked** ("UP" for UPI, "RAV" for RAVI), so the officer must look over the whole page.
+- 5 to 20 seconds a page. Pages lying on their side or upside down are turned, which takes longer.
+
+It reads printed English letters and digits. It does not read Tamil or handwriting. Not measured: real papers, stamps over text, carbon copies.

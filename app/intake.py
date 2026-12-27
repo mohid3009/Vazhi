@@ -4,7 +4,7 @@ import json
 import threading
 from pathlib import Path
 
-from app import db
+from app import db, ocr
 from app.parse import RECORD_TYPES, Unreadable, detect, file_kind, parse
 
 _TABLES = {"CDR": "calls", "IPDR": "ip_sessions", "CAF": "subscribers", "Bank Statement": "transactions"}
@@ -81,7 +81,7 @@ def import_file(f: dict) -> None:
         if sha256(path) != f["sha256"]:
             db.run("UPDATE source_files SET changed = true WHERE id = %s", f["id"])
             return _fail(f, "This file has changed since it was first read")
-        result = parse(path, f["kind"], f["record_type"])
+        result = parse(path, f["kind"], f["record_type"], ocr.rows(f) if f["kind"] in ocr.KINDS else None)
     except Unreadable as e:
         return _fail(f, str(e))
     except OSError:
@@ -111,6 +111,10 @@ def work_once() -> bool:
     except Exception as e:          # one bad file must not stop the rest; record the kind of error, never the contents
         _fail(f, f"Unexpected problem ({type(e).__name__})")
     return True
+
+
+def wake() -> None:
+    _wake.set()
 
 
 def start_worker() -> None:

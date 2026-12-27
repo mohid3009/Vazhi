@@ -4,12 +4,13 @@ import "./style.css";
 import { act, api, btn, errorText, field, form, h, heading, hidePanel, hideToast, input, inWindow, languageButton, still, toast, whenLanguage, whenSignedOut } from "./api.js";
 import { graphView } from "./casegraph.js";
 import { icon } from "./icons.js";
+import { paperView } from "./paper.js";
 import { lang, setLang, t } from "./strings.js";
 import { trailView } from "./trail.js";
 import { askView, auditView, casesView, documentsView, filesView, matchesView, modelView, settingsView, shareCase, usersView } from "./views.js";
 
 const main = document.getElementById("main"), side = document.getElementById("sidebar");
-const VIEWS = { cases: casesView, files: filesView, ask: askView, trail: trailView, graph: graphView, matches: matchesView, documents: documentsView, users: usersView, audit: auditView, settings: settingsView, model: modelView };
+const VIEWS = { cases: casesView, files: filesView, paper: paperView, ask: askView, trail: trailView, graph: graphView, matches: matchesView, documents: documentsView, users: usersView, audit: auditView, settings: settingsView, model: modelView };
 const IN_CASE = ["files", "ask", "trail", "graph", "matches", "documents"], ADMIN = ["users", "audit", "settings", "model"];
 const LABEL = { users: "officers" };
 let user = null, view = null, viewArgs = {}, leave = [], themed = [], turn = 0, lockMinutes = 30, demo = false;
@@ -42,7 +43,7 @@ function drawSide() {
   const was = side.querySelector("[aria-current]")?.offsetTop;
   side.hidden = !user;
   if (!user) return;
-  const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === view ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
+  const nav = (v) => h("button", { type: "button", class: "nav-item", "aria-current": v === (view === "paper" ? "files" : view) ? "page" : null, onclick: () => app.go(v) }, icon({ cases: "folder" }[v] ?? v), h("span", {}, t(LABEL[v] ?? v)));
   const tool = (name, text, onclick) => h("button", { type: "button", class: "nav-item", onclick }, icon(name), h("span", {}, text));
   side.replaceChildren(h("a", { class: "btn skip", href: "#main" }, t("toMain")), h("p", { class: "brand title-3" }, icon("logo"), t("app")),
     h("nav", { class: "nav-items", "aria-label": t("mainMenu") }, user.role === "ADMIN" ? ADMIN.map(nav) : [nav("cases"), app.case && [h("p", { class: "section-label caption-3" }, app.case.crime_no), IN_CASE.map(nav), tool("share", t("shareCase"), () => shareCase(app))]].flat(2).filter(Boolean)),

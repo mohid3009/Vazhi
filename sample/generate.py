@@ -11,7 +11,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import openpyxl
+import pypdfium2
 from fpdf import FPDF
+from PIL import ImageFilter
 
 S1, S2, S3, HELPER, VICTIM = "5000000001", "5000000002", "5000000003", "5000000020", "5000000010"
 A_VICTIM, A_4471, A_9023, A_7750, A_1188, A_X, A_Y = (
@@ -43,6 +45,21 @@ def _pdf(path: Path, lines: list[str], table: list[list[str]] = ()) -> None:
             for r in table:
                 t.row(r)
     pdf.output(str(path))
+
+
+def paper(out: Path) -> Path:
+    """The statement of the account that got the last payment, as a slightly crooked scan. For the demo of reading papers."""
+    made = out / "bank" / "7750 paper statement.png"
+    if not made.exists():
+        pdf = made.with_suffix(".pdf")
+        _pdf(pdf, ["SYNTHETIC BANK OF TESTING", f"Account Number: {A_7750}", "Account Holder: Suresh Test", "Registered Mobile: 5000000024"],
+             [["Date", "Narration", "Debit", "Credit", "Balance"], ["10/11/2026", "INTEREST", "", "1,000.00", "1,000.00"], ["12/11/2026", "NEFT/SYNBN26317000001/RAVI TEST", "", "2,45,000.00", "2,46,000.00"],
+              ["12/11/2026", "ATM WDL SALEM TEST", "40,000.00", "", "2,06,000.00"], ["13/11/2026", "IMPS/611111111108/MANI TEST", "1,50,000.00", "", "56,000.00"]])
+        with pypdfium2.PdfDocument(pdf) as d:
+            im = d[0].render(scale=200 / 72).to_pil().convert("RGB")
+        im.crop((0, 0, im.width, im.height * 2 // 5)).rotate(0.8, expand=True, fillcolor=(236, 232, 222), resample=3).filter(ImageFilter.GaussianBlur(0.8)).save(made)
+        pdf.unlink()
+    return made
 
 
 def _calls_s1() -> list[tuple]:

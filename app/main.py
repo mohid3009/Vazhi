@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import analysis, anonymise, db, demo, docask, docs, graph, intake, share
+from app import analysis, anonymise, db, demo, docask, docs, graph, intake, ocr, share
 from app.ai import chat, memory
 from app.ai.answer import Answer, message
 from app.ai.route import RECENT_TURNS, Route, Turn, warm
@@ -42,6 +42,7 @@ def startup() -> None:
     analysis.connect()
     docs.add_sample_templates()
     intake.start_worker()
+    ocr.start_worker()
     chosen = db.one("SELECT value FROM settings WHERE key = 'model'")
     if chosen:
         use_model(MODELS / chosen["value"])
@@ -274,7 +275,7 @@ def change_user(user_id: int, c: UserChange, me: dict = Depends(admin)):
 
 
 _SETTINGS = {"lock_minutes": (1, 240), "match_minutes": (1, 1440), "call_payment_minutes": (1, 1440), "follow_hours": (1, 720), "rapid_percent": (1, 100), "rapid_minutes": (1, 1440),
-             "round_minimum": (1000, 10_000_000)}
+             "round_minimum": (1000, 10_000_000), "ocr_percent": (50, 100)}
 
 
 @app.get("/api/settings")
@@ -468,7 +469,7 @@ def scan(case: dict = Depends(own_case)):
 
 @app.get("/api/cases/{case_id}/files")
 def files(case: dict = Depends(own_case)):
-    return db.query("SELECT id, path, name, size, sha256, read_at, kind, record_type, status, reason, changed, rows_read, rows_rejected, warnings FROM source_files WHERE case_id = %s ORDER BY path", case["id"])
+    return db.query("SELECT id, path, name, size, sha256, read_at, kind, record_type, status, reason, changed, rows_read, rows_rejected, warnings, ocr FROM source_files WHERE case_id = %s ORDER BY path", case["id"])
 
 
 class Chosen(BaseModel):
@@ -481,6 +482,49 @@ def import_files(chosen: list[Chosen], case: dict = Depends(own_case)):
     names = intake.choose(case["id"], [c.model_dump() for c in chosen])
     log(case, "imported files", ", ".join(names))
     return {"queued": len(names)}
+
+
+@app.post("/api/cases/{case_id}/files/{file_id}/ocr")
+def read_paper(file_id: int, case: dict = Depends(own_case)):
+    log(case, "read scanned paper", ocr.ask(case["id"], file_id) or refuse(404, "not_found"))
+    return {}
+
+
+def _paper(file_id: int, case: dict) -> dict:
+    return db.one("SELECT * FROM source_files WHERE case_id = %s AND id = %s AND status IN ('check', 'ready', 'imported', 'failed') AND ocr IS NOT NULL", case["id"], file_id) or refuse(404, "not_found")
+
+
+@app.get("/api/cases/{case_id}/files/{file_id}/ocr")
+def paper(file_id: int, page: int | None = None, case: dict = Depends(own_case)):
+    """What was read from one page: by default the first one the officer still has to check."""
+    f, limit = _paper(file_id, case), db.setting("ocr_percent")
+    pages = db.query("SELECT page, confidence, checked, rows FROM ocr_pages WHERE file_id = %s ORDER BY page", file_id)
+    waits = [p["page"] for p in pages if not p["checked"] and (not p["rows"] or any(ocr.low(c, limit) for r in p["rows"] for c in r))]
+    p = next((p for p in pages if p["page"] == (page or (waits or [1])[0])), None) or refuse(404, "not_found")
+    log(case, "viewed scanned text", f["path"])
+    return {"path": f["path"], "status": f["status"], "pages": len(pages), "waits": waits, "page": p["page"], "confidence": p["confidence"], "checked": p["checked"],
+            "rows": [[c | {"low": ocr.low(c, limit)} for c in r] for r in p["rows"]]}
+
+
+class Change(BaseModel):
+    row: int
+    cell: int
+    text: str = Field(max_length=500)
+
+
+@app.put("/api/cases/{case_id}/files/{file_id}/ocr/{page}")
+def check_paper(file_id: int, page: int, changes: list[Change], case: dict = Depends(own_case)):
+    f = _paper(file_id, case)
+    status = ocr.correct(f, page, [c.model_dump() for c in changes]) or refuse(404, "not_found")
+    log(case, f"checked scanned text, page {page}, {len(changes)} corrections", f["path"])
+    return {"status": status}
+
+
+@app.get("/api/cases/{case_id}/files/{file_id}/ocr/{page}/image")
+def paper_image(file_id: int, page: int, case: dict = Depends(own_case)):
+    f = _paper(file_id, case)
+    picture = graph.paper(case["id"], f | {"file": f["path"]}, page) or refuse(404, "not_found")
+    return Response(picture, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/cases/{case_id}/files/{file_id}/rejected")
@@ -496,6 +540,12 @@ def rejected(file_id: int, offset: int = 0, case: dict = Depends(own_case)):
 
 def _turn(t: dict) -> Turn:
     return Turn(t["question_tagged"], Route(**t["route"]), Item(**t["subject"]) if t["subject"] else None)
+
+
+def _marked(case_id: int, sources) -> list[dict]:
+    """The sources, with how sure the reading was for rows that come from a scanned paper."""
+    papers = {r["path"]: r["ocr"] for r in db.query("SELECT path, ocr FROM source_files WHERE case_id = %s AND ocr IS NOT NULL", case_id)}
+    return [asdict(s) | ({"ocr": papers[s.file]} if s.file in papers and s.case_id == case_id else {}) for s in sources]
 
 
 class Store:
@@ -525,7 +575,7 @@ class Store:
 
     def save_message(self, case_id, user_id, role, text, tool=None, answer=None):
         db.run("INSERT INTO messages (case_id, user_id, role, text, label, tool, sources, other) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)", case_id, user_id, role, text, answer.label if answer else None, tool,
-               json.dumps([asdict(s) for s in answer.sources[:100]]) if answer else "[]", json.dumps(answer.other, ensure_ascii=False) if answer and answer.other else None)
+               json.dumps(_marked(case_id, answer.sources[:100])) if answer else "[]", json.dumps(answer.other, ensure_ascii=False) if answer and answer.other else None)
         db.run("UPDATE cases SET last_activity = now() WHERE id = %s", case_id)
 
     def audit(self, case_id, user_id, action, files, model_info):
@@ -712,7 +762,7 @@ def case_matches(case: dict = Depends(own_case)):
 @app.get("/api/cases/{case_id}/row")
 def row(file: str, row_no: int | None = None, page: int | None = None, case: dict = Depends(own_case)):
     """The original text of one record, as it was in the file."""
-    f = db.one("SELECT id, path, sha256, changed, read_at FROM source_files WHERE case_id = %s AND path = %s", case["id"], file)
+    f = db.one("SELECT id, path, sha256, changed, read_at, ocr FROM source_files WHERE case_id = %s AND path = %s", case["id"], file)
     if not f:
         refuse(404, "not_found")
     for table in ("calls", "transactions", "ip_sessions", "subscribers", "accounts"):

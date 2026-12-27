@@ -161,11 +161,11 @@ def file_kind(path: Path) -> tuple[str, str, str]:
                 has_text = any(p.chars for p in pdf.pages[:5])
         except Exception:
             return "PDF", "unsupported", "This PDF is damaged or password protected"
-        return ("native PDF", "ready", "") if has_text else ("scanned PDF", "needs OCR", "This PDF is a picture with no text")
+        return ("native PDF", "ready", "") if has_text else ("scanned PDF", "needs OCR", "")
     if ext in (".xlsx", ".xls", ".xlsm"):
         return "XLSX/XLS", "ready", ""
     if ext in (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"):
-        return "image", "needs OCR", "This is a picture with no text"
+        return "image", "needs OCR", ""
     if ext == ".csv":
         return "CSV", "ready", ""
     if ext in (".txt", ".tsv"):
@@ -230,9 +230,12 @@ def _sheets(rows, kind: str) -> list[list]:
 
 def detect(path: Path, kind: str) -> str:
     try:
-        rows = read_rows(path, kind)
+        return detect_rows(read_rows(path, kind), kind)
     except Unreadable:
         return "Other"
+
+
+def detect_rows(rows, kind: str) -> str:
     for sheet in sorted(_sheets(rows, kind), key=len, reverse=True):
         if hit := find_header(sheet):
             return hit[0]
@@ -538,18 +541,19 @@ def _parse_bank(rows, above: str, out: Parsed) -> None:
 _PARSERS = {"CDR": _parse_cdr, "IPDR": _parse_ipdr, "CAF": _parse_caf, "Bank Statement": _parse_bank}
 
 
-def parse(path: Path, kind: str, record_type: str) -> Parsed:
+def parse(path: Path, kind: str, record_type: str, rows=None) -> Parsed:
+    """rows: given for a scanned paper, whose text is not in the file itself."""
     if record_type not in _PARSERS:
         raise Unreadable("This record type is not imported")
     out, first_above, found = Parsed(record_type), "", False
-    sheets = _sheets(read_rows(path, kind), kind)
+    sheets = _sheets(rows if rows is not None else read_rows(path, kind), kind)
     for rows in sheets:
         hit = find_header(rows, (record_type,))
         if hit:
             _, at, cols = hit
             heading = [c.lower() for c in rows[at][2]]
             body = [_Row(n, p, cells, cols) for n, p, cells in rows[at + 1:] if any(cells) and [c.lower() for c in cells] != heading]     # PDFs repeat it
-            if kind == "native PDF":
+            if kind in ("native PDF", "scanned PDF", "image"):
                 body = [r for r in body if len(r.cells) > 1]
             above = _above(rows, at)
         elif record_type == "CAF" and NEEDED["CAF"](set(form := _form(rows))):

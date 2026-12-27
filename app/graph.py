@@ -7,8 +7,9 @@ from collections import defaultdict
 from pathlib import Path
 
 import pdfplumber
+from PIL import ImageDraw
 
-from app import db, parse
+from app import db, ocr, parse
 
 PAGE = 100
 _ROW = "t.case_id, f.path AS file, f.sha256, f.changed, t.row_no, t.page, t.raw"
@@ -209,9 +210,13 @@ def preview_rows(case_id: int, file: str, rows: set[tuple[int | None, int]], at:
     return {"files": [{"file": f["file"], "record_type": f["record_type"], "n": len(rows)}], **_part(case_id, f, rows, at)} if f else None
 
 
+def _read(path: Path, f: dict) -> list:
+    return ocr.rows(f) if f["kind"] in ocr.KINDS else parse.read_rows(path, f["kind"])
+
+
 def _part(case_id: int, f: dict, hits: set, at: int, value: str | None = None) -> dict:
     path = _original(case_id, f)
-    rows = [{"row_no": n, "page": p, "cells": cells, "hit": (p, n) in hits} for n, p, cells in parse.read_rows(path, f["kind"])] if path else []
+    rows = [{"row_no": n, "page": p, "cells": cells, "hit": (p, n) in hits} for n, p, cells in _read(path, f)] if path else []
     has = [bool(value) and value in re.sub(r"[^\d|]", "", "|".join(r["cells"])) for r in rows]
     if any(has) and not any(h and r["hit"] for h, r in zip(has, rows)):         # a statement gives the phone on another line than the account number
         for h, r in zip(has, rows):
@@ -223,7 +228,7 @@ def _part(case_id: int, f: dict, hits: set, at: int, value: str | None = None) -
     if head and head[1] < start:
         part = [rows[head[1]], *part]
     later = next((k for k, i in enumerate(found) if i >= start + SHOWN), None)
-    return {"file": f["file"], "pdf": f["kind"] == "native PDF", "changed": path is None, "page": rows[found[at]]["page"] if found else None,
+    return {"file": f["file"], "pdf": f["kind"] == "native PDF" or f["kind"] in ocr.KINDS, "changed": path is None, "page": rows[found[at]]["page"] if found else None,
             "rows": part, "heading": head and rows[head[1]]["row_no"], "at": at, "total": len(found), "next": later}
 
 
@@ -239,9 +244,28 @@ def _row_box(page, cells: list[str]) -> dict | None:
     return {"x0": min(m["x0"] for m in best) - 2, "x1": max(m["x1"] for m in best) + 2, "top": min(m["top"] for m in best) - 2, "bottom": max(m["bottom"] for m in best) + 2}
 
 
+def paper(case_id: int, f: dict, page: int, value: str | None = None, rows: set | None = None) -> bytes | None:
+    """The same for a scanned paper, where the places of the words are known from reading it."""
+    path, p = _original(case_id, f), db.one("SELECT turn, rows FROM ocr_pages WHERE file_id = %s AND page = %s", f["id"], page)
+    if not path or not p:
+        return None
+    im = ocr.picture(path, f["kind"], page, p["turn"])
+    draw = ImageDraw.Draw(im, "RGBA")
+    for n, row in enumerate(p["rows"], 1):
+        cells = [c for c in row if c["b"] and ((page, n) in rows if rows else value and value in re.sub(r"[^\d|]", "", c["t"]))]
+        if cells:
+            box = [f(c["b"][i] for c in cells) * im.size[i % 2] + d for i, (f, d) in enumerate(((min, -4), (min, -4), (max, 4), (max, 4)))]
+            draw.rectangle(box, fill=(255, 200, 40, 60), outline=(184, 88, 15), width=3)
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
+
+
 def page_image(case_id: int, file: str, page: int, value: str | None = None, rows: set | None = None) -> bytes | None:
     """A picture of one PDF page with the item, or the rows, marked on it."""
     f = _imported(case_id, file)
+    if f and f["kind"] in ocr.KINDS:
+        return paper(case_id, f, page, value, rows)
     path = f and f["kind"] == "native PDF" and _original(case_id, f)
     if not path:
         return None

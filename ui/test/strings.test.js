@@ -15,7 +15,7 @@ test("no text mixes the two languages", () => {
 });
 test("every message the backend can send has a Tamil wording", () => {
   const src = (f) => readFileSync(new URL(`../../app/${f}.py`, import.meta.url), "utf8");
-  const found = [...(src("parse") + src("intake")).matchAll(/(?:"reason": |Unreadable\(|warnings\.append\(|_fail\(f, )f?"([^"]+)"/g), ...src("docs").matchAll(/BadTemplate\("([^"]+)"/g),
+  const found = [...(src("parse") + src("intake") + src("ocr")).matchAll(/(?:"reason": |Unreadable\(|warnings\.append\(|_fail\(f, |_give_up\(f, |reason = %s WHERE id = %s", )f?"([^"]+)"/g), ...src("docs").matchAll(/BadTemplate\("([^"]+)"/g),
     ...src("main").matchAll(/(?:log\(case, |audit\((?:me\["username"\]|user\["username"\]|name), )f?"([^"]+)"/g)].map((m) => m[1]).filter((x) => /[a-z]/i.test(x.replace(/\{[^{}]+\}/g, ""))).map((x) => x.replace("{s.status}", "closed").replace(/\{[^{}]+\}(?!\})/g, "7"));
   assert.ok(found.length > 45, String(found.length));
   for (const text of found) assert.notEqual(said(text, "ta"), text, text);

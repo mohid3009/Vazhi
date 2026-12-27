@@ -143,6 +143,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") hidePanel(); });
 // One original row: which file, where, its fingerprint, and the untouched text.
 export const recordCard = (r) => h("article", { class: "record card" },
   h("p", { class: "body-5" }, r.file ?? r.path), h("p", { class: "caption-2 muted" }, place(r)),
+  r.ocr != null && h("p", { class: "caption-2 check-this" }, t("paperOcr", { n: r.ocr })),
   r.changed && h("p", { class: "warn caption-1" }, t("changedFile")),
   h("ul", { class: "raw caption-2" }, r.raw.split(" | ").filter(Boolean).map((c) => h("li", {}, c))),
   r.sha256 && details(t("hash"), h("p", { class: "caption-5 muted hash" }, r.sha256)));

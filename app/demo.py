@@ -5,12 +5,13 @@
 Delete the data-demo folder to start the demo afresh.
 """
 import secrets
+from pathlib import Path
 
 import bcrypt
 
 from app import db, intake
 from sample import chennai_2024
-from sample.generate import generate
+from sample.generate import generate, paper
 
 FOLDER = db.ROOT / "data-demo"
 USERS = {"IO": ("demo-officer", "Demo officer"), "ADMIN": ("demo-admin", "Demo administrator")}
@@ -45,4 +46,7 @@ def prepare() -> None:
         intake.choose(case, db.query("SELECT id, record_type FROM source_files WHERE case_id = %s AND status = 'ready' AND record_type <> 'Other'", case))
         while intake.work_once():
             pass
+    case = db.one("SELECT id, folder FROM cases WHERE crime_no = '101/2026'")
+    paper(Path(case["folder"]))         # one scanned paper that is not read yet, also in a demo made by an older version
+    intake.scan(case["id"])
     on = True

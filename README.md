@@ -16,11 +16,12 @@ All data in this repository is synthetic.
 
 The language model does one job: it turns a question into one of 17 fixed searches. Ordinary code runs the search, does
 the arithmetic, and fills in every number, name and date. The model can also order and join sentences in summaries, and
-that text is checked before it is shown. The same model writes down spoken questions. So a wrong model choice can give the wrong search, but not an invented value.
+that text is checked before it is shown. The same model writes down spoken questions.
+Scanned papers are read by a separate small reader, and the officer checks doubtful text before it is used. So a wrong model choice can give the wrong search, but not an invented value.
 
 | Part | Where |
 |---|---|
-| Reading files | `app/parse.py`, `app/intake.py` |
+| Reading files | `app/parse.py`, `app/intake.py`, scanned papers: `app/ocr.py` |
 | Private PostgreSQL database | `app/db.py`, `app/db.sql` |
 | Money trail, case graph, searches | `app/trail.py`, `app/graph.py`, `app/analysis.py` |
 | Question handling and the model | `app/ai/` ([how the model was chosen](docs/MODEL.md)) |
@@ -79,7 +80,7 @@ keeps its data in `data-demo/`; delete that folder to start it afresh. It refuse
 .venv\Scripts\python desktop\package.py
 ```
 
-This makes `dist/Vazhi` (about 3.9 GB) with its own Python, PostgreSQL and model. Copy the folder and open `vazhi.exe`:
+This makes `dist/Vazhi` (about 4.1 GB) with its own Python, PostgreSQL and model. Copy the folder and open `vazhi.exe`:
 nothing else is installed and no internet is needed. `SHA256.txt` in it lists every file.
 
 **Minimum computer:** 64-bit Windows 10 or 11, 4 processor cores, 8 GB of memory, 8 GB of free disk space on an SSD, plus room
@@ -106,7 +107,7 @@ cd ui; npm test
 ## Limits
 
 - Letters, reports and emails can be asked for in the chat ("generate notice to Airtel"). The letters, emails and case report have English and Tamil templates.
-- Scanned PDFs are marked as pictures and are not read.
+- Scanned papers: printed English only. No Tamil and no handwriting ([measurements](docs/MODEL.md#scanned-papers-ocr)).
 - The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".
 - If Windows ends the Python part by force, its database keeps running until the app is next opened and closed.
 

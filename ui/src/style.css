@@ -341,3 +341,19 @@ tr.changed { animation: changed 1.2s ease-out; }
 .s-importing::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--s-50); border-radius: 50%; background: currentColor; animation: pulse 0.7s ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- checking a scanned paper ---------- */
+.paper { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-200); padding: var(--s-200) var(--s-300); }
+.paper-picture, .paper-text { min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.paper-sheet { position: relative; min-width: 1000px; }
+.paper-sheet img { display: block; width: 100%; }
+.spot { position: absolute; outline: 3px solid #b8580f; outline-offset: 4px; background: rgb(255 200 40 / 0.25); pointer-events: none; }
+.paper-text { display: grid; grid-template-columns: minmax(min-content, 1fr); align-content: start; gap: var(--s-100); padding: var(--s-200); }
+.paper-tools { display: flex; flex-wrap: wrap; gap: var(--s-75); }
+td > .tag + .btn { display: block; margin-top: var(--s-75); }
+/* the text above stays in view when a wide table is moved sideways */
+.paper-text > :is(p, .paper-tools) { position: sticky; left: 0; width: fit-content; max-width: 90ch; }
+.ocr { border-collapse: collapse; }
+.ocr :is(td, th) { padding: 2px; border: 0; }
+.ocr .text-input { width: auto; min-width: 100%; field-sizing: content; height: 34px; padding: 0 var(--s-75); border-radius: var(--r); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.ocr .low { background: var(--amber-soft); border-color: var(--amber); }

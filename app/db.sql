@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change boolean NOT NULL DEFAULT false;      -- someone else chose the password
 CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text NOT NULL);
 INSERT INTO settings VALUES ('lock_minutes', '30'), ('match_minutes', '30'), ('call_payment_minutes', '30'), ('follow_hours', '24'),
-  ('rapid_percent', '80'), ('rapid_minutes', '60'), ('round_minimum', '10000') ON CONFLICT DO NOTHING;
+  ('rapid_percent', '80'), ('rapid_minutes', '60'), ('round_minimum', '10000'), ('ocr_percent', '95') ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS cases (
   id serial PRIMARY KEY, owner int NOT NULL REFERENCES users, crime_no text NOT NULL, incident_date date NOT NULL,
@@ -14,13 +14,21 @@ CREATE TABLE IF NOT EXISTS cases (
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
   created_at timestamp NOT NULL DEFAULT now(), last_activity timestamp NOT NULL DEFAULT now());
 
--- status: ready, needs OCR, unsupported, duplicate, queued, importing, imported, failed
+-- status: ready, needs OCR, to read, reading, check, unsupported, duplicate, queued, importing, imported, failed
 CREATE TABLE IF NOT EXISTS source_files (
   id serial PRIMARY KEY, case_id int NOT NULL REFERENCES cases, path text NOT NULL, name text NOT NULL, size bigint NOT NULL,
   sha256 text NOT NULL, read_at timestamp NOT NULL DEFAULT now(), kind text NOT NULL, record_type text NOT NULL,
   status text NOT NULL, reason text NOT NULL DEFAULT '', changed boolean NOT NULL DEFAULT false,
   rows_read int NOT NULL DEFAULT 0, rows_rejected int NOT NULL DEFAULT 0, warnings jsonb NOT NULL DEFAULT '[]',
   UNIQUE (case_id, path));
+
+ALTER TABLE source_files ADD COLUMN IF NOT EXISTS ocr int;      -- percent sure on the worst page, only for papers read with OCR
+-- Processed extract (OCR): what was read from each page of a scanned paper. turn: degrees the page had to be turned.
+-- rows: [[{t: text, c: percent sure, b: box, was: text before the officer changed it, ok: looked at,
+--   cut: a number that ran over two lines}]]
+CREATE TABLE IF NOT EXISTS ocr_pages (
+  id serial PRIMARY KEY, case_id int NOT NULL, file_id int NOT NULL REFERENCES source_files, page int NOT NULL, turn int NOT NULL DEFAULT 0,
+  confidence int NOT NULL, checked boolean NOT NULL DEFAULT false, rows jsonb NOT NULL, UNIQUE (file_id, page));
 
 CREATE TABLE IF NOT EXISTS calls (
   id bigserial PRIMARY KEY, case_id int NOT NULL, file_id int NOT NULL REFERENCES source_files, row_no int, page int,
