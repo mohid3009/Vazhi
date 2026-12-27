@@ -103,6 +103,12 @@ CREATE OR REPLACE VIEW identifiers AS
   UNION ALL SELECT case_id, 'name', upper(holder), file_id, row_no, page, raw FROM accounts WHERE holder IS NOT NULL
   UNION ALL SELECT case_id, 'account', party_account, file_id, row_no, page, raw FROM transactions WHERE party_account ~ '^\d+$'
   UNION ALL SELECT case_id, 'phone', subject, file_id, row_no, page, raw FROM ip_sessions WHERE subject IS NOT NULL
+  UNION ALL SELECT case_id, 'name', regexp_replace(upper(btrim(party)), '\s+', ' ', 'g'), file_id, row_no, page, raw FROM transactions
+    WHERE party IS NOT NULL AND coalesce(mode, '') NOT IN ('ATM', 'CASH', 'CHEQUE', 'CHARGES', 'INTEREST')
+  UNION ALL SELECT case_id, 'imei', left(imei, 14), file_id, row_no, page, raw FROM ip_sessions WHERE imei IS NOT NULL
+  -- A private address means nothing outside its own network.
+  UNION ALL SELECT case_id, 'ip', src_ip, file_id, row_no, page, raw FROM ip_sessions WHERE public_ip IS NULL AND src_ip IS NOT NULL
+    AND NOT src_ip::inet <<= ANY (ARRAY['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', 'fc00::/7', 'fe80::/10']::inet[])
   UNION ALL SELECT case_id, 'ip', public_ip, file_id, row_no, page, raw FROM ip_sessions WHERE public_ip IS NOT NULL
   UNION ALL SELECT case_id, 'ip', dst_ip, file_id, row_no, page, raw FROM ip_sessions WHERE dst_ip IS NOT NULL;
 

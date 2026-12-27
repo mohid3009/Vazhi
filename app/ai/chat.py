@@ -11,7 +11,7 @@ from app.ai import memory
 from app.ai.answer import Answer, message, render, reply_language, write
 from app.ai.route import CLARIFY, RECENT_TURNS, Route, Turn, last_subject, route
 from app.ai.server import ModelUnavailable
-from app.ai.text import Tagged, detect_language, tag
+from app.ai.text import Tagged, detect_language, tag, wants
 from app.ai.tools import REGISTRY, Item, MissingArgument, WrongKind, period_range
 
 WRITTEN_TOOLS = {"case_summary", "next_steps", "draft_document"}
@@ -24,6 +24,27 @@ _REFERS = re.compile(
     r"\b(it|its|same|he|him|his|she|her|they|them|their|(that|this) (number|phone|account|person|sim|handset|money))\b"
     r"|\b(a[dt]he|adhu|athu|avan|avar|avaru|avanga|a(n|nd|nt)ha (number|account|panam|phone|aal|sim))\b"
     r"|அதே|அது|அவர்|அவன்|அந்தக?ப?்? ?(எண்|கணக்க|பண|நபர்|போன்)", re.I)
+
+
+# "And the same number last month?" says who and when, but not what. Such a question asks the last thing again.
+_FOLLOW_UP = set("""and what how about then also now again ok okay so same for in on of at from to between till the this that it its his her him number phone account person one
+last previous month week today yesterday day days am pm
+adhe athe adhu athu antha andha anda indha intha number ku oda pona kadandha kadantha maasam masam maadham vaaram innaiku innikku inniku netru nethu appo apo um kum la mudhal varai
+அதே அது அந்த அந்தக் இந்த எண் எண்ணுக்கு எண்ணின் எண்ணும் கணக்கு கணக்கின் கணக்குக்கு கடந்த போன சென்ற மாதம் மாதத்தில் மாசம் வாரம் இன்று இன்னைக்கு நேற்று என்ன அப்போ சரி முதல் வரை""".split())
+_NOT_REPEATED = {"clarify", "unsupported", "legal", "draft_document"}
+
+
+def _again(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Route, Tagged]:
+    """The last search for a new item or time. The model often picks another search for these."""
+    last = next((t for t in reversed(recent) if t.route.tool not in _NOT_REPEATED), None)
+    words = re.findall(r"[^\W\d_][\w\u0b80-\u0bff]*", re.sub(r"\b[PAINMDH]\d+\b", " ", q.text).lower())
+    if not last or not words or not _FOLLOW_UP.issuperset(words):
+        return r, q
+    tool, typed = REGISTRY[last.route.tool], [t for t in q.values if t[0] != "D"]
+    timed = r.period != "all" or any(t[0] == "D" for t in q.values)
+    if not (typed or timed or q.hours) or not tool.kinds or "other" in tool.needs or any(t[0] not in tool.kinds for t in typed) or timed and "period" not in tool.takes or q.hours and "hours" not in tool.takes:
+        return r, q
+    return replace(r, tool=tool.name, subject=None if typed or not last.subject else "same", other=None, limit=last.route.limit), replace(q, **wants(last.question_tagged))
 
 
 _SHARED = re.compile(r"\b(?:the |a |one )?same (?:handset|device|imei|mobile handset)s?\b", re.I)
@@ -61,11 +82,12 @@ def ask(case_id: int, user_id: int, question: str, store, model, view: str | Non
         r = CLARIFY
         if not wanted:
             return _finish(case_id, user_id, "model_unavailable", _say("model_down", lang), store, model)
+    r, q = _again(r, q, recent)
     if wanted:                  # the words are plain enough, whatever the model picked
         r = replace(r, tool="draft_document")
     if documents and r.tool == "draft_document":
         return _document(case_id, user_id, question, r, q, recent, lang, store, model, documents)
-    if q.round:                 # the model has no word for this, and would list every payment
+    if q.round or q.rapid:      # the model has no word for these, and would list every payment
         r = replace(r, tool="find_transactions")
     return _run(case_id, user_id, r, q, recent, lang, store, model)
 
@@ -130,6 +152,8 @@ def _items(r: Route, q: Tagged, recent: list[Turn]) -> tuple[Item | None, Item |
     text = _SHARED.sub(" ", q.text)
     if text != q.text and not tool.needs and not _REFERS.search(text):
         subject, other = (None if g == "same" else g for g in (subject, other))
+    if wants(q.text)["rapid"] and not _SAME_ITEM.search(q.text):       # "received money and sent it out": the money, not an earlier item
+        text, subject = "", None if subject == "same" else subject
     if "other" not in tool.needs and other in ("same", subject):
         if "other" not in tool.takes or subject in (None, other):
             subject, other = subject or other, None
@@ -166,7 +190,7 @@ def _run(case_id: int, user_id: int, r: Route, q: Tagged, recent: list[Turn], la
             if dates:
                 r = replace(r, period="dates_in_question")
             result = tool.call(case_id, subject=subject, other=other, period=period_range(r.period, dates=dates),
-                               limit=r.limit, hours=q.hours, lang=lang, **({"round_only": True} if q.round else {}))
+                               limit=r.limit, hours=q.hours, lang=lang, **({"round_only": True} if q.round else {}), **({"rapid_only": True} if q.rapid else {}))
             if result.facts:        # always say whose data this is
                 result = replace(result, searched_for=", ".join(str(i) for i in (subject, other) if i) or None)
     except MissingArgument as e:

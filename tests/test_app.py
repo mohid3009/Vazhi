@@ -442,3 +442,15 @@ def test_a_case_is_shared_between_officers_with_a_password(people):
     assert all(other.get(f"/api/cases/{new}/documents/{d['id']}").status_code == 200 for d in theirs)
     actions = {a["action"] for a in people["admin"].get("/api/audit").json()}
     assert {"shared case", "received case"} <= actions
+
+
+def test_all_of_a_long_chat_can_be_read_again(people):
+    case = people["me"].post("/api/cases", json={"crime_no": "LONG/1", "incident_date": "2026-11-12", "station": "S", "district": "D"}).json()["id"]
+    me = db.one("SELECT owner FROM cases WHERE id = %s", case)["owner"]
+    with db.connect() as c:
+        c.cursor().executemany("INSERT INTO messages (case_id, user_id, role, text) VALUES (%s, %s, 'officer', %s)", [(case, me, str(n)) for n in range(1100)])
+    seen, before = [], ""
+    for _ in range(3):
+        part = people["me"].get(f"/api/cases/{case}/messages{before}").json()
+        seen, before = part + seen, f"?before={part[0]['id']}"
+    assert [m["text"] for m in seen] == [str(n) for n in range(1100)]

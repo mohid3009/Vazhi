@@ -106,6 +106,10 @@ cd ui; npm test
 
 ## Limits
 
+- "Which accounts received money and sent it out quickly?" searches every statement in the case, not only the trail being followed. The limits (80% within 60 minutes) are settings, and the result is an indicator to verify.
+- A short follow-up ("and the same number last month?") repeats the last search with the new number or dates.
+- The case summary covers calls, subscribers, internet use, money, other cases and indicators. What is left out for length is counted.
+- Payee names are compared between the officer's own cases, and are always marked for checking, because two people can share a name.
 - Letters, reports and emails can be asked for in the chat ("generate notice to Airtel"). The letters, emails and case report have English and Tamil templates.
 - Scanned papers: printed English only. No Tamil and no handwriting ([measurements](docs/MODEL.md#scanned-papers-ocr)).
 - The trail assumes nothing about guilt. A dashed step means "check this", not "this happened".

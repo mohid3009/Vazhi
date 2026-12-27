@@ -134,7 +134,7 @@ def matches(case_id: int) -> list[dict]:
         return []
     found = db.query("""WITH mine AS (SELECT DISTINCT kind, value FROM identifiers WHERE case_id = %s)
         SELECT o.kind, o.value, o.case_id AS other, count(*) AS n FROM identifiers o JOIN mine USING (kind, value)
-        WHERE o.case_id = ANY(%s) GROUP BY 1, 2, 3 ORDER BY 1, 2, 3 LIMIT 500""", case_id, list(others))
+        WHERE o.case_id = ANY(%s) GROUP BY 1, 2, 3 ORDER BY o.kind IN ('name', 'ip'), 1, 2, 3 LIMIT 500""", case_id, list(others))
     out = []
     for m in found:
         if m["kind"] == "ip" and ipaddress.ip_address(m["value"]).is_loopback:

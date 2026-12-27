@@ -34,7 +34,7 @@ const S = {
   cancel: ["Cancel", "ரத்து செய்"],
   close: ["Close", "மூடு"],
   save: ["Save", "சேமி"],
-  more: ["Show more", "மேலும் காட்டு"],
+  more: ["Show more", "மேலும் காட்டு"], earlierChat: ["Show earlier chat", "பழைய உரையாடலைக் காட்டு"],
   loading: ["Loading…", "ஏற்றப்படுகிறது…"],
   noDocuments: ["No documents yet. Letters, emails and reports you make for this case are kept here.", "இன்னும் ஆவணம் இல்லை. நீங்கள் உருவாக்கும் கடிதம், மின்னஞ்சல், அறிக்கை இங்கே இருக்கும்."],
   goFiles: ["Open files", "கோப்புகளைத் திற"], moreLines: ["Show {n} more", "மேலும் {n} காட்டு"],

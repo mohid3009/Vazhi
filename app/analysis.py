@@ -1,4 +1,5 @@
 """The database queries behind the assistant's tools. Every fact carries the rows it came from."""
+from bisect import bisect_left, bisect_right
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -9,6 +10,7 @@ from app.ai.tools import REGISTRY, Fact, Item, MissingArgument, Source, ToolResu
 from app.trail import Book, trail
 
 MAX_SOURCES = 50            # rows cited for one fact. The case screens show the rest.
+MAX_DAYS = 92               # days listed in one answer
 MIN_CONTACT = 5             # calls that make a contact "frequent"
 _CALLS = "SELECT t.case_id, f.path AS file, t.row_no, t.page, t.subject, t.other, t.at, t.forwarded_to FROM call t JOIN source_files f ON f.id = t.file_id WHERE t.case_id = %s"
 
@@ -124,8 +126,10 @@ def call_activity(case_id, *, subject, period=None, hours=None, limit=10, **_):
         f.put("call_total", len(rows), p, rows)
         for d, rs in sorted(days.items(), key=lambda x: (-len(x[1]), x[0]))[:min(limit, 3)]:
             f.put("busiest_day", len(rs), day(d), rs)
-            f.put("first_call", f"{rs[0]['at']:%H:%M}", day(d), rs[:1])
-            f.put("last_call", f"{rs[-1]['at']:%H:%M}", day(d), rs[-1:])
+        earlier, shown = list(days.items())[:-MAX_DAYS], list(days.items())[-MAX_DAYS:]
+        for d, rs in shown:
+            f.put("day_calls", " – ".join(dict.fromkeys(f"{r['at']:%H:%M}" for r in (rs[0], rs[-1]))), day(d), [rs[0], rs[-1]])
+        f.put("more_days", len(earlier), "", [rs[0] for _, rs in earlier])
     return _result("call_activity", f, subject, period, hours)
 
 
@@ -177,7 +181,7 @@ def call_patterns(case_id, *, subject=None, period=None, hours=None, **_):
 def calls_near_payments(case_id, *, subject=None, period=None, hours=None, limit=10, **_):
     f, minutes = _Facts(), db.setting("call_payment_minutes")
     book, phones, seen = Book(case_id), None, set()
-    txs = [t for t in book.rows.values() if t["time"]]
+    txs = list(book.rows.values())
     if subject and subject.kind == "M":
         txs = [t for t in txs if amount_fits(t, subject.value)]
     elif subject and subject.kind == "A":
@@ -186,17 +190,22 @@ def calls_near_payments(case_id, *, subject=None, period=None, hours=None, limit
         phones = _phones(case_id, subject)
     if period:
         txs = [t for t in txs if period[0] <= t["date"] <= period[1]]
-    for t in sorted(txs, key=lambda t: (-(t["debit"] or t["credit"]), t["id"])):
+    untimed = {t["ref"] or t["id"]: t for t in txs if not t["time"]}
+    calls, when, span = db.query(f"{_CALLS} AND t.other_kind = 'phone' ORDER BY t.at, t.id", case_id), lambda c: c["at"], timedelta(minutes=minutes)      # read once: a case can hold thousands of payments
+    if phones is not None:
+        calls = [c for c in calls if c["subject"] in phones or c["other"] in phones]
+    for t in sorted([t for t in txs if t["time"]], key=lambda t: (-(t["debit"] or t["credit"]), t["id"])):
         key = t["ref"] or t["id"]
         if key in seen or len(f) >= limit:
             continue
         seen.add(key)
         at = datetime.combine(t["date"], t["time"])
-        calls = db.query(f"{_CALLS} AND t.other_kind = 'phone' AND t.at BETWEEN %s AND %s" + (" AND (t.subject = ANY(%s) OR t.other = ANY(%s))" if phones is not None else "")
-                         + " ORDER BY abs(extract(epoch FROM t.at - %s)), t.id LIMIT 6", case_id, at - timedelta(minutes=minutes), at + timedelta(minutes=minutes), *([phones, phones] if phones is not None else []), at)
-        once = {(frozenset((c["subject"], c["other"])), c["at"]): c for c in reversed(calls)}       # both phones' records may hold the same call
-        for c in [c for c in calls if c in once.values()][:3]:
+        near = calls[bisect_left(calls, at - span, key=when):bisect_right(calls, at + span, key=when)]
+        near = sorted(near, key=lambda c: abs(c["at"] - at))[:6]
+        once = {(frozenset((c["subject"], c["other"])), c["at"]): c for c in reversed(near)}       # both phones' records may hold the same call
+        for c in [c for c in near if c in once.values()][:3]:
             f.put("call_before" if c["at"] <= at else "call_after", f"{rupees(t['debit'] or t['credit'])}, {_at(t)}", f"{c['subject']} – {c['other']}, {c['at']:%H:%M}", [c, t])
+    f.put("no_time", len(untimed), "", list(untimed.values()))
     return _result("calls_near_payments", f, subject, period)
 
 
@@ -283,7 +292,12 @@ def money_trail(case_id, *, subject=None, other=None, period=None, **_):
     return _result("money_trail", f, subject, period)
 
 
-def find_transactions(case_id, *, subject=None, other=None, period=None, hours=None, limit=10, round_only=False, **_):
+def _minutes(a: dict, b: dict) -> str:
+    gap = datetime.combine(b["date"], b["time"]) - datetime.combine(a["date"], a["time"])
+    return str(max(1, -(-int(gap.total_seconds()) // 60)))
+
+
+def find_transactions(case_id, *, subject=None, other=None, period=None, hours=None, limit=10, round_only=False, rapid_only=False, **_):
     f, book = _Facts(), Book(case_id)
     rows, untimed = _fitting(case_id, book, [i for i in (subject, other) if i], period), []
     if round_only:
@@ -293,11 +307,20 @@ def find_transactions(case_id, *, subject=None, other=None, period=None, hours=N
         untimed = [t for t in rows if not t["time"]]
         rows = [t for t in rows if t["time"] and ((start <= t["time"].hour < end) if start < end else (t["time"].hour >= start or t["time"].hour < end))]
     rows.sort(key=lambda t: (t["date"], t["time"] or datetime.min.time(), t["account"], t["seq"]))
+    left = {}
+    if rapid_only:
+        credits = [t for t in rows if t["credit"]]
+        untimed += [t for t in credits if not t["time"] and t not in untimed]
+        left = {t["id"]: quick for t in credits if (quick := book.is_rapid(t))}
+        rows = [t for t in credits if t["id"] in left]
     for t in rows[:limit]:
-        f.put("tx_out" if t["debit"] else "tx_in", rupees(t["debit"] or t["credit"]), f"{t['account']}, {_at(t)}", [t])
+        f.put("rapid_in" if left else "tx_out" if t["debit"] else "tx_in", rupees(t["credit"] if left else t["debit"] or t["credit"]), f"{t['account']}, {_at(t)}", [t])
+        if left:
+            quick = left[t["id"]]
+            f.put("rapid_out", rupees(sum(x["debit"] for x in quick)), _minutes(t, quick[-1]), quick)
     f.put("more_rows", len(rows) - limit, "", rows[limit:])
     f.put("no_time", len(untimed), "", untimed)
-    return replace(_result("find_transactions", f, subject, period, hours), round_from=book.round_minimum if round_only else None)
+    return replace(_result("find_transactions", f, subject, period, hours), round_from=book.round_minimum if round_only else None, rapid=book.rapid if rapid_only else None)
 
 
 # ---------- internet, links, whole case ----------
@@ -387,9 +410,9 @@ def connections(case_id, *, subject=None, other=None, limit=10, **_):
         mine = [x for x in g["links"] if (me in (x["source"], x["target"]) if me else x["kind"] == "case")]
         for x in sorted(mine, key=lambda x: (x["kind"] == "called", -x["count"]))[:limit]:
             _link_fact(f, case_id, x, me)
-    if subject and subject.kind == "N" or not subject:
+    if not subject or subject.kind in "NH":
         for m in graph.matches(case_id):
-            if m["verify"] and (not subject or m["value"] == subject.value) and len(f) < 25:
+            if m["verify"] and (not subject or m["value"] == " ".join(subject.value.upper().split())) and len(f) < 25:
                 f.put("maybe_in_case", m["crime_no"], m["value"], [*m["here"], *m["there"]])
     return _result("connections", f, subject)
 
@@ -418,22 +441,43 @@ def next_steps(case_id, **_):
 
 
 def _summary(case_id: int) -> _Facts:
-    f, book = _Facts(), Book(case_id)
-    for r in db.query("SELECT subject, count(*) AS n FROM call WHERE case_id = %s GROUP BY 1 ORDER BY 2 DESC LIMIT 3", case_id):
-        rows = db.query(f"{_CALLS} AND t.subject = %s ORDER BY t.at LIMIT 50", case_id, r["subject"])
-        f.put("call_total", r["n"], r["subject"], rows)
-        top = top_contacts(case_id, subject=Item("P", r["subject"]), limit=1).facts[:1]
-        for x in top:
-            f.append(replace(x, key=f"F{len(f) + 1}", label="linked_calls", about=f"{r['subject']} – {x.about}"))
+    """Something from every kind of record. What is left out for length is counted, so nothing is missing without a word."""
+    f, book, said = _Facts(), Book(case_id), set()
+
+    def add(facts, labels: str = "", most: int = 99) -> None:
+        for x in [x for x in facts if (not labels or x.label in labels.split()) and (x.label, x.value, x.about) not in said][:most]:
+            said.add((x.label, x.value, x.about))
+            f.append(replace(x, key=f"F{len(f) + 1}"))
+
+    callers = db.query("SELECT subject, count(*) AS n FROM call WHERE case_id = %s GROUP BY 1 ORDER BY 2 DESC, 1", case_id)
+    for r in callers[:3]:
+        f.put("call_total", r["n"], r["subject"], db.query(f"{_CALLS} AND t.subject = %s ORDER BY t.at LIMIT 50", case_id, r["subject"]))
+        add([replace(x, label="linked_calls", about=f"{r['subject']} – {x.about}") for x in top_contacts(case_id, subject=Item("P", r["subject"]), limit=1).facts[:1] if x.label == "calls_with"])
+    f.put("more_callers", len(callers[3:]), "", [db.one(f"{_CALLS} AND t.subject = %s LIMIT 1", case_id, r["subject"]) for r in callers[3:53]])
+    holders = db.query("SELECT s.*, p.path AS file FROM subscribers s JOIN source_files p ON p.id = file_id WHERE s.case_id = %s ORDER BY s.id", case_id)
+    for s in holders[:5]:
+        f.put("holder", s["name"], s["phone"], [s])
+    f.put("more_holders", len(holders[5:]), "", holders[5:])
+    links = connections(case_id).facts if len(f) or book.rows else []
+    add(links, "shared_handset handset registered_account", 5)
+    add(ip_sessions(case_id, limit=3).facts, "ip_session ip_used_by")
+    held = sorted(book.accounts.items(), key=lambda x: (-len(x[1]), x[0]))
+    for number, rows in held[:5]:
+        f.put("statement", len(rows), number, rows)
+    f.put("more_statements", len(held[5:]), "", [rows[0] for _, rows in held[5:]])
     start = next(iter(book.roots()), None)
     if start:
         t = trail(case_id, start["id"], book)
-        for e in t["edges"][:1]:
+        for e in t["edges"][:3]:
             _put_edge(f, t, e)
-        for a in sorted(t["act_first"], key=lambda a: a["possible"])[:2]:
+        for a in sorted(t["act_first"], key=lambda a: a["possible"])[:3]:
             _put_balance(f, a)
-    for x in (connections(case_id).facts if len(f) else [])[:3]:
-        f.append(replace(x, key=f"F{len(f) + 1}"))
+    add(links, "also_in_case maybe_in_case", 5)
+    add(call_patterns(case_id).facts, most=5)
+    for number, rows in held:
+        quick = [x for c in rows if c["credit"] and (out := book.is_rapid(c)) for x in (c, *out)]
+        if quick and sum(x.label == "rapid" for x in f) < 5:
+            f.put("rapid", number, "", quick)
     return f
 
 

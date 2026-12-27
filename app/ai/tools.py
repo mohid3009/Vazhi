@@ -73,6 +73,7 @@ class ToolResult:
     searched_for: str | None = None
     hours: tuple[int, int] | None = None                # set only if the tool really limited itself to them
     round_from: Decimal | None = None                   # set if only round amounts from this one up are listed
+    rapid: tuple[int, int] | None = None                # set if only money that left quickly is listed: percent, minutes
 
 
 @dataclass(frozen=True)

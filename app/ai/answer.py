@@ -74,6 +74,8 @@ def _scope(result: ToolResult, lang: str) -> list[str]:
         lines.append(message("period", lang, start=_day(result.period[0], lang), end=_day(result.period[1], lang)))
     if result.round_from:
         lines.append(message("round_only", lang, amount=rupees(result.round_from)))
+    if result.rapid:
+        lines.append(message("rapid_only", lang, percent=str(result.rapid[0]), minutes=str(result.rapid[1])))
     if result.hours:
         lines.append(message("hours", lang, start=str(result.hours[0]), end=str(result.hours[1])))
     return lines
@@ -90,7 +92,14 @@ def render(result: ToolResult, lang: str) -> Answer:
     if not result.facts:
         first = message("searched", lang, item=result.searched_for) if result.searched_for else words["not_found"]
         return Answer("\n".join([first, *_scope(result, lang)]), [], label)
-    lines = [words["found"], *(f"• {phrase(f, lang)}" for f in result.facts), *_scope(result, lang)]
+    found = words["found"] if any(f.label != "no_time" for f in result.facts) else words["not_found"]
+    if result.tool == "case_summary":       # under headings, in the order the headings are listed
+        put = [(s[lang], [f for f in result.facts if f.label in s["labels"].split()]) for s in WORDING["sections"]]
+        rest = [f for f in result.facts if not any(f in facts for _, facts in put)]         # nothing is dropped for want of a heading
+        lines = [found, *(f"• {phrase(f, lang)}" for f in rest), *(x for head, facts in put if facts for x in (head, *(f"• {phrase(f, lang)}" for f in facts)))]
+    else:
+        lines = [found, *(f"• {phrase(f, lang)}" for f in result.facts)]
+    lines += _scope(result, lang)
     return Answer("\n".join(lines), all_sources(result), label)
 
 

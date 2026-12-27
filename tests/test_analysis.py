@@ -136,7 +136,7 @@ def test_calls_at_night(one):
 
 def test_call_activity_and_between(one):
     got = facts("call_activity", one, subject=P(S1), limit=1)
-    assert got[1][0] == "busiest_day" and got[1][2] == "12 Nov 2026" and got[2] == ("first_call", "09:00", "12 Nov 2026")
+    assert got[1][0] == "busiest_day" and got[1][2] == "12 Nov 2026" and ("day_calls", "09:00 – 18:00", "12 Nov 2026") in got
     assert facts("calls_between", one, subject=P(S1), other=P(S2)) == []
     assert facts("calls_between", one, subject=P(HELPER), other=P(S1))[0] == ("calls_with", "30", S1)
 
@@ -178,7 +178,7 @@ def test_next_steps_give_reason_and_record(one):
 def test_ip_and_summary(one):
     assert ("ip_session", "2", "192.0.2.15") in facts("ip_sessions", one, subject=Item("N", "192.0.2.15"))
     got = facts("case_summary", one)
-    assert ("payment", "₹4,80,000", A_4471) in got and len(got) <= 12
+    assert ("payment", "₹4,80,000", A_4471) in got and len(got) <= 40
     assert facts("clarify", one) == []
 
 

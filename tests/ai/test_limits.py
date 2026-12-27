@@ -1,8 +1,11 @@
 """Everything the officer typed must limit the answer, or the app asks."""
+from dataclasses import replace
+
 import pytest
 
 from app.ai.chat import ask
 from app.ai.text import tag
+from app.ai.tools import REGISTRY, ToolResult
 
 
 @pytest.mark.parametrize("text,values", [
@@ -42,3 +45,24 @@ def test_a_limit_the_answer_cannot_apply_is_asked_about(store, fake_model, quest
 def test_an_amount_and_an_account_are_both_searched(store, fake_model, route):
     a = ask(1, 1, "payments of 480000 rupees from account 001234567890123", store, fake_model(tool="find_transactions", **route))
     assert a.sources and "₹4,80,000" in a.text and "001234567890123" in a.text
+
+
+@pytest.mark.parametrize("text", [
+    "Which accounts received money and sent it out quickly?", "Are there rapid credit then debit sequences?", "any rapid transfers?", "money credited and withdrawn within minutes",
+    "accounts where money left immediately after it came", "vandha panam udane veliya pona account edhu?", "பணம் வந்த உடனே வெளியே போன கணக்குகள் எவை?", "விரைவாகப் பணம் மாறிய கணக்குகள்"])
+def test_quick_in_and_out_is_recognised(text):
+    assert tag(text).rapid
+
+
+@pytest.mark.parametrize("text", [
+    "who called right after the payment?", "who did 5000000001 call immediately after the money came?", "where did the money go immediately after that?", "panam vandha udane yaarukku call pannaan?",
+    "பணம் வந்த உடனே யாரை அழைத்தார்?", "what should I do immediately?", "list payments", "quick summary of the case", "பணம் உடனே எங்கே போனது?"])
+def test_other_questions_with_a_quick_word_are_left_alone(text):
+    assert not tag(text).rapid
+
+
+def test_quick_in_and_out_reaches_the_search(store, fake_model, monkeypatch):
+    got = {}
+    monkeypatch.setitem(REGISTRY, "find_transactions", replace(REGISTRY["find_transactions"], run=lambda case_id, **a: got.update(a) or ToolResult("find_transactions", [])))
+    ask(1, 1, "Are there rapid credit then debit sequences?", store, fake_model(tool="call_activity"))
+    assert got["rapid_only"]

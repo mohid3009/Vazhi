@@ -607,9 +607,10 @@ class Button(BaseModel):
 
 
 @app.get("/api/cases/{case_id}/messages")
-def messages(case: dict = Depends(own_case)):
+def messages(before: int = 2**62, case: dict = Depends(own_case)):
+    """The latest 500, or the 500 before a given one."""
     log(case, "opened chat history")
-    return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources, other FROM messages WHERE case_id = %s AND user_id = %s ORDER BY id DESC LIMIT 500) m ORDER BY id", case["id"], case["user"]["id"])
+    return db.query("SELECT * FROM (SELECT id, at, role, text, label, tool, sources, other FROM messages WHERE case_id = %s AND user_id = %s AND id < %s ORDER BY id DESC LIMIT 500) m ORDER BY id", case["id"], case["user"]["id"], before)
 
 
 def _last(case: dict) -> list[dict]:

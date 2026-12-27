@@ -46,6 +46,7 @@ class Book:
         for ts in self.accounts.values():
             timed = all(t["time"] for t in ts)
             ts.sort(key=lambda t: (t["date"], t["time"] if timed else time(), t["file_id"], t["seq"]))
+        self.place = {t["id"]: i for ts in self.accounts.values() for i, t in enumerate(ts)}
         self.details = {}
         self.periods = defaultdict(list)
         for a in db.query("SELECT * FROM accounts WHERE case_id = %s ORDER BY id", case_id):
@@ -101,7 +102,8 @@ class Book:
         ts = self.accounts[c["account"]]
         mixed = c["balance"] is None or c["balance"] - c["credit"] > 0
         out, total = [], 0
-        for t in ts[ts.index(c) + 1:]:
+        for i in range(self.place[c["id"]] + 1, len(ts)):
+            t = ts[i]
             if t["time"] and c["time"]:
                 late = (datetime.combine(t["date"], t["time"]) - datetime.combine(c["date"], c["time"])).total_seconds() > self.hours * 3600
             else:

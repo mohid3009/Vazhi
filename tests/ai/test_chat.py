@@ -262,3 +262,41 @@ def test_no_scored_question_is_taken_as_asking_about_the_chat():
     from app.ai.text import tag
     from eval.run import load
     assert not [q["question"] for q in load() if memory.asked(q["question"], tag(q["question"]))]
+
+
+@pytest.mark.parametrize("question,picked", [
+    ("and the same number last month?", {"tool": "call_patterns", "subject": "same", "period": "last_month"}), ("and last month?", {"tool": "call_patterns"}), ("What about today?", {"tool": "clarify"}),
+    ("அதே எண் கடந்த மாதம்?", {"tool": "call_activity", "subject": "same"}), ("adhe number pona maasam?", {"tool": "call_patterns"}), ("and 5000000002?", {"tool": "number_profile", "subject": "P1"}),
+    ("what about 5000000002 from 2 am to 4 am?", {"tool": "call_patterns", "subject": "P1"})])
+def test_a_short_follow_up_keeps_asking_the_same_thing(store, fake_model, monkeypatch, question, picked):
+    got = capture(monkeypatch, "top_contacts")
+    ask(1, 1, "who did 5000000001 call most?", store, fake_model(tool="top_contacts", subject="P1"))
+    ask(1, 1, question, store, fake_model(**picked))
+    assert store.turns(1, 1)[-1].route.tool == "top_contacts"
+    assert got["subject"].value == ("5000000002" if "5000000002" in question else "5000000001") and (got["period"] or got["hours"] or "and 5" in question)
+
+
+@pytest.mark.parametrize("question,picked", [
+    ("ok thanks", {"tool": "clarify"}), ("Who owns that number?", {"tool": "number_profile", "subject": "same"}), ("what about the money last month?", {"tool": "find_transactions"}),
+    ("and account 001234567890123?", {"tool": "find_transactions", "subject": "A1"}), ("5000000002", {"tool": "number_profile", "subject": "P1"})])
+def test_a_follow_up_about_something_else_is_left_to_the_model(store, fake_model, question, picked):
+    ask(1, 1, "who did 5000000001 call most?", store, fake_model(tool="top_contacts", subject="P1"))
+    ask(1, 1, question, store, fake_model(**picked))
+    assert store.turns(1, 1)[-1].route.tool == picked["tool"]
+
+
+def test_a_follow_up_cannot_add_a_limit_the_earlier_search_lacks(store, fake_model):
+    ask(1, 1, "all about 5000000001", store, fake_model(tool="number_profile", subject="P1"))
+    ask(1, 1, "and last month?", store, fake_model(tool="call_activity", subject="same", period="last_month"))
+    assert store.turns(1, 1)[-1].route.tool == "call_activity"
+
+
+def test_the_money_that_came_and_left_is_not_an_earlier_item(store, fake_model, monkeypatch):
+    got = capture(monkeypatch, "find_transactions")
+    ask(1, 1, "money trail of account 001234567890123", store, fake_model(tool="money_trail", subject="A1"))
+    ask(1, 1, "Which accounts received money and sent it out quickly?", store, fake_model(tool="find_transactions", subject="same"))
+    assert got["rapid_only"] and got["subject"] is None
+    ask(1, 1, "did money leave that account quickly, was it sent out?", store, fake_model(tool="find_transactions", subject="same"))
+    assert got["rapid_only"] and got["subject"].value == "001234567890123"
+    ask(1, 1, "and last month?", store, fake_model(tool="money_trail"))
+    assert got["rapid_only"] and got["subject"].value == "001234567890123" and got["period"]

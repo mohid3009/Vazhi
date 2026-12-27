@@ -6,6 +6,7 @@ import openpyxl
 import pytest
 
 from app import analysis, db, docs, graph, intake
+from app.ai.answer import render
 from app.ai.tools import Item, MissingArgument
 from app.parse import Unreadable, _read_narration, detect, parse
 from app.trail import Book, trail
@@ -229,3 +230,64 @@ def test_a_field_the_officer_cleared_stays_empty(money):
     row, user = db.one("SELECT * FROM cases WHERE id = %s", money), {"full_name": "T", "username": "t", "id": 1}
     template = {"filename": "x.txt", "content": "{{station}} {{district}}".encode(), "lang": "en"}
     assert docs.prepare(row, user, template, {"station": " "}) == {"station": "", "district": "Chennai"}
+
+
+# ---------- gaps found on a second reading of the requirements ----------
+
+MULE = bank(B, "05/11/2026,11:00:00,UPI/IN,222222222221,,80000,80500", "05/11/2026,11:06:00,UPI/OUT,333333333331,79500,,1000", "09/11/2026,10:00:00,UPI/IN,222222222223,,900,1900")
+
+
+def test_money_that_came_and_left_quickly_is_found_outside_the_followed_trail(case):
+    c = case(a=bank(A, "01/11/2026,10:00:00,UPI/BIG,111111111112,900000,,1"), b=MULE, d=bank(D, "05/11/2026,,UPI/IN,444444444441,,500,500"))
+    r = analysis.find_transactions(c, rapid_only=True)
+    assert [(f.label, f.value) for f in r.facts] == [("rapid_in", "₹80,000"), ("rapid_out", "₹79,500"), ("no_time", "1")]
+    assert B in r.facts[0].about and r.facts[1].about == "6" and [s.row for s in r.facts[1].sources]
+    text = render(r, "en").text
+    assert "ndicator to verify" in text and "80%" in text and "60 minutes" in text and "80%" in render(r, "ta").text
+    assert analysis.find_transactions(c, subject=Item("A", A), rapid_only=True).facts == []
+    assert ("rapid", B) in [(f.label, f.value) for f in analysis.case_summary(c).facts]
+
+
+def test_the_first_and_last_call_of_every_day_are_given(case):
+    rows = "".join(f"5000000001,5000000002,{d:02}/11/2026,{h}:00:00,60,OUT\n" for d in range(1, 26) for h in ("09", "13", "18"))
+    c = case(a="Calling No,Called No,Date,Time,Duration,Call Type\n" + rows)
+    days = [(f.about, f.value) for f in analysis.call_activity(c, subject=Item("P", "5000000001")).facts if f.label == "day_calls"]
+    assert len(days) == 25 and days[0] == ("1 Nov 2026", "09:00 – 18:00") and days[-1][0] == "25 Nov 2026"
+
+
+def test_calls_that_cannot_be_compared_with_payments_are_not_called_absent(case):
+    c = case(a=bank(A, "05/11/2026,,UPI/OUT,444444444444,79500,,1"), b="Calling No,Called No,Date,Time,Duration,Call Type\n5000000001,5000000002,05/11/2026,11:00:00,60,OUT\n5000000001,5000000003,05/11/2026,12:00:00,60,OUT\n")
+    r = analysis.calls_near_payments(c)
+    assert [(f.label, f.value) for f in r.facts] == [("no_time", "1")]
+    assert "could not be checked" in render(r, "en").text and "Calls close in time" not in render(r, "en").text
+
+
+def test_the_summary_covers_every_kind_of_record(cases):
+    analysis.connect()
+    r = analysis.case_summary(cases["one"])
+    labels = {f.label for f in r.facts}
+    assert {"call_total", "holder", "ip_session", "statement", "payment", "last_balance", "rapid", "forwarded", "shared_handset", "also_in_case"} <= labels
+    assert len({(f.label, f.value, f.about) for f in r.facts}) == len(r.facts) and sum(f.label == "payment" for f in r.facts) > 1
+    text = render(r, "en").text
+    assert [x for x in text.splitlines() if x.endswith(":")][1:] == ["Calls:", "People and phones:", "Internet use:", "Money:", "Other cases:", "Indicators to verify:"]
+    assert text.count("•") == len(r.facts)
+
+
+def test_a_payee_and_an_address_in_two_cases_are_linked(database, tmp_path):
+    owner = db.one("INSERT INTO users (username, role, password_hash) VALUES ('payees', 'IO', 'x') RETURNING id")["id"]
+    ids = []
+    for n, (acc, ip) in enumerate(((A, "10.0.0.5"), (B, "10.0.0.5"))):
+        folder = tmp_path / str(n)
+        folder.mkdir()
+        (folder / "s.csv").write_text(bank(acc, f"01/11/2026,10:00:00,UPI/{'Payee  Samename' if n else 'PAYEE SAMENAME'}/x@okbank,5555555555{n}1,900,,100", f"02/11/2026,10:00:00,ATM WDL CHENNAI,5555555555{n}2,900,,100"), encoding="utf-8")
+        (folder / "i.csv").write_text(f"MSISDN,Source IP,Destination IP,Session Start,IMEI\n500000000{n},{ip},198.51.100.{n + 1},12/11/2026 10:00:00,350000000000017\n500000000{n},203.0.113.9,,12/11/2026 11:00:00,\n", encoding="utf-8")
+        ids.append(add_case(owner, folder, f"P/{n}"))
+    analysis.connect()
+    assert [(m["kind"], m["value"], m["verify"]) for m in graph.matches(ids[0])] == [("imei", "35000000000001", False), ("ip", "203.0.113.9", True), ("name", "PAYEE SAMENAME", True)]
+    said = analysis.connections(ids[0], subject=Item("H", "Payee Samename")).facts
+    assert [(f.label, f.value) for f in said] == [("maybe_in_case", "P/1")] and {s.case_id for s in said[0].sources} == set(ids)
+
+
+@pytest.mark.parametrize("text", ["UPI/OUT/333333333333", "UPI/PAID/333333333333", "IMPS/SENT/333333333333", "UPI/PAYMENT RECEIVED/333333333333"])
+def test_a_word_about_the_payment_is_not_a_payee(text):
+    assert _read_narration(text, "")["party"] is None

@@ -44,7 +44,7 @@ More examples were then added to the prompt, which raised Gemma's practice score
 ## Results
 
 27 December 2026. **The new questions are the fairer test.** They were written before the last round of changes, and which of them
-the model got wrong was not looked at. The older questions have been scored six times and their mistakes were used to improve the app.
+the model got wrong was not looked at. The older questions have been scored seven times and their mistakes were used to improve the app.
 
 | Measure | Target | New: Tamil | New: Tanglish | Older: English | Older: Tamil | Older: Tanglish |
 |---|---|---|---|---|---|---|
@@ -54,7 +54,7 @@ the model got wrong was not looked at. The older questions have been scored six 
 | Expected facts in the answer | | 100% | 94.4% | 100% | 97.2% | 88.9% |
 | Wrong values | 0 | 0 | 0 | 0 | 0 | 0 |
 | Law shown without being asked | 0 | 0 | 0 | 0 | 0 | 0 |
-| Slowest 5% of standard answers take longer than | 5 s | 1.94 s | 4.14 s | 4.53 s | 1.64 s | 1.9 s |
+| Slowest 5% of standard answers take longer than | 5 s | 2.65 s | 3.04 s | 1.91 s | 1.8 s | 1.79 s |
 
 Peak memory was 2.97 GB, against a target of 3.5 GB. **The model does not meet every target: Tanglish misses.**
 
@@ -66,6 +66,8 @@ Peak memory was 2.97 GB, against a target of 3.5 GB. **The model does not meet e
   expected facts written down, so that row mostly checks that the answer is about the right item.
 - Checking the new questions without the model showed that an account number typed before the Tamil word for account was not read.
   That was fixed, so one or more of them were helped by it.
+- Both sets were scored again after short follow-up questions, quick in-and-out payments and the longer case summary were added.
+  Every accuracy figure stayed the same; only the speeds changed.
 - One older Tamil example in the prompt resembles held-out question `ta-final-38`.
 - The questions were written by the project, not by officers, and run on made-up records. Real use will differ.
 - The speeds in this table are from the fast laptop above. See the next section for four cores.

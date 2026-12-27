@@ -35,11 +35,22 @@ class Tagged:
     hours: tuple[int, int] | None = None
     unread: str | None = None       # name of the message in wording.json to ask with
     round: bool = False             # only round amounts are wanted
+    rapid: bool = False             # only money that came and left quickly is wanted
 
 
 _ROUND = re.compile(
     r"\bround(?:ed)?[\s-]+(?:amounts?|figures?|sums?|numbers?|values?|transfers?|transactions?|payments?|credits?|debits?|deposits?|withdrawals?|thousands?|lakhs?|rupees?)\b"
     r"|\bround[\s-]?(?:ah|aa|ana)\b|ரவுண்ட்|முழுத் ?தொகை(?:கள்|களில்|யிலான)", re.I)
+# Money that came and left quickly: a word for quick, one for money and one for moving. Who was called and where the money went are other questions.
+_RAPID = re.compile(
+    rf"^(?!.*(?:\bcall|\bspoke|\btalk|\bphon|\bpesi|^\W*where\b|\bwhere (?:did|does|do|has|have|is|was)\b|\benga|அழை|பேசி|எங்க))(?=.*(?:\b(?:rapid|quick|fast|immediate|instant)(?:ly)?\b|\b(?:soon|right|straight|just) (?:after|away)\b|\bwithin (?:a few |\d+ )?minutes?\b"
+    rf"|\b(?:udane|odane|udanae|vegama|seekiram)\b|உடனே|உடனடி|வேகமாக|விரைவா))(?=.*(?:\b(?:money|credit|debit|deposit|account|amount|payment|transaction|transfer|pa?nam|kaa?su)|பண|கணக்க|தொகை))"
+    rf"(?=.*(?:\bdebit|\bsent\b|\bleft\b|\bout\b|\bwithdr|\btransfer|\bmov|\bpass|\bveliy|\bpo(?:na|chu|achu)\b|\beduth|\banupp|வெளிய|போன|போனது|எடுத்த|அனுப்ப|மாறி|மாற்ற))", re.I | re.S)
+
+
+def wants(text: str) -> dict[str, bool]:
+    """Limits on payments that are said in words."""
+    return {"round": bool(_ROUND.search(text)), "rapid": bool(_RAPID.search(text))}
 
 
 # Tamil verb endings typed in English letters: "pesirukka", "nadandhuchu", "vaanganum". No English word looks like these.
@@ -272,4 +283,4 @@ def tag(text: str, known_names: Iterable[str] = ()) -> Tagged:
         rest = pattern.sub(note, rest)
     if any(t[0] == "M" for t in values) and _COMPARED.search(rest) or _UNIT_LEFT.search(rest):
         unclear.append("which_amount")
-    return Tagged(out, values, hours, unclear[0] if unclear else _unread(_hours(out)[1], names), bool(_ROUND.search(text)))
+    return Tagged(out, values, hours, unclear[0] if unclear else _unread(_hours(out)[1], names), **wants(text))

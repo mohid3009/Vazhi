@@ -217,6 +217,13 @@ export async function askView(main, app) {
   composer.addEventListener("submit", (e) => { e.preventDefault(); const text = box.value.trim(); if (!text) return; box.value = ""; voice?.clear(); act(go, () => send(text, "/ask", { text, lang })).then(() => { if (!log.contains(document.activeElement)) box.focus(); }); });
   main.replaceChildren(heading(t("ask")), log, h("div", { class: "ask-foot" }, composer, voice?.note, h("div", { class: "quick" }, BUTTONS.map((b) => btn(t("t." + b), () => send(b, "/press", { tool: b, lang }), { icon: ICON[b], kind: `q-${b}` })))));
   const old = await api(`${base}/messages`);
+  // Very long chats come in parts of 500, the latest first.
+  const earlier = (first) => { const more = btn(t("earlierChat"), async () => {
+    const part = await api(`${base}/messages?before=${first.id}`), down = log.scrollHeight - log.scrollTop;
+    more.replaceWith(...(part.length === 500 ? [earlier(part[0])] : []), ...part.map((m) => bubble(m)));
+    log.scrollTop = log.scrollHeight - down;
+  }, { kind: "btn-quiet" }); return more; };
+  if (old.length === 500) log.append(earlier(old[0]));
   if (old.length) { put(...old.map((m) => bubble(m))); toQuestion([...log.querySelectorAll(".mine")].at(-1)); } else log.append(empty(t("askEmpty")));
   box.focus();
 }
