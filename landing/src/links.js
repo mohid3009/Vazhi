@@ -2,5 +2,5 @@
 export const LINKS = {
   installer: "https://github.com/mohid3009/Vazhi/releases/latest/download/Vazhi-Setup.exe",
   github: "https://github.com/mohid3009/Vazhi",
-  youtube: "",
+  youtube: "https://www.youtube.com/watch?v=yGU3lHd0smU",
 };
