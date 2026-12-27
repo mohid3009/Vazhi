@@ -123,7 +123,8 @@ header .btn { min-height: 42px; padding: 6px 18px; }
 .float li:nth-child(5) { right: 16%; top: 140px; --r: 7deg; animation-delay: -3s; }
 .float li:nth-child(6) { right: 7%; top: 260px; --r: 6deg; animation-delay: -5s; }
 .float li:nth-child(7) { right: 12%; top: 330px; --r: -6deg; animation-delay: -6s; }
-@keyframes bob { to { translate: 0 6px; } }
+/* a slow drift up and down with a slight sway */
+@keyframes bob { from { translate: 0 -8px; } to { translate: 3px 10px; rotate: calc(var(--r) + 5deg); } }
 @media (max-width: 760px) { .float { display: none; } }
 
 
@@ -138,7 +139,7 @@ a.field:hover { background: var(--paper-sunk); }
 .getrow .btn { flex: 1 1 320px; border-radius: 22px; }
 .getrow .btn small { white-space: nowrap; }
 
-.getbox > .field { background: #fff; border: 1.5px solid var(--ink); box-shadow: 0 12px 24px -14px var(--shadow); }
+.getbox > .field { justify-content: center; background: #fff; border: 1.5px solid var(--ink); box-shadow: 0 12px 24px -14px var(--shadow); }
 .getbox > a.field { transition: translate 0.2s, box-shadow 0.2s; }
 .getbox > a.field:hover { background: #fff; translate: 0 -2px; box-shadow: 0 18px 28px -14px var(--shadow); }
 .getrow .btn.primary { border: 1.5px solid var(--ink); box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink), 0 14px 26px -12px var(--shadow); margin: 4.5px; }
@@ -239,7 +240,7 @@ a.field:hover { background: var(--paper-sunk); }
 .hero { overflow: clip; }
 .hero::before { animation: breathe 9s ease-in-out infinite alternate; }
 @keyframes breathe { to { opacity: 0.55; transform: scale(1.12); } }
-.float li { animation: pop 0.7s calc(var(--n) * 0.1s + 0.3s) cubic-bezier(0.3, 1.5, 0.6, 1) backwards, bob 5s calc(var(--n) * -0.9s) ease-in-out infinite alternate; }
+.float li { animation: pop 0.7s calc(var(--n) * 0.1s + 0.3s) cubic-bezier(0.3, 1.5, 0.6, 1) backwards, bob 4s calc(var(--n) * -0.9s) ease-in-out infinite alternate; }
 .float li:nth-child(1) { --n: 0; } .float li:nth-child(2) { --n: 1; } .float li:nth-child(3) { --n: 2; } .float li:nth-child(4) { --n: 3; }
 .float li:nth-child(5) { --n: 4; } .float li:nth-child(6) { --n: 5; } .float li:nth-child(7) { --n: 6; }
 @keyframes pop { from { opacity: 0; scale: 0.3; } }

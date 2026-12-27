@@ -10,7 +10,7 @@ import trailTa from "./shots/trail-ta.webp";
 import graphEn from "./shots/graph-en.webp";
 import graphTa from "./shots/graph-ta.webp";
 import download from "@phosphor-icons/core/assets/regular/download-simple.svg?raw";
-import github from "@phosphor-icons/core/assets/regular/github-logo.svg?raw";
+import github from "./github-mark.svg?raw";
 import youtube from "@phosphor-icons/core/assets/regular/youtube-logo.svg?raw";
 import arrow from "@phosphor-icons/core/assets/regular/arrow-right.svg?raw";
 import windows from "@phosphor-icons/core/assets/regular/windows-logo.svg?raw";
