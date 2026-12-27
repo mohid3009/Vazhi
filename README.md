@@ -135,6 +135,13 @@ The demo keeps its data in `data-demo/` (delete that folder to start afresh) and
 
 ## Another computer
 
+**With the installer:** download [Vazhi-Setup.exe](https://github.com/mohid3009/Vazhi/releases/latest/download/Vazhi-Setup.exe) (135 MB). It needs no
+administrator, downloads the model once (3.6 GB) and checks it. Without internet, put all four files of the
+[release](https://github.com/mohid3009/Vazhi/releases/latest) in one folder and open it there. The installer is not signed, so Windows may warn about it.
+Uninstalling keeps the `data` folder. To build it, install Inno Setup 6, run the command below, then `.venv\Scripts\python desktop\installer.py`.
+
+**As a folder:**
+
 ```powershell
 .venv\Scripts\python desktop\package.py
 ```

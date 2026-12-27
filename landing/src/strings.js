@@ -18,6 +18,8 @@ export default {
   os: ["Operating system", "இயங்குதளம்"],
   arch: ["Architecture", "செயலி வகை"],
   cpuHint: ["Runs on your own processor. No graphics card needed.", "உங்கள் கணினியின் செயலியிலேயே இயங்கும். வரைகலை அட்டை தேவையில்லை."],
+  sizeHint: ["135 MB. Setup then downloads the 3.6 GB AI model once. After that, no internet is needed.", "135 MB. நிறுவும்போது 3.6 GB AI மாதிரி ஒருமுறை பதிவிறங்கும். பிறகு இணையம் தேவையில்லை."],
+  warnHint: ["Windows may say the publisher is unknown. Choose More info, then Run anyway.", "வெளியீட்டாளர் தெரியவில்லை என Windows எச்சரிக்கலாம். More info, பிறகு Run anyway என்பதை அழுத்தவும்."],
   heroText: ["Answers in Tamil or English, with the source for every fact.", "ஒவ்வொரு தகவலுக்கும் ஆதாரத்துடன், தமிழிலோ ஆங்கிலத்திலோ பதில்."],
 
   made: ["Made-up records", "கற்பனைப் பதிவுகள்"],

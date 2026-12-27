@@ -1,0 +1,15 @@
+Vazhi is installed.
+
+TRY THE DEMO
+Open "Vazhi demo" from the Start menu.
+Username: officer1
+Password: oficer123
+All cases, names and records in it are made up.
+
+USE IT FOR REAL CASES
+Open "Vazhi". The first person creates the administrator account, who then adds the officers.
+Cases are kept in the "data" folder inside the Vazhi folder. Back up that folder, and turn on BitLocker for the drive.
+Uninstalling Vazhi leaves that folder where it is.
+
+Vazhi needs no internet from now on.
+Windows 10 may need the Microsoft Edge WebView2 Runtime. Windows 11 already has it.

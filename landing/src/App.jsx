@@ -82,6 +82,8 @@ function GetBox({ t }) {
         <p className="field fact"><small>{t("arch")}</small>x64</p>
         <LinkButton primary href={LINKS.installer} icon={download} label={t("installer")} soon={t("soon")} />
       </div>
+      <p className="hint">{t("sizeHint")}</p>
+      <p className="hint">{t("warnHint")}</p>
       <p className="hint">{t("cpuHint")}</p>
     </div>
   );
